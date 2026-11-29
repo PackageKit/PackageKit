@@ -2901,7 +2901,6 @@ pk_transaction_role_supports_only_download (PkRoleEnum role)
 	case PK_ROLE_ENUM_INSTALL_FILES:
 	case PK_ROLE_ENUM_UPDATE_PACKAGES:
 	case PK_ROLE_ENUM_UPGRADE_SYSTEM:
-	case PK_ROLE_ENUM_REPAIR_SYSTEM:
 		return TRUE;
 	default:
 		return FALSE;
