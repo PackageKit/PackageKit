@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-10-22 10:19+0200\n"
-"PO-Revision-Date: 2026-11-20 23:51+0000\n"
+"PO-Revision-Date: 2026-11-30 05:51+0000\n"
 "Last-Translator: Rihards Prieditis <rprieditis@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Latvian <https://hosted.weblate.org/projects/packagekit/translations/lv/>\n"
 "Language: lv\n"
@@ -94,7 +94,7 @@ msgstr "Automātiski nenoņemt neizmantotās atkarības"
 #. TRANSLATORS: command line argument, remove configuration files too
 #: client/pkgc-manage.c:79
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
-msgstr "Noņemot pakotnes, dzēst arī atlikušos datus (konfigurācijas failus, datubāzes utt.)"
+msgstr "Noņemot pakotnes, dzēst arī atlikušos datus (konfigurācijas datnes, datubāzes utt.)"
 
 #. TRANSLATORS: command line argument
 #: client/pkgc-manage.c:86
@@ -129,7 +129,7 @@ msgstr "Pakotņu metadati ir atsvaidzināti"
 #. TRANSLATORS: Description for pkgcli install
 #: client/pkgc-manage.c:301
 msgid "Install one or more packages or local package files."
-msgstr "Instalēt vienu vai vairākas pakotnes vai lokālos pakotņu failus."
+msgstr "Instalēt vienu vai vairākas pakotnes vai lokālās pakotņu datnes."
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
@@ -161,7 +161,7 @@ msgstr "Neizdevās atrast instalētās pakotnes: %s"
 #. TRANSLATORS: Description for pkgcli download
 #: client/pkgc-manage.c:542
 msgid "Download packages to the specified directory without installing."
-msgstr "Lejupielādēt pakotnes norādītajā direktorijā, tās neinstalējot."
+msgstr "Lejupielādēt pakotnes norādītajā mapē, tās neinstalējot."
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
@@ -173,7 +173,7 @@ msgstr "Neizdevās atrast pakotnes: %s"
 #: client/pkgc-manage.c:563
 #, c-format
 msgid "Directory does not exist: %s"
-msgstr "Direktorija neeksistē: %s"
+msgstr "Mape neeksistē: %s"
 
 #. TRANSLATORS: Description for pkgcli update
 #: client/pkgc-manage.c:607
@@ -443,7 +443,7 @@ msgstr ""
 "Iespējamie meklēšanas MODE ir:\n"
 "  name    - meklēt pēc pakotnes nosaukuma\n"
 "  details - meklēt pēc pakotnes detaļām (noklusējums)\n"
-"  file    - meklēt pēc faila nosaukuma\n"
+"  file    - meklēt pēc datnes nosaukuma\n"
 "  group   - meklēt pēc pakotņu grupas"
 
 #: client/pkgc-query.c:418
@@ -482,7 +482,7 @@ msgstr "Parādīt, kuras pakotnes nodrošina norādīto spēju."
 #. TRANSLATORS: Description for pkgcli files
 #: client/pkgc-query.c:667
 msgid "List all files contained in one or more packages."
-msgstr "Uzskaitīt visus failus, kas ietilpst vienā vai vairākās pakotnēs."
+msgstr "Uzskaitīt visas datnes, kas ietilpst vienā vai vairākās pakotnēs."
 
 #. TRANSLATORS: Description for pkgcli list-updates
 #: client/pkgc-query.c:760
@@ -593,7 +593,7 @@ msgstr "Uzskaitīt pakotnes, kas nodrošina spēju"
 #. TRANSLATORS: Description for files command in pkgcli help
 #: client/pkgc-query.c:1138
 msgid "Show files in package"
-msgstr "Parādīt pakotnes failus"
+msgstr "Parādīt pakotnes datnes"
 
 #. TRANSLATORS: Description for list-updates command in pkgcli help
 #: client/pkgc-query.c:1145
@@ -1089,7 +1089,7 @@ msgstr "Lejupielādē informāciju par programmatūras repozitorijiem."
 #. TRANSLATORS: downloading file lists so we can search
 #: contrib/command-not-found/pk-command-not-found.c:429
 msgid "Downloading filelists (this may take some time to complete)."
-msgstr "Lejupielādē failu sarakstus (tas var aizņemt kādu laiku)."
+msgstr "Lejupielādē datņu sarakstus (tas var aizņemt kādu laiku)."
 
 #. TRANSLATORS: waiting for native lock
 #: contrib/command-not-found/pk-command-not-found.c:433
@@ -1104,12 +1104,12 @@ msgstr "Ielādē pakotņu sarakstu."
 #. TRANSLATORS: we failed to find the package, this shouldn't happen
 #: contrib/command-not-found/pk-command-not-found.c:501
 msgid "Failed to search for file"
-msgstr "Neizdevās meklēt failu"
+msgstr "Neizdevās meklēt datni"
 
 #. TRANSLATORS: the transaction failed in a way we could not expect
 #: contrib/command-not-found/pk-command-not-found.c:515
 msgid "Getting the list of files failed"
-msgstr "Neizdevās iegūt failu sarakstu"
+msgstr "Neizdevās iegūt datņu sarakstu"
 
 #. TRANSLATORS: we failed to launch the executable, the error follows
 #: contrib/command-not-found/pk-command-not-found.c:668
@@ -1158,7 +1158,7 @@ msgstr "Lūdzu, izvēlieties palaižamo komandu"
 #. TRANSLATORS: tell the user what package provides the command
 #: contrib/command-not-found/pk-command-not-found.c:903
 msgid "The package providing this file is:"
-msgstr "Pakotne, kas nodrošina šo failu, ir:"
+msgstr "Pakotne, kas nodrošina šo datni, ir:"
 
 #. TRANSLATORS: as the user if we want to install a package to provide the command
 #: contrib/command-not-found/pk-command-not-found.c:912
@@ -1169,7 +1169,7 @@ msgstr "Instalēt pakotni '%s', lai nodrošinātu komandu '%s'?"
 #. TRANSLATORS: Show the user a list of packages that provide this command
 #: contrib/command-not-found/pk-command-not-found.c:939
 msgid "Packages providing this file are:"
-msgstr "Pakotnes, kas nodrošina šo failu, ir:"
+msgstr "Pakotnes, kas nodrošina šo datni, ir:"
 
 #. TRANSLATORS: Show the user a list of packages that they can install to provide this command
 #: contrib/command-not-found/pk-command-not-found.c:949
@@ -1217,7 +1217,7 @@ msgstr "Nepieciešama autentifikācija, lai instalētu programmatūru"
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:56
 msgid "Install untrusted local file"
-msgstr "Instalēt neuzticamu vietējo failu"
+msgstr "Instalēt neuzticamu vietējo datni"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:57
 msgid "Authentication is required to install untrusted software"
@@ -1551,7 +1551,7 @@ msgstr "Lejupielādē pakotņu sarakstu"
 #. TRANSLATORS: transaction state, downloading metadata
 #: lib/pk-console-private.c:989
 msgid "Downloading file lists"
-msgstr "Lejupielādē failu sarakstus"
+msgstr "Lejupielādē datņu sarakstus"
 
 #. TRANSLATORS: transaction state, downloading metadata
 #: lib/pk-console-private.c:993
@@ -1566,7 +1566,7 @@ msgstr "Lejupielādē atjauninājumu informāciju"
 #. TRANSLATORS: transaction state, repackaging delta files
 #: lib/pk-console-private.c:1001
 msgid "Repackaging files"
-msgstr "Pārpako failus"
+msgstr "Pārpako datnes"
 
 #. TRANSLATORS: transaction state, loading databases
 #: lib/pk-console-private.c:1005
@@ -1586,7 +1586,7 @@ msgstr "Gaida autentifikāciju"
 #. TRANSLATORS: transaction state, we are copying package files before or after the transaction
 #: lib/pk-console-private.c:1017
 msgid "Copying files"
-msgstr "Kopē failus"
+msgstr "Kopē datnes"
 
 #. TRANSLATORS: transaction state, we are running hooks before or after the transaction
 #: lib/pk-console-private.c:1021
@@ -1596,7 +1596,7 @@ msgstr "Izpilda āķus"
 #. TRANSLATORS: turn on all debugging
 #: lib/pk-debug.c:148
 msgid "Show debugging information for all files"
-msgstr "Parādīt atkļūdošanas informāciju visiem failiem"
+msgstr "Parādīt atkļūdošanas informāciju visām datnēm"
 
 #: lib/pk-debug.c:229
 msgid "Debugging Options"
@@ -1767,7 +1767,7 @@ msgstr "Meklē pēc sīkākas informācijas"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1200
 msgid "Searching by file"
-msgstr "Meklē pēc faila"
+msgstr "Meklē pēc datnes"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1204
@@ -1782,7 +1782,7 @@ msgstr "Meklē pēc nosaukuma"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1220
 msgid "Installing files"
-msgstr "Instalē failus"
+msgstr "Instalē datnes"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1224
@@ -1827,7 +1827,7 @@ msgstr "Atrisina"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1257
 msgid "Getting file list"
-msgstr "Iegūst failu sarakstu"
+msgstr "Iegūst datņu sarakstu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1261
@@ -1958,7 +1958,7 @@ msgstr "Līgums netika pieņemts."
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
 #: lib/pk-task-text.c:216
 msgid "The following packages have to be removed, including their configuration files and data:"
-msgstr "Jānoņem šādas pakotnes, ieskaitot to konfigurācijas failus un datus:"
+msgstr "Jānoņem šādas pakotnes, ieskaitot to konfigurācijas datnes un datus:"
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
 #: lib/pk-task-text.c:219
@@ -1988,7 +1988,7 @@ msgstr "Jāpazemina šādas pakotnes:"
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
 #: lib/pk-task-text.c:245
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
-msgstr "Šādas pakotnes jāatzīmē kā novecojušas, dzēšot arī to konfigurācijas failus un datus:"
+msgstr "Šādas pakotnes jāatzīmē kā novecojušas, dzēšot arī to konfigurācijas datnes un datus:"
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
 #: lib/pk-task-text.c:248
@@ -2077,12 +2077,12 @@ msgstr "Izmantojamā pakošanas aizmugursistēma, piemēram, dummy"
 
 #: src/pk-direct.c:413 src/pk-main.c:141
 msgid "FILE"
-msgstr "FAILS"
+msgstr "DATNE"
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
 #: src/pk-direct.c:413 src/pk-main.c:141
 msgid "Use this configuration file instead of the default"
-msgstr "Izmantot šo konfigurācijas failu noklusējuma vietā"
+msgstr "Izmantot šo konfigurācijas datņu noklusējuma vietā"
 
 #. TRANSLATORS: command description
 #: src/pk-direct.c:432
@@ -2107,7 +2107,7 @@ msgstr "Meklēt pēc detalizētas informācijas"
 #. TRANSLATORS: command description
 #: src/pk-direct.c:452
 msgid "Search by files"
-msgstr "Meklēt pēc failiem"
+msgstr "Meklēt pēc datnēm"
 
 #. TRANSLATORS: command description
 #: src/pk-direct.c:457
@@ -2132,7 +2132,7 @@ msgstr "Neizdevās apstrādāt argumentus"
 #. TRANSLATORS: probably not yet installed
 #: src/pk-direct.c:493
 msgid "Failed to load the config file"
-msgstr "Neizdevās ielādēt konfigurācijas failu"
+msgstr "Neizdevās ielādēt konfigurācijas datni"
 
 #. TRANSLATORS: cannot load the backend the user specified
 #: src/pk-direct.c:525
@@ -2178,7 +2178,7 @@ msgstr "PackageKit pakalpojums"
 #: src/pk-main.c:192
 #, c-format
 msgid "Failed to load config file: %s"
-msgstr "Neizdevās ielādēt konfigurācijas failu: %s"
+msgstr "Neizdevās ielādēt konfigurācijas datni: %s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
