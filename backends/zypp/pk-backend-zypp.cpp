@@ -3533,12 +3533,18 @@ upgrade_system (PkBackendJob *job,
 {
 	set<PoolItem> candidates;
 
-	/* Only refresh repos when it's simulating. */
-	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
-		/* refresh the repos before checking for updates. */
+	/* Refresh the repos when simulating the upgrade, and when downloading
+	 * it. The download transaction has to use the metadata of the target
+	 * release, not whatever was loaded before ZYPP_REPO_RELEASEVER was set. */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE) ||
+	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
 		if (!zypp_refresh_cache (job, zypp, FALSE)) {
 			return;
 		}
+
+		/* Do not report an empty transaction as a successful download:
+		 * otherwise a stale pool makes the download finish instantly and
+		 * marks an offline upgrade as prepared without any packages. */
 		PoolStatusSaver saver;
 		zypp_get_updates (job, zypp, candidates);
 		if (candidates.empty ()) {
@@ -3672,12 +3678,18 @@ pk_backend_upgrade_system_thread (PkBackendJob *job,
 		return;
 	}
 
+	/* Set environment variable ZYPP_REPO_RELEASEVER to target version before
+	 * the pool is built, so that $releasever in the repository configuration
+	 * is expanded for the target release. */
+	g_setenv ("ZYPP_REPO_RELEASEVER", release_ver, TRUE);
+
 	ResPool pool = zypp_build_pool (zypp, TRUE);
 	PoolStatusSaver saver;
 
 	if (is_tumbleweed ()) {
 		pk_backend_job_error_code (job, PK_ERROR_ENUM_NOT_SUPPORTED,
 					   "upgrade-system is not supported in Tumbleweed, use \"pkgcli update\" instead.");
+		g_unsetenv ("ZYPP_REPO_RELEASEVER");
 		return;
 	}
 
@@ -3688,11 +3700,9 @@ pk_backend_upgrade_system_thread (PkBackendJob *job,
 		pk_backend_job_error_code (job, PK_ERROR_ENUM_NOT_SUPPORTED,
 					   "upgrade-system is not supported in SLE.");
 
+		g_unsetenv ("ZYPP_REPO_RELEASEVER");
 		return;
     }
-
-	/* Set environment variable ZYPP_REPO_RELEASEVER to target version. */
-	g_setenv ("ZYPP_REPO_RELEASEVER", release_ver, TRUE);
 
 	upgrade_system (job, zypp, transaction_flags);
 
