@@ -18,20 +18,21 @@
 # e0c668032ced196bd60f2b6a070d982d_8f72ae0, 2014
 # Mingcong Bai <jeffbai@aosc.xyz>, 2016
 # xiezhihai <xiezhihai7321@outlook.com>, 2026.
+# xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-10-22 10:19+0200\n"
-"PO-Revision-Date: 2026-08-17 08:51+0000\n"
-"Last-Translator: xiezhihai <xiezhihai7321@outlook.com>\n"
+"PO-Revision-Date: 2026-12-04 09:51+0000\n"
+"Last-Translator: xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/projects/packagekit/translations/zh_Hans/>\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.9.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:166
@@ -68,10 +69,8 @@ msgstr "正在安装更新；这可能需要一段时间……"
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
 #: client/pk-offline-update.c:430
-#, fuzzy
-#| msgid "Installing system upgrade; this could take a while..."
 msgid "Installing operating system upgrade; this could take a while..."
-msgstr "正在安装系统升级；这需要一段时间……"
+msgstr "正在安装操作系统升级；这可能需要一段时间..."
 
 #. TRANSLATORS: This is when the daemon crashed, and we are up
 #. * shit creek without a paddle
@@ -107,7 +106,7 @@ msgstr "不要自动删除未使用的依赖项"
 #. TRANSLATORS: command line argument, remove configuration files too
 #: client/pkgc-manage.c:79
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
-msgstr ""
+msgstr "在删除软件包时，同时删除残留数据（配置文件、数据库等）"
 
 #. TRANSLATORS: command line argument
 #: client/pkgc-manage.c:86
@@ -119,20 +118,16 @@ msgid "SECONDS"
 msgstr "秒"
 
 #: client/pkgc-manage.c:156
-#, fuzzy
-#| msgid "Please restart the computer to complete the update."
 msgid "A system restart is required to complete the changes."
-msgstr "请重新启动计算机以完成更新。"
+msgstr "需要重新启动系统以完成更改。"
 
 #: client/pkgc-manage.c:161
-#, fuzzy
-#| msgid "Please logout and login to complete the update."
 msgid "You need to log out and back in to complete the changes."
-msgstr "请注销并登录以完成更新。"
+msgstr "您需要退出并重新登录以完成更改。"
 
 #: client/pkgc-manage.c:167
 msgid "Affected applications need to be restarted to complete the changes."
-msgstr ""
+msgstr "受影响的应用程序需要重启以完成更改。"
 
 #. TRANSLATORS: Description for pkgcli refresh
 #: client/pkgc-manage.c:250
@@ -218,6 +213,9 @@ msgid ""
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
+"将操作系统升级到指定升级 ID 的版本。\n"
+"可用的升级 ID 可以通过 `list-os-upgrades` 查看。\n"
+"这个命令不会更新当前版本中的软件包，使用 `update` 来执行更新。"
 
 #: client/pkgc-manage.c:750
 #, c-format
@@ -355,7 +353,7 @@ msgstr "更新软件包"
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
 #: client/pkgc-manage.c:1112
 msgid "Upgrade the operating system to a new release"
-msgstr ""
+msgstr "将操作系统升级到新版本"
 
 #. TRANSLATORS: Description for download command in pkgcli help
 #: client/pkgc-manage.c:1119
@@ -401,10 +399,8 @@ msgid "Monitor PackageKit bus events"
 msgstr "监控 PackageKit 总线事件"
 
 #: client/pkgc-query.c:127
-#, fuzzy
-#| msgid "There are no upgrades available at this time."
 msgid "There are no OS upgrades available."
-msgstr "目前没有可用的升级。"
+msgstr "没有可用的操作系统升级。"
 
 #. TRANSLATORS: Description for pkgcli backend
 #: client/pkgc-query.c:256
@@ -436,7 +432,7 @@ msgstr "角色：%s"
 #. TRANSLATORS: Option of pkgcli history
 #: client/pkgc-query.c:335
 msgid "Show all details of every transaction"
-msgstr ""
+msgstr "显示每个变更的所有详情"
 
 #. TRANSLATORS: Description for pkgcli history
 #: client/pkgc-query.c:346
@@ -522,10 +518,8 @@ msgstr "显示哪些软件包需要指定的软件包。"
 
 #. TRANSLATORS: Description for pkgcli organization
 #: client/pkgc-query.c:924
-#, fuzzy
-#| msgid "List all available filters, groups and categories for package organization."
 msgid "List all available filters and groups for package organization."
-msgstr "列出所有可用于包组织的筛选条件、分组和分类。"
+msgstr "列出用于包组织的所有可用过滤器和分组。"
 
 #. TRANSLATORS: Header for list of available package filters
 #: client/pkgc-query.c:932
@@ -540,7 +534,7 @@ msgstr "组："
 #. TRANSLATORS: Description for pkgcli list-os-upgrades
 #: client/pkgc-query.c:967
 msgid "List the operating system releases this system can be upgraded to."
-msgstr ""
+msgstr "列出此系统可以升级到的操作系统版本。"
 
 #. TRANSLATORS: we keep a database updated with the time that an
 #. * action was last executed
@@ -630,17 +624,13 @@ msgstr "解析软件包名"
 
 #. TRANSLATORS: Description for organization command in pkgcli help
 #: client/pkgc-query.c:1166
-#, fuzzy
-#| msgid "List available filters and categories"
 msgid "List available filters and groups"
-msgstr "列出可用的筛选条件和分类"
+msgstr "列出可用的筛选条件和分组"
 
 #. TRANSLATORS: Description for list-os-upgrades command in pkgcli help
 #: client/pkgc-query.c:1173
-#, fuzzy
-#| msgid "Getting system upgrades"
 msgid "List available operating system upgrades"
-msgstr "正在获取系统升级"
+msgstr "列出可用的操作系统升级"
 
 #. TRANSLATORS: Description for last-time command in pkgcli help
 #: client/pkgc-query.c:1180
@@ -763,10 +753,9 @@ msgstr "警告："
 
 #. TRANSLATORS: Shown in the help of a command, %s is a shorter alternative name for it
 #: client/pkgc-util.c:493
-#, fuzzy, c-format
-#| msgid "Alias to %s"
+#, c-format
 msgid "Alias: %s"
-msgstr "%s 的别名"
+msgstr "别名：%s"
 
 #. TRANSLATORS: Failed to parse command-line options in pkgcli
 #: client/pkgc-util.c:527 client/pkgcli.c:194
@@ -783,12 +772,12 @@ msgstr "用法：%s %s %s"
 #. TRANSLATORS: the severity of a package update, keep this short
 #: client/pkgc-util.c:635
 msgid "high"
-msgstr ""
+msgstr "严重"
 
 #. TRANSLATORS: the severity of a package update, keep this short
 #: client/pkgc-util.c:640
 msgid "critical"
-msgstr ""
+msgstr "关键"
 
 #. TRANSLATORS: Label for the package name in package details
 #. TRANSLATORS: Label for package update infos
@@ -856,25 +845,23 @@ msgstr "废弃："
 
 #. TRANSLATORS: Label for issue tracker entries in update details
 #: client/pkgc-util.c:1021
-#, fuzzy
-#| msgid "Issued:"
 msgid "Issues:"
-msgstr "发布日期："
+msgstr "问题："
 
 #. TRANSLATORS: Label for CVE records in update details
 #: client/pkgc-util.c:1023
 msgid "CVEs:"
-msgstr ""
+msgstr "漏洞与暴露（CVE）:"
 
 #. TRANSLATORS: Label for the distributor's advisory in update details
 #: client/pkgc-util.c:1025
 msgid "Advisory:"
-msgstr ""
+msgstr "咨询："
 
 #. TRANSLATORS: Label for references of unknown kind in update details
 #: client/pkgc-util.c:1027
 msgid "References:"
-msgstr ""
+msgstr "参考文献："
 
 #. TRANSLATORS: Label for restart information in update details
 #: client/pkgc-util.c:1064
@@ -903,34 +890,26 @@ msgstr "发布日期："
 
 #. TRANSLATORS: Label for the ID of an OS upgrade, e.g. "fedora-44"
 #: client/pkgc-util.c:1167
-#, fuzzy
-#| msgid "Upgrade System"
 msgid "Upgrade:"
-msgstr "升级系统"
+msgstr "升级系统："
 
 #. TRANSLATORS: Label for the human readable name of an OS release, e.g. "Fedora 44"
 #: client/pkgc-util.c:1173
-#, fuzzy
-#| msgid "Name"
 msgid "Name:"
-msgstr "名称"
+msgstr "名称："
 
 #. TRANSLATORS: Label for the AppStream component ID of the OS, e.g. "org.fedoraproject.fedora"
 #: client/pkgc-util.c:1179
-#, fuzzy
-#| msgid "Repairing system"
 msgid "Operating system:"
-msgstr "正在修复包管理系统"
+msgstr "操作系统："
 
 #. TRANSLATORS: Label for the kind of an OS release, e.g. "stable"
 #: client/pkgc-util.c:1189
 msgid "Kind:"
-msgstr ""
+msgstr "操作系统种类："
 
 #. TRANSLATORS: Label for the download size of an OS upgrade
 #: client/pkgc-util.c:1195
-#, fuzzy
-#| msgid "Download Size:"
 msgid "Download size:"
 msgstr "下载大小："
 
@@ -1009,12 +988,12 @@ msgstr "受影响的软件包："
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1506
 msgid "Date"
-msgstr ""
+msgstr "日期"
 
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1508
 msgid "Action"
-msgstr ""
+msgstr "变更"
 
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1511
@@ -1030,10 +1009,8 @@ msgstr "持续时间"
 
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1515
-#, fuzzy
-#| msgid "User ID"
 msgid "User"
-msgstr "用户ID"
+msgstr "用户"
 
 #: client/pkgc-util.c:1646
 msgid "More than one package matches:"
@@ -1392,10 +1369,8 @@ msgstr "设置下载软件所用的代理服务器需要认证"
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
 #: data/policy/org.freedesktop.packagekit.policy.in:233
-#, fuzzy
-#| msgid "Upgrade the system"
 msgid "Upgrade the operating system"
-msgstr "升级系统"
+msgstr "升级操作系统"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:234
 msgid "Authentication is required to upgrade the operating system"
@@ -1448,37 +1423,37 @@ msgstr "请输入一个 1 到 %i 之间的数字： "
 
 #: lib/pk-console-private.c:844
 msgid "[N/y]"
-msgstr ""
+msgstr "[N/y]"
 
 #. TRANSLATORS: shown after a yes/no question, the capital letter is the
 #. * default answer; the letters must match the translated "y" and "n" answers
 #: lib/pk-console-private.c:844
 msgid "[Y/n]"
-msgstr ""
+msgstr "[Y/n]"
 
 #. TRANSLATORS: short "yes" answer, must match [Y/n]
 #: lib/pk-console-private.c:861
 msgctxt "Answer"
 msgid "y"
-msgstr ""
+msgstr "y"
 
 #. TRANSLATORS: full "yes" answer
 #: lib/pk-console-private.c:865
 msgctxt "Answer"
 msgid "yes"
-msgstr ""
+msgstr "yes"
 
 #. TRANSLATORS: short "no" answer, must match [N/y]
 #: lib/pk-console-private.c:872
 msgctxt "Answer"
 msgid "n"
-msgstr ""
+msgstr "n"
 
 #. TRANSLATORS: full "no" answer
 #: lib/pk-console-private.c:876
 msgctxt "Answer"
 msgid "no"
-msgstr ""
+msgstr "no"
 
 #. TRANSLATORS: This is when the transaction status is not known
 #: lib/pk-console-private.c:901
@@ -1677,10 +1652,8 @@ msgstr "移除"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
 #: lib/pk-enum.c:1028
-#, fuzzy
-#| msgid "Reinstalled"
 msgid "Reinstall"
-msgstr "已重装"
+msgstr "重装"
 
 #. TRANSLATORS: The state of a package: package is obsolete
 #: lib/pk-enum.c:1032
@@ -1701,17 +1674,13 @@ msgstr "更新"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
 #: lib/pk-enum.c:1044
-#, fuzzy
-#| msgid "Security"
 msgid "Security update"
-msgstr "安全"
+msgstr "安全更新"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
 #: lib/pk-enum.c:1048
-#, fuzzy
-#| msgid "Enhancement"
 msgid "Enhancement update"
-msgstr "增强"
+msgstr "增强更新"
 
 #. TRANSLATORS: The action of the package, in present tense
 #: lib/pk-enum.c:1073
@@ -1802,10 +1771,8 @@ msgstr "正在获取详细信息"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1188
-#, fuzzy
-#| msgid "Getting dependencies"
 msgid "Getting dependents"
-msgstr "正在获取依赖关系"
+msgstr "正在获取依赖信息"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1192
@@ -1909,17 +1876,13 @@ msgstr "正在获取系统升级"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1285
-#, fuzzy
-#| msgid "Getting transactions"
 msgid "Getting transaction history"
-msgstr "正在获取事务"
+msgstr "正在获取事务历史"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1289
-#, fuzzy
-#| msgid "Upgrade the system"
 msgid "Upgrading the system"
-msgstr "升级系统"
+msgstr "正在升级操作系统"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1293
@@ -2014,10 +1977,8 @@ msgstr "此协议未被接受。"
 
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
 #: lib/pk-task-text.c:216
-#, fuzzy
-#| msgid "The following packages have to be reinstalled:"
 msgid "The following packages have to be removed, including their configuration files and data:"
-msgstr "下列软件包必须重新安装："
+msgstr "必须删除以下软件包，包括它们的配置文件和数据："
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
 #: lib/pk-task-text.c:219
@@ -2046,10 +2007,8 @@ msgstr "下列软件包必须降级："
 
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
 #: lib/pk-task-text.c:245
-#, fuzzy
-#| msgid "The following packages have to be obsoleted:"
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
-msgstr "如下软件包必须废弃："
+msgstr "以下软件包必须被废弃，包括它们的配置文件和数据："
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
 #: lib/pk-task-text.c:248
@@ -2063,47 +2022,43 @@ msgstr "以下是未信任软件包："
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
 #: lib/pk-task-text.c:301
-#, fuzzy, c-format
-#| msgid "Reinstalled"
+#, c-format
 msgid "%u to install"
 msgid_plural "%u to install"
-msgstr[0] "已重装"
+msgstr[0] "%u 安装"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
 #: lib/pk-task-text.c:305
-#, fuzzy, c-format
-#| msgid "Security"
+#, c-format
 msgid "%u to update"
 msgid_plural "%u to update"
-msgstr[0] "安全"
+msgstr[0] "%u 更新"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
 #: lib/pk-task-text.c:309
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
-msgstr[0] ""
+msgstr[0] "%u 删除"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
 #: lib/pk-task-text.c:314
-#, fuzzy, c-format
-#| msgid "Downgrade"
+#, c-format
 msgid "%u to downgrade"
 msgid_plural "%u to downgrade"
-msgstr[0] "降级"
+msgstr[0] "%u 降级"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are reinstalled
 #: lib/pk-task-text.c:321
-#, fuzzy, c-format
-#| msgid "Reinstalled"
+#, c-format
 msgid "%u to reinstall"
 msgid_plural "%u to reinstall"
-msgstr[0] "已重装"
+msgstr[0] "%u to 重装"
 
 #. TRANSLATORS: separator between the parts of the transaction summary
 #: lib/pk-task-text.c:327
 msgid ", "
-msgstr ""
+msgstr ", "
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
 #: lib/pk-task-text.c:439
@@ -2132,12 +2087,12 @@ msgstr "要使用的打包后端，例如 dummy"
 
 #: src/pk-direct.c:413 src/pk-main.c:141
 msgid "FILE"
-msgstr ""
+msgstr "文件"
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
 #: src/pk-direct.c:413 src/pk-main.c:141
 msgid "Use this configuration file instead of the default"
-msgstr ""
+msgstr "使用此配置文件而非默认配置文件"
 
 #. TRANSLATORS: command description
 #: src/pk-direct.c:432
