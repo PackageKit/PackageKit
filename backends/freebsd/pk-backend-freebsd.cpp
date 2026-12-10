@@ -738,6 +738,10 @@ pk_backend_get_updates_thread (PkBackendJob *job, GVariant *params, gpointer use
     PKJobCanceller jc (job);
 
     PackageDatabase pkgDb (job);
+    PkBitfield filters;
+    g_variant_get (params, "(t)", &filters);
+    const char *hostAbi = pkg_object_string (pkg_config_get ("ABI"));
+    const char *hostArch = hostAbi ? strrchr (hostAbi, ':') : nullptr;
     Jobs jobs (PKG_JOBS_UPGRADE, pkgDb.handle(), "get_updates");
 
     jobs << PKG_FLAG_PKG_VERSION_TEST << PKG_FLAG_DRY_RUN;
@@ -764,6 +768,13 @@ pk_backend_get_updates_thread (PkBackendJob *job, GVariant *params, gpointer use
         if (jc.cancelIfRequested())
             return;
 
+        if (pk_bitfield_contain (filters, PK_FILTER_ENUM_ARCH)) {
+            const char *abi = nullptr;
+            pkg_get_s (it.newPkgHandle(), PKG_ATTR_ABI, &abi);
+            const char *arch = abi ? strrchr (abi, ':') : nullptr;
+            if (!arch || !(g_str_equal (arch + 1, "*") || g_strcmp0 (arch, hostArch) == 0))
+                continue;
+        }
         emitter.stagePackage(it.newPkgHandle(), PK_INFO_ENUM_UPDATE);
 
         pk_backend_job_set_percentage (job, (jobNumber * 100) / jobsCount);
@@ -778,14 +789,15 @@ pk_freebsd_get_updates (PkBackend *backend, PkBackendJob *job, PkBitfield filter
     // No need for PKJobFinisher here as we are using pk_backend_job_thread_create
     pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 
-    // GOS-397: what filters could we possibly get there?
-    if (! (filters == 0
-        || filters == pk_bitfield_value(PK_FILTER_ENUM_UNKNOWN)
-        || filters == pk_bitfield_value(PK_FILTER_ENUM_NONE)
-        || filters == pk_bitfield_value(PK_FILTER_ENUM_NEWEST)
-    ))
-        g_error("get_updates: unexpected filters %s", pk_filter_bitfield_to_string(filters));
-
+    const PkBitfield supported = pk_bitfield_from_enums (PK_FILTER_ENUM_UNKNOWN,
+        PK_FILTER_ENUM_NONE, PK_FILTER_ENUM_NEWEST, PK_FILTER_ENUM_ARCH, -1);
+    if (filters & ~supported) {
+        g_autofree gchar *names = pk_filter_bitfield_to_string (filters);
+        pk_backend_job_error_code (job, PK_ERROR_ENUM_FILTER_INVALID,
+                                   "Unsupported update filters: %s", names);
+        pk_backend_job_finished (job);
+        return;
+    }
     pk_backend_job_thread_create (job, pk_backend_get_updates_thread, NULL, NULL);
 }
 
