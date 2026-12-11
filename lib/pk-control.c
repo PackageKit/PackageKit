@@ -345,7 +345,7 @@ pk_control_signal_cb (GDBusProxy *proxy,
 
 	if (g_strcmp0 (signal_name, "TransactionListChanged") == 0) {
 		g_autofree gchar **ids_tmp = NULL;
-		g_variant_get (parameters, "(^a&s)", &ids_tmp);
+		g_variant_get (parameters, "(^a&o)", &ids_tmp);
 		if (ids_tmp == NULL) {
 			ids = g_new0 (gchar *, 1);
 		} else {

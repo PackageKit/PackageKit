@@ -263,13 +263,13 @@
     <!--*********************************************************************-->
     <!--
       TransactionListChanged:
-      @transactions: A list of transaction ID's.
+      @transactions: The object paths of all transactions that are in progress, as returned by `GetTransactionList`.
 
       The transaction list has changed, because either a transaction has
       finished or a new transaction created.
     -->
     <signal name="TransactionListChanged">
-      <arg type="as" name="transactions" direction="out"/>
+      <arg type="ao" name="transactions" direction="out"/>
     </signal>
 
     <!--*********************************************************************-->

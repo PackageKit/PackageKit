@@ -213,7 +213,7 @@ pk_engine_scheduler_changed_cb (PkScheduler *scheduler, PkEngine *engine)
 				       PK_DBUS_PATH,
 				       PK_DBUS_INTERFACE,
 				       "TransactionListChanged",
-				       g_variant_new ("(^a&s)", transaction_list),
+				       g_variant_new ("(^a&o)", transaction_list),
 				       NULL);
 	pk_engine_reset_timer (engine);
 
