@@ -1399,21 +1399,6 @@ pk_test_control_get_time_since_action_cb (GObject *object, GAsyncResult *res, gp
 }
 
 static void
-pk_test_control_can_authorize_cb (GObject *object, GAsyncResult *res, gpointer user_data)
-{
-	PkControl *control = PK_CONTROL (object);
-	GError *error = NULL;
-	PkAuthorizeEnum auth;
-
-	/* get the result */
-	auth = pk_control_can_authorize_finish (control, res, &error);
-	g_assert_no_error (error);
-	g_assert_cmpint (auth, !=, PK_AUTHORIZE_ENUM_UNKNOWN);
-
-	_g_test_loop_quit ();
-}
-
-static void
 pk_test_control_func (void)
 {
 	PkControl *control;
@@ -1507,15 +1492,6 @@ pk_test_control_func (void)
 	    NULL);
 	_g_test_loop_run_with_timeout (5000);
 	g_debug ("got get time since in %f", g_test_timer_elapsed ());
-
-	/* get auth state async */
-	pk_control_can_authorize_async (control,
-					"org.freedesktop.packagekit.system-update",
-					NULL,
-					(GAsyncReadyCallback) pk_test_control_can_authorize_cb,
-					NULL);
-	_g_test_loop_run_with_timeout (5000);
-	g_debug ("get auth state in %f", g_test_timer_elapsed ());
 
 	/* version major */
 	g_object_get (control, "version-major", &version, NULL);

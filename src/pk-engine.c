@@ -807,41 +807,6 @@ out:
 	return;
 }
 
-static PkAuthorizeEnum
-pk_engine_can_authorize_action_id (PkEngine *engine,
-				   const gchar *action_id,
-				   const gchar *sender,
-				   GError **error)
-{
-	g_autoptr(PolkitAuthorizationResult) res = NULL;
-	g_autoptr(PolkitSubject) subject = NULL;
-
-	/* check subject */
-	subject = polkit_system_bus_name_new (sender);
-
-	/* check authorization (okay being sync as there's no blocking on the user) */
-	res = polkit_authority_check_authorization_sync (engine->authority,
-							 subject,
-							 action_id,
-							 NULL,
-							 POLKIT_CHECK_AUTHORIZATION_FLAGS_NONE,
-							 NULL,
-							 error);
-	if (res == NULL)
-		return PK_AUTHORIZE_ENUM_UNKNOWN;
-
-	/* already yes */
-	if (polkit_authorization_result_get_is_authorized (res))
-		return PK_AUTHORIZE_ENUM_YES;
-
-	/* could be yes with user input */
-	if (polkit_authorization_result_get_is_challenge (res))
-		return PK_AUTHORIZE_ENUM_INTERACTIVE;
-
-	/* fall back to not letting user authenticate */
-	return PK_AUTHORIZE_ENUM_NO;
-}
-
 static void
 pk_engine_class_init (PkEngineClass *klass)
 {
@@ -1218,7 +1183,6 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 	gboolean ret;
 	guint time_since;
 	GVariant *value = NULL;
-	PkAuthorizeEnum result_enum;
 	PkEngine *engine = PK_ENGINE (user_data);
 	PkRoleEnum role;
 	gboolean is_priority = TRUE;
@@ -1380,27 +1344,6 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 				     array[4],
 				     array[5],
 				     invocation);
-		return;
-	}
-
-	if (g_strcmp0 (method_name, "CanAuthorize") == 0) {
-
-		g_variant_get (parameters, "(&s)", &tmp);
-		result_enum = pk_engine_can_authorize_action_id (engine, tmp, sender, &error);
-		if (result_enum == PK_AUTHORIZE_ENUM_UNKNOWN) {
-			g_dbus_method_invocation_return_error (
-			    invocation,
-			    PK_ENGINE_ERROR,
-			    PK_ENGINE_ERROR_CANNOT_CHECK_AUTH,
-			    "failed to check authorisation %s: %s",
-			    tmp,
-			    error->message);
-			return;
-		}
-
-		/* all okay */
-		value = g_variant_new ("(u)", result_enum);
-		g_dbus_method_invocation_return_value (invocation, value);
 		return;
 	}
 }

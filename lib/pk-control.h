@@ -102,82 +102,74 @@ struct _PkControlClass
 	void (*_pk_reserved4) (void);
 };
 
-GQuark		pk_control_error_quark (void);
-GType		pk_control_get_type (void);
-PkControl      *pk_control_new (void);
+GQuark	   pk_control_error_quark (void);
+GType	   pk_control_get_type (void);
+PkControl *pk_control_new (void);
 
-void		pk_control_get_tid_async (PkControl	     *control,
-					  GVariant	     *hints,
+void	   pk_control_get_tid_async (PkControl		*control,
+				     GVariant		*hints,
+				     GCancellable	*cancellable,
+				     GAsyncReadyCallback callback,
+				     gpointer		 user_data);
+gchar	  *pk_control_get_tid_finish (PkControl	   *control,
+				      GAsyncResult *res,
+				      GError	  **error);
+void	   pk_control_daemon_yield_async (PkControl	     *control,
+					  PkControlFlags      flags,
 					  GCancellable	     *cancellable,
 					  GAsyncReadyCallback callback,
 					  gpointer	      user_data);
-gchar	       *pk_control_get_tid_finish (PkControl	*control,
+gboolean   pk_control_daemon_yield_finish (PkControl	*control,
 					   GAsyncResult *res,
 					   GError      **error);
-void		pk_control_daemon_yield_async (PkControl	  *control,
-					       PkControlFlags	   flags,
-					       GCancellable	  *cancellable,
-					       GAsyncReadyCallback callback,
-					       gpointer		   user_data);
-gboolean	pk_control_daemon_yield_finish (PkControl    *control,
-						GAsyncResult *res,
-						GError	    **error);
-void		pk_control_get_daemon_state_async (PkControl	      *control,
+void	   pk_control_get_daemon_state_async (PkControl		 *control,
+					      GCancellable	 *cancellable,
+					      GAsyncReadyCallback callback,
+					      gpointer		  user_data);
+gchar	  *pk_control_get_daemon_state_finish (PkControl    *control,
+					       GAsyncResult *res,
+					       GError	   **error);
+void	   pk_control_set_proxy_async (PkControl	  *control,
+				       const gchar	  *proxy_http,
+				       const gchar	  *proxy_ftp,
+				       GCancellable	  *cancellable,
+				       GAsyncReadyCallback callback,
+				       gpointer		   user_data);
+void	   pk_control_set_proxy2_async (PkControl	   *control,
+					const gchar	   *proxy_http,
+					const gchar	   *proxy_https,
+					const gchar	   *proxy_ftp,
+					const gchar	   *proxy_socks,
+					const gchar	   *no_proxy,
+					const gchar	   *pac,
+					GCancellable	   *cancellable,
+					GAsyncReadyCallback callback,
+					gpointer	    user_data);
+gboolean   pk_control_set_proxy_finish (PkControl    *control,
+					GAsyncResult *res,
+					GError	    **error);
+void	   pk_control_get_time_since_action_async (PkControl	      *control,
+						   PkRoleEnum	       role,
 						   GCancellable	      *cancellable,
 						   GAsyncReadyCallback callback,
 						   gpointer	       user_data);
-gchar	       *pk_control_get_daemon_state_finish (PkControl	 *control,
+guint	   pk_control_get_time_since_action_finish (PkControl	 *control,
 						    GAsyncResult *res,
 						    GError	**error);
-void		pk_control_set_proxy_async (PkControl	       *control,
-					    const gchar	       *proxy_http,
-					    const gchar	       *proxy_ftp,
+void	   pk_control_get_transaction_list_async (PkControl	     *control,
+						  GCancellable	     *cancellable,
+						  GAsyncReadyCallback callback,
+						  gpointer	      user_data);
+gchar	 **pk_control_get_transaction_list_finish (PkControl	*control,
+						   GAsyncResult *res,
+						   GError      **error);
+void	   pk_control_get_properties_async (PkControl	       *control,
 					    GCancellable       *cancellable,
 					    GAsyncReadyCallback callback,
 					    gpointer		user_data);
-void		pk_control_set_proxy2_async (PkControl		*control,
-					     const gchar	*proxy_http,
-					     const gchar	*proxy_https,
-					     const gchar	*proxy_ftp,
-					     const gchar	*proxy_socks,
-					     const gchar	*no_proxy,
-					     const gchar	*pac,
-					     GCancellable	*cancellable,
-					     GAsyncReadyCallback callback,
-					     gpointer		 user_data);
-gboolean	pk_control_set_proxy_finish (PkControl	  *control,
+gboolean   pk_control_get_properties_finish (PkControl	  *control,
 					     GAsyncResult *res,
 					     GError	 **error);
-void		pk_control_get_time_since_action_async (PkControl	   *control,
-							PkRoleEnum	    role,
-							GCancellable	   *cancellable,
-							GAsyncReadyCallback callback,
-							gpointer	    user_data);
-guint		pk_control_get_time_since_action_finish (PkControl    *control,
-							 GAsyncResult *res,
-							 GError	     **error);
-void		pk_control_get_transaction_list_async (PkControl	  *control,
-						       GCancellable	  *cancellable,
-						       GAsyncReadyCallback callback,
-						       gpointer		   user_data);
-gchar	      **pk_control_get_transaction_list_finish (PkControl    *control,
-							GAsyncResult *res,
-							GError	    **error);
-void		pk_control_can_authorize_async (PkControl	   *control,
-						const gchar	   *action_id,
-						GCancellable	   *cancellable,
-						GAsyncReadyCallback callback,
-						gpointer	    user_data);
-PkAuthorizeEnum pk_control_can_authorize_finish (PkControl    *control,
-						 GAsyncResult *res,
-						 GError	     **error);
-void		pk_control_get_properties_async (PkControl	    *control,
-						 GCancellable	    *cancellable,
-						 GAsyncReadyCallback callback,
-						 gpointer	     user_data);
-gboolean	pk_control_get_properties_finish (PkControl    *control,
-						  GAsyncResult *res,
-						  GError      **error);
 
 G_END_DECLS
 

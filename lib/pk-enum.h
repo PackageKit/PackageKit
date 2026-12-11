@@ -762,24 +762,6 @@ typedef enum {
 } PkSigTypeEnum;
 
 /**
- * PkAuthorizeEnum:
- * @PK_AUTHORIZE_ENUM_UNKNOWN: Unknown authorization status
- * @PK_AUTHORIZE_ENUM_YES: Authorized
- * @PK_AUTHORIZE_ENUM_NO: Not authorized
- * @PK_AUTHORIZE_ENUM_INTERACTIVE: Interaction required for authorization
- *
- * The authorization result
- **/
-typedef enum {
-	PK_AUTHORIZE_ENUM_UNKNOWN,
-	PK_AUTHORIZE_ENUM_YES,
-	PK_AUTHORIZE_ENUM_NO,
-	PK_AUTHORIZE_ENUM_INTERACTIVE,
-	/*< private >*/
-	PK_AUTHORIZE_ENUM_LAST
-} PkAuthorizeEnum;
-
-/**
  * PkTransactionFlagEnum:
  * @PK_TRANSACTION_FLAG_ENUM_NONE: No transaction flag
  * @PK_TRANSACTION_FLAG_ENUM_SIMULATE: Simulate transaction
@@ -869,9 +851,6 @@ const gchar	     *pk_filter_enum_to_string (PkFilterEnum filter);
 
 PkReleaseKindEnum     pk_release_kind_enum_from_string (const gchar *kind);
 const gchar	     *pk_release_kind_enum_to_string (PkReleaseKindEnum kind);
-
-PkAuthorizeEnum	      pk_authorize_type_enum_from_string (const gchar *authorize_type);
-const gchar	     *pk_authorize_type_enum_to_string (PkAuthorizeEnum authorize_type);
 
 PkTransactionFlagEnum pk_transaction_flag_enum_from_string (const gchar *transaction_flag);
 const gchar	     *pk_transaction_flag_enum_to_string (PkTransactionFlagEnum transaction_flag);

@@ -362,14 +362,6 @@ static const PkEnumMatch enum_release_kind[] = {
 	{0, NULL}
 };
 
-static const PkEnumMatch enum_authorize_type[] = {
-	{PK_AUTHORIZE_ENUM_UNKNOWN,		"unknown"},	/* fall though value */
-	{PK_AUTHORIZE_ENUM_YES,			"yes"},
-	{PK_AUTHORIZE_ENUM_NO,			"no"},
-	{PK_AUTHORIZE_ENUM_INTERACTIVE,		"interactive"},
-	{0, NULL}
-};
-
 static const PkEnumMatch enum_transaction_flag[] = {
 	{PK_TRANSACTION_FLAG_ENUM_NONE,			"none"},	/* fall though value */
 	{PK_TRANSACTION_FLAG_ENUM_SIMULATE,		"simulate"},
@@ -891,38 +883,6 @@ const gchar *
 pk_filter_enum_to_string (PkFilterEnum filter)
 {
 	return pk_enum_find_string (enum_filter, filter);
-}
-
-/**
- * pk_authorize_type_enum_from_string:
- * @authorize_type: Text describing the enumerated type
- *
- * Converts a text enumerated type to its unsigned integer representation
- *
- * Return value: the enumerated constant value, e.g. %PK_AUTHORIZE_ENUM_YES
- *
- * Since: 0.5.0
- **/
-PkAuthorizeEnum
-pk_authorize_type_enum_from_string (const gchar *authorize_type)
-{
-	return pk_enum_find_value (enum_authorize_type, authorize_type);
-}
-
-/**
- * pk_authorize_type_enum_to_string:
- * @authorize_type: The enumerated type value
- *
- * Converts a enumerated type to its text representation
- *
- * Return value: the enumerated constant value, e.g. "yes"
- *
- * Since: 0.5.0
- **/
-const gchar *
-pk_authorize_type_enum_to_string (PkAuthorizeEnum authorize_type)
-{
-	return pk_enum_find_string (enum_authorize_type, authorize_type);
 }
 
 /**

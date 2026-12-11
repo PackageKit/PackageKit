@@ -125,24 +125,6 @@
 
     <!--*********************************************************************-->
     <!--
-      CanAuthorize:
-      @action_id: The action ID, e.g. `org.freedesktop.packagekit.system-network-proxy-configure`
-
-      Allows a client to find out if it would be allowed to authorize an
-      action.
-
-      Returns:
-
-      - `result`: The result, either `yes`, `no` or `interactive`.
-    -->
-    <method name="CanAuthorize">
-      <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
-      <arg type="s" name="action_id" direction="in"/>
-      <arg type="u" name="result" direction="out"/>
-    </method>
-
-    <!--*********************************************************************-->
-    <!--
       CreateTransaction:
       @hints: The transaction hints as a dictionary, for example `{'locale': <'en_GB.utf8'>, 'background': <true>, 'interactive': <false>, 'cache-age': <uint32 3600>}`. May be empty.
 
