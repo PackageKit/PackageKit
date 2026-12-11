@@ -688,7 +688,6 @@ pk_client_percentage_to_signed (guint percentage)
 static void
 pk_client_set_property_value (PkClientState *state, const char *key, GVariant *value)
 {
-	const gchar *package_id;
 
 	/* role */
 	if (g_strcmp0 (key, "Role") == 0) {
@@ -699,16 +698,6 @@ pk_client_set_property_value (PkClientState *state, const char *key, GVariant *v
 	/* status */
 	if (g_strcmp0 (key, "Status") == 0) {
 		pk_progress_set_status (state->progress, g_variant_get_uint32 (value));
-		return;
-	}
-
-	/* last-package */
-	if (g_strcmp0 (key, "LastPackage") == 0) {
-		package_id = g_variant_get_string (value, NULL);
-		/* check to see if it's been set yet */
-		if (!pk_package_id_check (package_id))
-			return;
-		pk_progress_set_package_id (state->progress, package_id);
 		return;
 	}
 
@@ -729,18 +718,6 @@ pk_client_set_property_value (PkClientState *state, const char *key, GVariant *v
 	/* caller-active */
 	if (g_strcmp0 (key, "CallerActive") == 0) {
 		pk_progress_set_caller_active (state->progress, g_variant_get_boolean (value));
-		return;
-	}
-
-	/* elapsed-time */
-	if (g_strcmp0 (key, "ElapsedTime") == 0) {
-		pk_progress_set_elapsed_time (state->progress, g_variant_get_uint32 (value));
-		return;
-	}
-
-	/* remaining-time */
-	if (g_strcmp0 (key, "RemainingTime") == 0) {
-		pk_progress_set_remaining_time (state->progress, g_variant_get_uint32 (value));
 		return;
 	}
 

@@ -80,8 +80,6 @@ struct _PkTransaction
 	PkStatusEnum status;
 	PkTransactionState state;
 	guint percentage;
-	guint elapsed_time;
-	guint remaining_time;
 	guint speed;
 	guint download_size_remaining;
 	gboolean finished;
@@ -110,7 +108,6 @@ struct _PkTransaction
 	GSource *progress_timeout_source; /* (nullable) (owned) */
 
 	/* needed for gui coldplugging */
-	gchar *last_package_id;
 	gchar *tid;
 	gchar *sender;
 	gchar *cmdline;
@@ -334,10 +331,6 @@ flush_progress_changed (PkTransaction *transaction)
 	    transaction,
 	    "Percentage",
 	    g_variant_new_uint32 (transaction->percentage),
-	    "ElapsedTime",
-	    g_variant_new_uint32 (transaction->elapsed_time),
-	    "RemainingTime",
-	    g_variant_new_uint32 (transaction->remaining_time),
 	    "Speed",
 	    g_variant_new_uint32 (transaction->speed),
 	    "DownloadSizeRemaining",
@@ -409,20 +402,14 @@ unschedule_progress_changed (PkTransaction *transaction)
 }
 
 static void
-pk_transaction_progress_changed_emit (PkTransaction *transaction,
-				      guint percentage,
-				      guint elapsed,
-				      guint remaining)
+pk_transaction_progress_changed_emit (PkTransaction *transaction, guint percentage)
 {
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
 
-	if (transaction->percentage == percentage && transaction->elapsed_time == elapsed &&
-	    transaction->remaining_time == remaining)
+	if (transaction->percentage == percentage)
 		return;
 
 	transaction->percentage = percentage;
-	transaction->elapsed_time = elapsed;
-	transaction->remaining_time = remaining;
 
 	schedule_progress_changed (transaction);
 }
@@ -866,17 +853,11 @@ pk_transaction_set_state (PkTransaction *transaction, PkTransactionState state)
 	/* update GUI */
 	if (state == PK_TRANSACTION_STATE_WAITING_FOR_AUTH) {
 		pk_transaction_status_changed_emit (transaction, PK_STATUS_ENUM_WAITING_FOR_AUTH);
-		pk_transaction_progress_changed_emit (transaction,
-						      PK_BACKEND_PERCENTAGE_INVALID,
-						      0,
-						      0);
+		pk_transaction_progress_changed_emit (transaction, PK_BACKEND_PERCENTAGE_INVALID);
 
 	} else if (state == PK_TRANSACTION_STATE_READY) {
 		pk_transaction_status_changed_emit (transaction, PK_STATUS_ENUM_WAIT);
-		pk_transaction_progress_changed_emit (transaction,
-						      PK_BACKEND_PERCENTAGE_INVALID,
-						      0,
-						      0);
+		pk_transaction_progress_changed_emit (transaction, PK_BACKEND_PERCENTAGE_INVALID);
 	}
 }
 
@@ -1309,8 +1290,6 @@ pk_transaction_packages_cb (PkBackend *backend,
 
 		/* emit */
 		package_id = pk_package_get_id (item);
-		g_free (transaction->last_package_id);
-		transaction->last_package_id = g_strdup (package_id);
 		summary = pk_package_get_summary (item);
 		if (transaction->role != PK_ROLE_ENUM_GET_PACKAGES) {
 			g_debug ("emit package %s, %s, %s",
@@ -5290,8 +5269,6 @@ pk_transaction_get_property (GDBusConnection *connection_,
 		return g_variant_new_uint32 (transaction->role);
 	if (g_strcmp0 (property_name, "Status") == 0)
 		return g_variant_new_uint32 (transaction->status);
-	if (g_strcmp0 (property_name, "LastPackage") == 0)
-		return _g_variant_new_maybe_string (transaction->last_package_id);
 	if (g_strcmp0 (property_name, "Uid") == 0)
 		return g_variant_new_uint32 (transaction->client_uid);
 	if (g_strcmp0 (property_name, "Sender") == 0)
@@ -5302,16 +5279,12 @@ pk_transaction_get_property (GDBusConnection *connection_,
 		return g_variant_new_boolean (transaction->allow_cancel);
 	if (g_strcmp0 (property_name, "CallerActive") == 0)
 		return g_variant_new_boolean (transaction->caller_active);
-	if (g_strcmp0 (property_name, "ElapsedTime") == 0)
-		return g_variant_new_uint32 (transaction->elapsed_time);
 	if (g_strcmp0 (property_name, "Speed") == 0)
 		return g_variant_new_uint32 (transaction->speed);
 	if (g_strcmp0 (property_name, "DownloadSizeRemaining") == 0)
 		return g_variant_new_uint64 (transaction->download_size_remaining);
 	if (g_strcmp0 (property_name, "TransactionFlags") == 0)
 		return g_variant_new_uint64 (transaction->cached_transaction_flags);
-	if (g_strcmp0 (property_name, "RemainingTime") == 0)
-		return g_variant_new_uint32 (transaction->remaining_time);
 
 	g_set_error (error,
 		     G_DBUS_ERROR,
@@ -5690,7 +5663,6 @@ pk_transaction_finalize (GObject *object)
 		g_object_unref (transaction->subject);
 	if (transaction->watch_id > 0)
 		g_bus_unwatch_name (transaction->watch_id);
-	g_free (transaction->last_package_id);
 	g_free (transaction->cached_package_id);
 	g_free (transaction->cached_key_id);
 	g_strfreev (transaction->cached_package_ids);

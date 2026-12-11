@@ -101,7 +101,6 @@ struct _PkBackendJob
 	guint cache_age;
 	guint download_files;
 	guint percentage;
-	guint remaining;
 	guint speed;
 	guint uid;
 	GVariant *params;
@@ -161,7 +160,6 @@ pk_backend_job_reset (PkBackendJob *job)
 	job->download_size_remaining = 0;
 	job->download_files = 0;
 	job->percentage = 0;
-	job->remaining = 0;
 	job->speed = 0;
 	job->exit = PK_EXIT_ENUM_UNKNOWN;
 	job->allow_cancel = TRUE;

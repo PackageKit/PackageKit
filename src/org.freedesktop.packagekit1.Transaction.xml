@@ -26,12 +26,6 @@
     -->
     <property name="Status" type="u" access="read"/>
     <!--
-      LastPackage:
-
-      The last package_id that was processed, e.g. `hal;0.1.2;i386;fedora;`.
-    -->
-    <property name="LastPackage" type="s" access="read"/>
-    <!--
       Uid:
 
       The uid of the user that started the transaction.
@@ -67,19 +61,6 @@
       over.
     -->
     <property name="CallerActive" type="b" access="read"/>
-    <!--
-      ElapsedTime:
-
-      The amount of time elapsed during the transaction in seconds.
-    -->
-    <property name="ElapsedTime" type="u" access="read"/>
-    <!--
-      RemainingTime:
-
-      The estimated time remaining of the transaction in seconds, or 0 if not
-      known.
-    -->
-    <property name="RemainingTime" type="u" access="read"/>
     <!--
       Speed:
 

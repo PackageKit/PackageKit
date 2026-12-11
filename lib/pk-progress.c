@@ -51,8 +51,6 @@ struct _PkProgressPrivate
 	PkRoleEnum role;
 	PkStatusEnum status;
 	gboolean caller_active;
-	guint elapsed_time;
-	guint remaining_time;
 	guint speed;
 	guint64 download_size_remaining;
 	guint64 transaction_flags;
@@ -73,8 +71,6 @@ enum {
 	PROP_ROLE,
 	PROP_STATUS,
 	PROP_CALLER_ACTIVE,
-	PROP_ELAPSED_TIME,
-	PROP_REMAINING_TIME,
 	PROP_SPEED,
 	PROP_DOWNLOAD_SIZE_REMAINING,
 	PROP_TRANSACTION_FLAGS,
@@ -125,12 +121,6 @@ pk_progress_get_property (GObject *object, guint prop_id, GValue *value, GParamS
 		break;
 	case PROP_CALLER_ACTIVE:
 		g_value_set_boolean (value, priv->caller_active);
-		break;
-	case PROP_ELAPSED_TIME:
-		g_value_set_uint (value, priv->elapsed_time);
-		break;
-	case PROP_REMAINING_TIME:
-		g_value_set_uint (value, priv->remaining_time);
 		break;
 	case PROP_SPEED:
 		g_value_set_uint (value, priv->speed);
@@ -578,106 +568,6 @@ pk_progress_get_caller_active (PkProgress *progress)
 }
 
 /**
- * pk_progress_set_elapsed_time:
- * @progress: a valid #PkProgress instance
- * @elapsed_time: time in seconds
- *
- * Set the amount of time the transaction has taken.
- *
- * Return value: %TRUE if value changed.
- *
- * Since: 0.5.2
- **/
-gboolean
-pk_progress_set_elapsed_time (PkProgress *progress, guint elapsed_time)
-{
-	PkProgressPrivate *priv = GET_PRIVATE(progress);
-
-	g_return_val_if_fail (PK_IS_PROGRESS (progress), FALSE);
-
-	/* the same as before? */
-	if (priv->elapsed_time == elapsed_time)
-		return FALSE;
-
-	/* new value */
-	priv->elapsed_time = elapsed_time;
-	g_object_notify_by_pspec (G_OBJECT(progress), obj_properties[PROP_ELAPSED_TIME]);
-	pk_progress_invoke_callback (progress, PK_PROGRESS_TYPE_ELAPSED_TIME);
-
-	return TRUE;
-}
-
-/**
- * pk_progress_get_elapsed_time:
- * @progress: a valid #PkProgress instance
- *
- * Get the amount of time the transaction has taken.
- *
- * Return value: time in seconds
- *
- * Since: 1.0.12
- **/
-guint
-pk_progress_get_elapsed_time (PkProgress *progress)
-{
-	PkProgressPrivate *priv = GET_PRIVATE(progress);
-
-	g_return_val_if_fail (PK_IS_PROGRESS (progress), 0);
-
-	return priv->elapsed_time;
-}
-
-/**
- * pk_progress_set_remaining_time:
- * @progress: a valid #PkProgress instance
- * @remaining_time: time in seconds or 0 if unknown.
- *
- * Set the amount of time the transaction will take to complete.
- *
- * Return value: %TRUE if value changed.
- *
- * Since: 0.5.2
- **/
-gboolean
-pk_progress_set_remaining_time (PkProgress *progress, guint remaining_time)
-{
-	PkProgressPrivate *priv = GET_PRIVATE(progress);
-
-	g_return_val_if_fail (PK_IS_PROGRESS (progress), FALSE);
-
-	/* the same as before? */
-	if (priv->remaining_time == remaining_time)
-		return FALSE;
-
-	/* new value */
-	priv->remaining_time = remaining_time;
-	g_object_notify_by_pspec (G_OBJECT(progress), obj_properties[PROP_REMAINING_TIME]);
-	pk_progress_invoke_callback (progress, PK_PROGRESS_TYPE_REMAINING_TIME);
-
-	return TRUE;
-}
-
-/**
- * pk_progress_get_remaining_time:
- * @progress: a valid #PkProgress instance
- *
- * Get the amount of time the transaction will take to complete.
- *
- * Return value: time in seconds or 0 if unknown.
- *
- * Since: 1.0.12
- **/
-guint
-pk_progress_get_remaining_time (PkProgress *progress)
-{
-	PkProgressPrivate *priv = GET_PRIVATE(progress);
-
-	g_return_val_if_fail (PK_IS_PROGRESS (progress), 0);
-
-	return priv->remaining_time;
-}
-
-/**
  * pk_progress_set_speed:
  * @progress: a valid #PkProgress instance
  * @speed: speed in bits per second or 0 if unknown
@@ -1028,12 +918,6 @@ pk_progress_set_property (GObject *object, guint prop_id, const GValue *value, G
 	case PROP_CALLER_ACTIVE:
 		pk_progress_set_caller_active (progress, g_value_get_boolean (value));
 		break;
-	case PROP_ELAPSED_TIME:
-		pk_progress_set_elapsed_time (progress, g_value_get_uint (value));
-		break;
-	case PROP_REMAINING_TIME:
-		pk_progress_set_remaining_time (progress, g_value_get_uint (value));
-		break;
 	case PROP_SPEED:
 		pk_progress_set_speed (progress, g_value_get_uint (value));
 		break;
@@ -1176,38 +1060,6 @@ pk_progress_class_init (PkProgressClass *klass)
 	    NULL,
 	    NULL,
 	    FALSE,
-	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
-
-	/**
-	 * PkProgress:elapsed-time:
-	 *
-         * Amount of time the transaction has taken in seconds.
-         *
-	 * Since: 0.5.2
-	 */
-	obj_properties[PROP_ELAPSED_TIME] = g_param_spec_uint (
-	    "elapsed-time",
-	    NULL,
-	    NULL,
-	    0,
-	    G_MAXUINT,
-	    0,
-	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
-
-	/**
-	 * PkProgress:remaining-time:
-	 *
-         * Amount of time the transaction will take to complete in seconds or 0 if unknown.
-         *
-	 * Since: 0.5.2
-	 */
-	obj_properties[PROP_REMAINING_TIME] = g_param_spec_uint (
-	    "remaining-time",
-	    NULL,
-	    NULL,
-	    0,
-	    G_MAXUINT,
-	    0,
 	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
 
 	/**

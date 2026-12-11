@@ -77,8 +77,6 @@ PkProgress *pk_progress_new (void);
  * @PK_PROGRESS_TYPE_STATUS: status updated
  * @PK_PROGRESS_TYPE_ROLE: role updated
  * @PK_PROGRESS_TYPE_CALLER_ACTIVE: called active updated
- * @PK_PROGRESS_TYPE_ELAPSED_TIME: elapsed time updated
- * @PK_PROGRESS_TYPE_REMAINING_TIME: remaining time updated
  * @PK_PROGRESS_TYPE_SPEED: speed updated
  * @PK_PROGRESS_TYPE_DOWNLOAD_SIZE_REMAINING: download size remaining updated
  * @PK_PROGRESS_TYPE_UID: uid updated
@@ -98,8 +96,6 @@ typedef enum {
 	PK_PROGRESS_TYPE_STATUS,
 	PK_PROGRESS_TYPE_ROLE,
 	PK_PROGRESS_TYPE_CALLER_ACTIVE,
-	PK_PROGRESS_TYPE_ELAPSED_TIME,
-	PK_PROGRESS_TYPE_REMAINING_TIME,
 	PK_PROGRESS_TYPE_SPEED,
 	PK_PROGRESS_TYPE_DOWNLOAD_SIZE_REMAINING,
 	PK_PROGRESS_TYPE_UID,
@@ -146,12 +142,6 @@ gboolean	pk_progress_get_allow_cancel (PkProgress *progress);
 gboolean	pk_progress_set_caller_active (PkProgress *progress,
 					       gboolean	   caller_active);
 gboolean	pk_progress_get_caller_active (PkProgress *progress);
-gboolean	pk_progress_set_elapsed_time (PkProgress *progress,
-					      guint	  elapsed_time);
-guint		pk_progress_get_elapsed_time (PkProgress *progress);
-gboolean	pk_progress_set_remaining_time (PkProgress *progress,
-						guint	    remaining_time);
-guint		pk_progress_get_remaining_time (PkProgress *progress);
 gboolean	pk_progress_set_speed (PkProgress *progress,
 				       guint	   speed);
 guint		pk_progress_get_speed (PkProgress *progress);
