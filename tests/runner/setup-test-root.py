@@ -66,7 +66,7 @@ def main():
         os.symlink(os.path.abspath(source), link)
 
     # the daemon expects its state directory to exist, as it does on an installed system
-    os.makedirs(os.path.join(root, 'var', 'lib', 'PackageKit'), exist_ok=True)
+    os.makedirs(os.path.join(root, 'var', 'lib', 'packagekit'), exist_ok=True)
 
     with open(args.stamp, 'w') as f:
         f.write('')

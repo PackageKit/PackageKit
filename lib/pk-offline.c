@@ -60,11 +60,11 @@ typedef enum {
  * the top level as that is where systemd's system-update-generator looks */
 /* clang-format off */
 static const gchar *pk_offline_file_paths[PK_OFFLINE_FILE_LAST] = {
-	[PK_OFFLINE_FILE_PREPARED]	   = "/var/lib/PackageKit/prepared-update",
-	[PK_OFFLINE_FILE_PREPARED_UPGRADE] = "/var/lib/PackageKit/prepared-upgrade",
+	[PK_OFFLINE_FILE_PREPARED]	   = "/var/lib/packagekit/prepared-update",
+	[PK_OFFLINE_FILE_PREPARED_UPGRADE] = "/var/lib/packagekit/prepared-upgrade",
 	[PK_OFFLINE_FILE_TRIGGER]	   = "/system-update",
-	[PK_OFFLINE_FILE_RESULTS]	   = "/var/lib/PackageKit/offline-update-competed",
-	[PK_OFFLINE_FILE_ACTION]	   = "/var/lib/PackageKit/offline-update-action",
+	[PK_OFFLINE_FILE_RESULTS]	   = "/var/lib/packagekit/offline-update-competed",
+	[PK_OFFLINE_FILE_ACTION]	   = "/var/lib/packagekit/offline-update-action",
 };
 /* clang-format on */
 

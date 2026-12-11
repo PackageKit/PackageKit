@@ -175,6 +175,12 @@ popd > /dev/null
 %check
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/*.metainfo.xml
 
+%pre
+if [ -d %{_localstatedir}/lib/PackageKit ] && [ ! -L %{_localstatedir}/lib/PackageKit ] && \
+   [ ! -e %{_localstatedir}/lib/packagekit ]; then
+	mv %{_localstatedir}/lib/PackageKit %{_localstatedir}/lib/packagekit || :
+fi
+
 %post
 # Remove leftover symlinks from /etc/systemd; the offline update service is
 # instead now hooked into /usr/lib/systemd/system/system-update.target.wants
@@ -185,7 +191,7 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %doc README.md AUTHORS NEWS
 %dir %{_datadir}/packagekit
 %dir %{_sysconfdir}/packagekit
-%dir %{_localstatedir}/lib/PackageKit
+%dir %{_localstatedir}/lib/packagekit
 %dir %{_localstatedir}/cache/app-info
 %dir %{_localstatedir}/cache/app-info/icons
 %dir %{_localstatedir}/cache/app-info/xmls
@@ -202,7 +208,7 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %{_bindir}/pkgcli
 %exclude %{_libdir}/libpackagekit*.so.*
 %{_libdir}/packagekit-backend/libpk_backend_dummy.so
-%ghost %verify(not md5 size mtime) %attr(0644,-,-) %{_localstatedir}/lib/PackageKit/transactions.db
+%ghost %verify(not md5 size mtime) %attr(0644,-,-) %{_localstatedir}/lib/packagekit/transactions.db
 %{_datadir}/dbus-1/system.d/*
 %{_datadir}/dbus-1/system-services/*.service
 %{_datadir}/dbus-1/interfaces/*.xml

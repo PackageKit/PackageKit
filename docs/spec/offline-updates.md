@@ -13,7 +13,7 @@ described in the following URL:
 
 ## What to do if you're a frontend
 
-- If the `/var/lib/PackageKit/prepared-update` file exists then offer
+- If the `/var/lib/packagekit/prepared-update` file exists then offer
   the user to:
     - Restart & Install Updates
     - Suspend
@@ -27,11 +27,11 @@ described in the following URL:
 On the next reboot, the updates will be installed, and the computer
 will be restarted again.
 
-The `/var/lib/PackageKit/prepared-update` file will be automatically
+The `/var/lib/packagekit/prepared-update` file will be automatically
 removed if the offline update succeeded, but the offline update will
 only be attempted once.
 
-The `/var/lib/PackageKit/offline-update-competed` file will be created
+The `/var/lib/packagekit/offline-update-competed` file will be created
 once the `/usr/libexec/pk-offline-update` program has been run by
 systemd. For failure, the file will contain the following:
 
@@ -61,20 +61,20 @@ Packages=gimp;2.10.34-1.fc38;x86_64;updates,bash;5.2.15-3.fc38;x86_64;updates
   `pkcon --only-download update powertop`
 - Observe there are no PolicyKit "Authentication Required" dialogs
   shown as the command completes.
-- Ensure `/var/lib/PackageKit/prepared-update` contains just the powertop
+- Ensure `/var/lib/packagekit/prepared-update` contains just the powertop
   package in "prepared_ids" variable.
   \[You can also use `pkcon offline-get-prepared` to do the same thing\]
 - Download the new colorhug-client update with:
   `pkcon --only-download update colorhug-client`
-- Ensure `/var/lib/PackageKit/prepared-update` contains both powertop and
+- Ensure `/var/lib/packagekit/prepared-update` contains both powertop and
   colorhug-client packages in "prepared_ids" variable.
 - Run `pkcon offline-trigger` and confirm that the `/system-update`
   symlink exists.
-- Check that `/var/lib/PackageKit/offline-update-action` is "reboot"
+- Check that `/var/lib/packagekit/offline-update-action` is "reboot"
 - Run `sudo PK_OFFLINE_UPDATE_TEST=1 /usr/libexec/pk-offline-update`
   and observe that the two updates are applied
-- Confirm that `/var/lib/PackageKit/prepared-update` has been deleted
-- Confirm that `/var/lib/PackageKit/offline-update-competed` exists,
+- Confirm that `/var/lib/packagekit/prepared-update` has been deleted
+- Confirm that `/var/lib/packagekit/offline-update-competed` exists,
   contains the 2 updated packages in "Packages" variable, and no error
   messages have been logged.
   \[You can also use `pkcon offline-status` to do the same thing\]

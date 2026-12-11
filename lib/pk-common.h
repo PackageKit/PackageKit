@@ -66,26 +66,6 @@ G_BEGIN_DECLS
  */
 #define PK_DBUS_INTERFACE_OFFLINE "org.freedesktop.packagekit1.Offline"
 
-/**
- * PK_PACKAGE_LIST_FILENAME:
- *
- * The default location of the package list
- *
- * NOTE: This constant is unused and will be removed next time the library
- * soname changes!
- */
-#define PK_SYSTEM_PACKAGE_LIST_FILENAME "/var/lib/PackageKit/system.package-list"
-
-/**
- * PK_PACKAGE_CACHE_FILENAME:
- *
- * The default location of the package cache database
- *
- * NOTE: This constant is unused and will be removed next time the library
- * soname changes!
- */
-#define PK_SYSTEM_PACKAGE_CACHE_FILENAME "/var/lib/PackageKit/package-cache.db"
-
 gchar	 **pk_ptr_array_to_strv (GPtrArray *array) G_GNUC_WARN_UNUSED_RESULT;
 gchar	  *pk_iso8601_present (void) G_GNUC_WARN_UNUSED_RESULT;
 gchar	  *pk_iso8601_from_date (const GDate *date);

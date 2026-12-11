@@ -31,6 +31,7 @@
 #include <limits.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <string.h>
 
@@ -436,6 +437,140 @@ pk_util_get_cache_dir (GKeyFile *conf)
 	g_autofree gchar *root_dir = pk_util_get_root_dir (conf);
 
 	return g_build_filename (root_dir, LOCALSTATEDIR, "cache", "packagekit", NULL);
+}
+
+/*
+ * pk_util_state_dir_merge:
+ *
+ * Moves every entry of @old_dir over to @new_dir, unless @new_dir already has
+ * one of the same name; in that case the new one wins and the old one stays.
+ *
+ * Returns: %TRUE if @old_dir is empty afterwards
+ */
+static gboolean
+pk_util_state_dir_merge (const gchar *old_dir, const gchar *new_dir)
+{
+	const gchar *name;
+	gboolean complete = TRUE;
+	g_autoptr(GDir) dir = NULL;
+	g_autoptr(GError) error = NULL;
+
+	dir = g_dir_open (old_dir, 0, &error);
+	if (dir == NULL) {
+		g_warning ("failed to open %s: %s", old_dir, error->message);
+		return FALSE;
+	}
+	while ((name = g_dir_read_name (dir)) != NULL) {
+		GStatBuf st;
+		g_autofree gchar *old_path = g_build_filename (old_dir, name, NULL);
+		g_autofree gchar *new_path = g_build_filename (new_dir, name, NULL);
+
+		/* lstat, so a dangling symlink counts as taken too */
+		if (g_lstat (new_path, &st) == 0) {
+			g_warning ("not migrating %s, %s already exists", old_path, new_path);
+			complete = FALSE;
+			continue;
+		}
+		if (g_rename (old_path, new_path) != 0) {
+			g_warning ("failed to move %s to %s: %s",
+				   old_path,
+				   new_path,
+				   g_strerror (errno));
+			complete = FALSE;
+		}
+	}
+	return complete;
+}
+
+/*
+ * pk_util_state_dir_migrate_one:
+ *
+ * Renames @parent/PackageKit below @root_dir to @parent/packagekit, or merges
+ * it into the latter if that is already populated.
+ */
+static void
+pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
+{
+	GStatBuf st_old;
+	GStatBuf st_new;
+	g_autofree gchar *old_dir = g_build_filename (root_dir, parent, "PackageKit", NULL);
+	g_autofree gchar *new_dir = g_build_filename (root_dir, parent, "packagekit", NULL);
+	g_autofree gchar *trigger = NULL;
+	g_autofree gchar *target = NULL;
+	g_autofree gchar *old_prefix = NULL;
+
+	/* nothing to do, or something an admin placed there on purpose */
+	if (g_lstat (old_dir, &st_old) != 0 || !S_ISDIR (st_old.st_mode))
+		return;
+
+	if (g_lstat (new_dir, &st_new) == 0) {
+		/* case-insensitive file system, both names are the same directory */
+		if (st_old.st_dev == st_new.st_dev && st_old.st_ino == st_new.st_ino)
+			return;
+		if (!S_ISDIR (st_new.st_mode)) {
+			g_warning ("not migrating %s, %s is not a directory", old_dir, new_dir);
+			return;
+		}
+	}
+
+	/* rename() happily replaces an empty directory, e.g. one the
+	 * distribution package created, so only a populated one needs a merge */
+	if (g_rename (old_dir, new_dir) == 0) {
+		g_message ("moved state directory %s to %s", old_dir, new_dir);
+	} else if (errno == ENOTEMPTY || errno == EEXIST) {
+		if (pk_util_state_dir_merge (old_dir, new_dir)) {
+			if (g_rmdir (old_dir) != 0)
+				g_warning ("failed to remove %s: %s", old_dir, g_strerror (errno));
+			g_message ("merged state directory %s into %s", old_dir, new_dir);
+		} else {
+			g_warning ("could not fully merge %s into %s, leftovers stay in place",
+				   old_dir,
+				   new_dir);
+		}
+	} else {
+		g_warning ("failed to move %s to %s: %s", old_dir, new_dir, g_strerror (errno));
+		return;
+	}
+
+	/* the offline update tool won't recognize a trigger pointing at the old
+	 * location anyway, so drop it rather than reboot into an update that
+	 * then does nothing; the prepared update can simply be triggered again */
+	trigger = g_build_filename (root_dir, "system-update", NULL);
+	target = g_file_read_link (trigger, NULL);
+	old_prefix = g_strconcat (old_dir, G_DIR_SEPARATOR_S, NULL);
+	if (target != NULL && g_str_has_prefix (target, old_prefix)) {
+		if (g_unlink (trigger) == 0)
+			g_message ("removed stale offline update trigger %s", trigger);
+		else
+			g_warning ("failed to remove %s: %s", trigger, g_strerror (errno));
+	}
+}
+
+/**
+ * pk_util_state_dir_migrate:
+ * @root_dir: the directory the daemon treats as "/"
+ *
+ * PackageKit up to version 1.4 kept its persistent state in an uppercase
+ * "PackageKit" directory below /var/lib. Move an existing one over to the
+ * lowercase name, so the transaction history and the other state survive
+ * the upgrade.
+ *
+ * A /system-update trigger pointing into the old directory is removed, as
+ * the offline update tool would not recognize it anymore.
+ *
+ * This has to run before anything opens a file in the state directory.
+ **/
+void
+pk_util_state_dir_migrate (const gchar *root_dir)
+{
+	g_autofree gchar *db_parent = g_build_filename (LOCALSTATEDIR, "lib", NULL);
+
+	pk_util_state_dir_migrate_one (root_dir, db_parent);
+
+	/* the offline update files are always in /var/lib, no matter what
+	 * localstatedir we were built with */
+	if (g_strcmp0 (db_parent, "/var/lib") != 0)
+		pk_util_state_dir_migrate_one (root_dir, "/var/lib");
 }
 
 /**

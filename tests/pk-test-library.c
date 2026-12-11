@@ -792,7 +792,7 @@ pk_test_package_compare_func (void)
 	g_assert_true (g_ptr_array_index (array, 4) == foo_110_i386);
 }
 
-/* where the offline tests keep their state files instead of /var/lib/PackageKit */
+/* where the offline tests keep their state files instead of /var/lib/packagekit */
 #define PK_TEST_OFFLINE_ROOT "/tmp/pk-test-ou-root"
 
 /*
@@ -817,7 +817,7 @@ pk_test_offline_reset_root (void)
 		g_assert_no_error (error);
 		g_assert_true (ret);
 	}
-	state_dir = g_build_filename (PK_TEST_OFFLINE_ROOT, "var", "lib", "PackageKit", NULL);
+	state_dir = g_build_filename (PK_TEST_OFFLINE_ROOT, "var", "lib", "packagekit", NULL);
 	g_assert_cmpint (g_mkdir_with_parents (state_dir, 0755), ==, 0);
 }
 

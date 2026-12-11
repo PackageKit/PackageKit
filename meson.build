@@ -75,7 +75,7 @@ add_project_arguments (feature_args, language: 'c')
 # allow the daemon to include library files directly
 add_project_arguments ('-DPK_COMPILATION', language: ['c', 'cpp'])
 
-pk_db_dir = join_paths(get_option('localstatedir'), 'lib', 'PackageKit')
+pk_db_dir = join_paths(get_option('localstatedir'), 'lib', 'packagekit')
 local_state_dir = get_option('localstatedir')
 test_data_dir = join_paths(source_root, 'tests', 'data')
 package_data_dir = get_option('datadir')

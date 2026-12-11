@@ -682,7 +682,7 @@ pk_alpm_config_initialize_alpm (PkAlpmConfig *config, GError **error)
 
 		g_free(config->dbpath);
 		path = g_strconcat (config->root,
-						 "/var/lib/PackageKit/alpm" + dir,
+						 "/var/lib/packagekit/alpm" + dir,
 						 NULL);
 		g_mkdir_with_parents(path, 0755);
 		config->dbpath = path;

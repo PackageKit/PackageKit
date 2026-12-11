@@ -202,6 +202,9 @@ main (int argc, char *argv[])
 	if (g_strcmp0 (root_dir, "/") != 0)
 		g_debug ("using %s as root directory", root_dir);
 
+	/* rename the state directory of older releases before anything uses it */
+	pk_util_state_dir_migrate (root_dir);
+
 	/* log the startup */
 	syslog (LOG_DAEMON | LOG_DEBUG, "daemon start");
 

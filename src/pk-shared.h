@@ -49,6 +49,7 @@ gboolean       pk_util_load_config (GKeyFile	*conf,
 				    GError     **error);
 gchar	      *pk_util_get_root_dir (GKeyFile *conf);
 gchar	      *pk_util_get_cache_dir (GKeyFile *conf);
+void	       pk_util_state_dir_migrate (const gchar *root_dir);
 gchar	      *pk_util_get_runtime_dir (GKeyFile *conf,
 					GError	**error);
 gchar	     **pk_util_reboot_state_load (GKeyFile *conf);
