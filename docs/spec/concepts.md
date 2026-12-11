@@ -582,7 +582,7 @@ directory.
 This directory can only be written by the `packagekitd`
 user (usually root) but can be read by all users.
 The files are not downloaded into any specific directory, instead a
-random one is created in `/var/cache/PackageKit/downloads`.
+random one is created in `/var/cache/packagekit/downloads`.
 The reason for this intermediate step is that the
 `DownloadPackages()` method does not take a destination
 directory as the dameon is running as a different user to the user,

@@ -470,7 +470,7 @@ main (int argc, char *argv[])
 		goto out;
 	}
 
-	/* verify this is pointing to our cache */
+	/* verify the trigger is ours */
 	link = g_file_read_link (pk_offline_get_trigger_filename (), NULL);
 	if (link == NULL) {
 		sd_journal_print (LOG_INFO, "no trigger, exiting");
@@ -478,8 +478,7 @@ main (int argc, char *argv[])
 		goto out;
 	}
 	if (g_strcmp0 (link, pk_offline_get_prepared_filename ()) != 0 &&
-	    g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) != 0 &&
-	    g_strcmp0 (link, "/var/cache/PackageKit") != 0 && g_strcmp0 (link, "/var/cache") != 0) {
+	    g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) != 0) {
 		sd_journal_print (LOG_INFO, "another framework set up the trigger");
 		retval = EXIT_SUCCESS;
 		goto out;

@@ -160,7 +160,7 @@ using PackageKit.
 %meson_install
 
 # Create cache dir
-mkdir -p %{buildroot}%{_localstatedir}/cache/PackageKit
+mkdir -p %{buildroot}%{_localstatedir}/cache/packagekit
 
 # Create directories for downloaded appstream data
 mkdir -p %{buildroot}%{_localstatedir}/cache/app-info/{icons,xmls}
@@ -195,7 +195,7 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %dir %{_localstatedir}/cache/app-info
 %dir %{_localstatedir}/cache/app-info/icons
 %dir %{_localstatedir}/cache/app-info/xmls
-%dir %{_localstatedir}/cache/PackageKit
+%dir %{_localstatedir}/cache/packagekit
 %{_datadir}/bash-completion/completions/pkgcli
 %dir %{_libdir}/packagekit-backend
 %{_datadir}/packagekit/PackageKit.conf

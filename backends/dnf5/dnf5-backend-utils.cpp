@@ -46,7 +46,7 @@
 
 /**
  * A release version becomes a component of the metadata cache directory below
- * /var/cache/PackageKit, which this backend writes to as root. When it upgrades
+ * /var/cache/packagekit/dnf5, which this backend writes to as root. When it upgrades
  * the system, the release version is the distribution ID the client asked for,
  * so it must name a single directory entry and nothing else. The daemon already
  * rejects anything else, but the backend must not rely on being called through
@@ -106,7 +106,7 @@ dnf5_setup_base(PkBackendDnf5Private *priv, gboolean refresh, gboolean force, co
 			priv->base->get_vars()->set("releasever", distro_version);
 			const char *root = (root_dir != NULL) ? root_dir : "/";
 			g_autofree gchar *cache_dir =
-				g_build_filename(root, "/var/cache/PackageKit", distro_version, "metadata", NULL);
+				g_build_filename(root, "/var/cache/packagekit/dnf5", distro_version, "metadata", NULL);
 			g_debug("Using cachedir: %s", cache_dir);
 			config.get_cachedir_option().set(libdnf5::Option::Priority::COMMANDLINE, cache_dir);
 		}
@@ -641,7 +641,7 @@ dnf5_remove_old_cache_directories(PkBackend *backend, const gchar *release_ver)
 		return;
 	}
 
-	std::filesystem::path cache_path("/var/cache/PackageKit");
+	std::filesystem::path cache_path("/var/cache/packagekit/dnf5");
 	if (!std::filesystem::exists(cache_path) || !std::filesystem::is_directory(cache_path))
 		return;
 

@@ -10,8 +10,8 @@ For AppStream data, the libdnf5 AppStream plugin is used.
 
 These are some key file locations:
 
-* /var/cache/PackageKit/$releasever/metadata/ : Used to store the repository metadata
-* /var/cache/PackageKit/$releasever/metadata/*/packages : Used for cached packages
+* /var/cache/packagekit/dnf5/$releasever/metadata/ : Used to store the repository metadata
+* /var/cache/packagekit/dnf5/$releasever/metadata/*/packages : Used for cached packages
 * $libdir/packagekit-backend/ : location of PackageKit backend objects
 
 Things we haven't yet decided:

@@ -195,7 +195,7 @@ pk_alpm_get_update_detail_thread (PkBackendJob *job, GVariant* params, gpointer 
 static gchar *
 pk_alpm_update_get_db_timestamp_filename (alpm_db_t *db)
 {
-	return g_strconcat ("/var/cache/PackageKit/alpm/",
+	return g_strconcat ("/var/cache/packagekit/alpm/",
 			    alpm_db_get_name (db),
 			    ".db.timestamp",
 			    NULL);
@@ -212,7 +212,7 @@ pk_alpm_update_set_db_timestamp (alpm_db_t *db, GError **error)
 	times.actime = time (NULL);
 	times.modtime = time (NULL);
 
-	if (g_mkdir_with_parents ("/var/cache/PackageKit/alpm/", 0755) < 0) {
+	if (g_mkdir_with_parents ("/var/cache/packagekit/alpm/", 0755) < 0) {
 		g_set_error_literal (error, PK_ALPM_ERROR, errno, strerror(errno));
 		return FALSE;
 	}

@@ -883,7 +883,7 @@ pk_client_signal_package (PkClientState *state,
  * pk_client_copy_finished_remove_old_files:
  *
  * Removes all the files that are not directly in the destination directory.
- * This should remove all the old /var/cache/PackageKit/$TMP/powertop-1.8-1.fc8.rpm
+ * This should remove all the old /var/cache/packagekit/$TMP/powertop-1.8-1.fc8.rpm
  * and leave the $DESTDIR/powertop-1.8-1.fc8.rpm files.
  *
  * The parent directory is compared rather than a path prefix, as the daemon's

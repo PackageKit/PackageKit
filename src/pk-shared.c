@@ -28,6 +28,7 @@
 #include "config.h"
 
 #include <errno.h>
+#include <ftw.h>
 #include <limits.h>
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -546,6 +547,56 @@ pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
 	}
 }
 
+/* nftw() takes no user data; this only ever runs once, at startup */
+static guint pk_util_old_cache_remove_failures = 0;
+
+static int
+pk_util_old_cache_remove_cb (const char *path,
+			     const struct stat *sb G_GNUC_UNUSED,
+			     int typeflag G_GNUC_UNUSED,
+			     struct FTW *ftwbuf G_GNUC_UNUSED)
+{
+	/* keep going, so as much as possible gets cleaned up */
+	if (remove (path) != 0) {
+		g_warning ("failed to remove %s: %s", path, g_strerror (errno));
+		pk_util_old_cache_remove_failures++;
+	}
+	return 0;
+}
+
+/*
+ * pk_util_old_cache_remove:
+ *
+ * Deletes the cache directory the backends used to keep below
+ * /var/cache/PackageKit. Anything in there can be downloaded again.
+ */
+static void
+pk_util_old_cache_remove (const gchar *root_dir)
+{
+	GStatBuf st_old;
+	GStatBuf st_new;
+	g_autofree gchar *old_dir = g_build_filename (root_dir, "/var/cache", "PackageKit", NULL);
+	g_autofree gchar *new_dir = g_build_filename (root_dir, "/var/cache", "packagekit", NULL);
+
+	if (g_lstat (old_dir, &st_old) != 0 || !S_ISDIR (st_old.st_mode))
+		return;
+
+	/* still the current cache, through a case-insensitive file system or
+	 * a compat symlink an admin set up, so follow links here */
+	if (g_stat (new_dir, &st_new) == 0 && st_old.st_dev == st_new.st_dev &&
+	    st_old.st_ino == st_new.st_ino)
+		return;
+
+	/* depth first, without following symlinks or leaving the file system */
+	pk_util_old_cache_remove_failures = 0;
+	if (nftw (old_dir, pk_util_old_cache_remove_cb, 16, FTW_DEPTH | FTW_PHYS | FTW_MOUNT) != 0)
+		g_warning ("failed to remove %s: %s", old_dir, g_strerror (errno));
+	else if (pk_util_old_cache_remove_failures > 0)
+		g_warning ("could not fully remove old cache directory %s", old_dir);
+	else
+		g_message ("removed old cache directory %s", old_dir);
+}
+
 /**
  * pk_util_state_dir_migrate:
  * @root_dir: the directory the daemon treats as "/"
@@ -557,6 +608,9 @@ pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
  *
  * A /system-update trigger pointing into the old directory is removed, as
  * the offline update tool would not recognize it anymore.
+ *
+ * The backends' old cache in /var/cache/PackageKit is deleted, rather than
+ * moved, as it is only a cache.
  *
  * This has to run before anything opens a file in the state directory.
  **/
@@ -571,6 +625,8 @@ pk_util_state_dir_migrate (const gchar *root_dir)
 	 * localstatedir we were built with */
 	if (g_strcmp0 (db_parent, "/var/lib") != 0)
 		pk_util_state_dir_migrate_one (root_dir, "/var/lib");
+
+	pk_util_old_cache_remove (root_dir);
 }
 
 /**
