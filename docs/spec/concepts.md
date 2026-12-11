@@ -448,6 +448,9 @@ have one calling method, and have many signals going back to the caller.
 Each transaction is a new path on the `org.freedesktop.packagekit1`
 service, and to create a path you have to call `CreateTransaction` on the base
 interface which creates the new D-Bus path, and returns the new path for you to connect to.
+`CreateTransaction` takes the transaction hints, such as the locale or whether the
+transaction is a background task, as a dictionary. The hints can not be changed once the
+transaction exists.
 In the libpackagekit binding, `PkControl` handles the base interface,
 whilst `PkClient` handles all the transaction interface stuff.
 The `org.freedesktop.packagekit1.Transaction` interface can be used
@@ -603,20 +606,6 @@ It is expected the `package_id` parameter of
 Multiple `::Files()` signals can be sent by the dameon,
 as the download operation may be pipelined, and the client should honour
 every signal by copying each file.
-
-### Transaction example: Setting the locale
-
-![](pk-transactions-set-locale.png)
-
-The PackageKit backend may support native localisation, which we should support if the
-translations exist.
-In the prior examples the `SetLocale()` method has been left out for brevity.
-If you are using the raw D-Bus methods to access PackageKit, you will also need to make
-a call to `SetLocale()` so the daemon knows what locale to assign the
-transaction.
-If you are using libpackagekit to schedule transactions, then the locale will be set
-automatically in the `PkControl` GObject, and you do not need to call
-`pk_client_set_locale()` manually.
 
 ### Transaction example: Repair
 

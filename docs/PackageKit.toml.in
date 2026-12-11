@@ -44,7 +44,6 @@ content_images = [
   "pk-transactions-download.png",
   "pk-transactions-failure.png",
   "pk-transactions-repair-required.png",
-  "pk-transactions-set-locale.png",
   "pk-transactions-sig-install.png",
   "pk-transactions-success.png",
   "pk-transactions-trusted.png",

@@ -423,8 +423,13 @@ pk_control_get_tid_cb (GObject *source_object, GAsyncResult *res, gpointer user_
 	/* get the result */
 	value = g_dbus_proxy_call_finish (proxy, res, &error);
 	if (value == NULL) {
-		/* fix up the D-Bus error */
-		pk_control_fixup_dbus_error (error);
+		g_autofree gchar *name = g_dbus_error_get_remote_error (error);
+
+		/* the daemon refused the hints with a transaction error, which
+		 * we pass on as-is, so PkClient can map it like any other error
+		 * of the transaction interface */
+		if (name == NULL || !g_str_has_prefix (name, PK_DBUS_INTERFACE_TRANSACTION "."))
+			pk_control_fixup_dbus_error (error);
 		g_task_return_error (task, g_steal_pointer (&error));
 		return;
 	}
@@ -444,14 +449,17 @@ pk_control_get_tid_internal (PkControl *control, GTask *task)
 {
 	PkControlPrivate *priv = GET_PRIVATE(control);
 	GCancellable *cancellable;
+	GVariant *hints;
 
 	g_assert (PK_IS_CONTROL (control));
 	g_assert (G_IS_TASK (task));
 
+	/* fetch these first, the task is handed over in the call below */
 	cancellable = g_task_get_cancellable (task);
+	hints = g_task_get_task_data (task);
 	g_dbus_proxy_call (priv->proxy,
 			   "CreateTransaction",
-			   NULL,
+			   g_variant_new ("(@a{sv})", hints),
 			   G_DBUS_CALL_FLAGS_NONE,
 			   PK_CONTROL_DBUS_METHOD_TIMEOUT,
 			   cancellable,
@@ -483,16 +491,24 @@ pk_control_get_tid_proxy_cb (GObject *source_object, GAsyncResult *res, gpointer
 /**
  * pk_control_get_tid_async:
  * @control: a valid #PkControl instance
+ * @hints: (nullable): the transaction hints as a vardict (`a{sv}`), or
+ *   %NULL to set none. A floating reference is consumed.
  * @cancellable: a #GCancellable or %NULL
  * @callback: the function to run on completion
  * @user_data: the data to pass to @callback
  *
- * Gets a transacton ID from the daemon.
+ * Creates a new transaction in the daemon and gets its transaction ID.
  *
- * Since: 0.5.2
+ * The hints, e.g. `locale`, `background`, `interactive` and `cache-age`,
+ * apply to the new transaction for its whole lifetime.
+ * An invalid hint makes the call fail, with the D-Bus error of the
+ * daemon's transaction interface left as it is.
+ *
+ * Since: 2.0.0
  **/
 void
 pk_control_get_tid_async (PkControl *control,
+			  GVariant *hints,
 			  GCancellable *cancellable,
 			  GAsyncReadyCallback callback,
 			  gpointer user_data)
@@ -500,10 +516,18 @@ pk_control_get_tid_async (PkControl *control,
 	PkControlPrivate *priv = GET_PRIVATE(control);
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GTask) task = NULL;
+	g_autoptr(GVariant) hints_owned = NULL;
 
 	g_return_if_fail (PK_IS_CONTROL (control));
+	g_return_if_fail (hints == NULL || g_variant_is_of_type (hints, G_VARIANT_TYPE_VARDICT));
 	g_return_if_fail (callback != NULL);
 	g_return_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable));
+
+	/* the daemon always wants a dictionary, and we own the caller's
+	 * reference from here on */
+	if (hints == NULL)
+		hints = g_variant_new ("a{sv}", NULL);
+	hints_owned = g_variant_ref_sink (hints);
 
 	/* check not already cancelled */
 	if (cancellable != NULL && g_cancellable_set_error_if_cancelled (cancellable, &error)) {
@@ -517,6 +541,9 @@ pk_control_get_tid_async (PkControl *control,
 
 	task = g_task_new (control, cancellable, callback, user_data);
 	g_task_set_source_tag (task, pk_control_get_tid_async);
+	g_task_set_task_data (task,
+			      g_steal_pointer (&hints_owned),
+			      (GDestroyNotify) g_variant_unref);
 
 	/* skip straight to the D-Bus method if already connection */
 	if (priv->proxy != NULL) {

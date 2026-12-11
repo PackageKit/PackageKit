@@ -144,10 +144,37 @@
     <!--*********************************************************************-->
     <!--
       CreateTransaction:
+      @hints: The transaction hints as a dictionary, for example `{'locale': <'en_GB.utf8'>, 'background': <true>, 'interactive': <false>, 'cache-age': <uint32 3600>}`. May be empty.
 
       Creates a new transaction that can have operations done on it. Note: The
-      dameon will automatically destroy this transaction if it is not used
+      daemon will automatically destroy this transaction if it is not used
       after a few minutes.
+
+      The hints tell the package manager how the transaction should be run.
+      They are set when the transaction is created and can not be changed
+      afterwards.
+
+      Every hint is optional. A value of the wrong type or an invalid value
+      is rejected with the `org.freedesktop.packagekit1.Transaction.InputInvalid`
+      error, and no transaction is created. Unknown keys are ignored, so
+      that newer clients keep working against older daemons.
+
+      The following hints are understood:
+
+      - `locale`: The locale code, for example `en_GB`. [`s`]
+      - `background`: If the transaction should be executed as a background
+        task. Background tasks are normally treated with a lower priority
+        than regular tasks, and normally only use idle CPU and network. [`b`]
+      - `interactive`: If the transaction can ask interactive questions
+        whilst running. [`b`]
+      - `cache-age`: This allows the frontend to set how fresh it needs the
+        metadata used in the transaction, in seconds. This allows fine control
+        of the age of the returned results, but means the frontend probably has
+        to query the updates check value and pass it this value for
+        `GetUpdates`, and choose something sane otherwise. Most interactive
+        clients will set this to the maximum value, which means "never download
+        new metadata, unless required to return results". Zero is rejected.
+        Most transactions will not have this value set. [`u`]
 
       Returns:
 
@@ -155,6 +182,8 @@
     -->
     <method name="CreateTransaction">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
+      <arg type="a{sv}" name="hints" direction="in"/>
       <arg type="o" name="object_path" direction="out"/>
     </method>
 

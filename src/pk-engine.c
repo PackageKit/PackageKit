@@ -1248,8 +1248,11 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 	}
 
 	if (g_strcmp0 (method_name, "CreateTransaction") == 0) {
+		g_autoptr(GVariant) hints = NULL;
+		PkTransaction *transaction;
 
 		g_debug ("CreateTransaction method called");
+		g_variant_get (parameters, "(@a{sv})", &hints);
 		data = pk_transaction_db_generate_id (engine->transaction_db);
 		g_assert (data != NULL);
 		ret = pk_scheduler_create (engine->scheduler, data, sender, &error);
@@ -1261,6 +1264,15 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 			    "could not create transaction %s: %s",
 			    data,
 			    error->message);
+			return;
+		}
+
+		/* the hints are fixed for the lifetime of the transaction, a
+		 * transaction with invalid ones is never handed out */
+		transaction = pk_scheduler_get_transaction (engine->scheduler, data);
+		if (!pk_transaction_set_hints (transaction, hints, &error)) {
+			pk_scheduler_remove (engine->scheduler, data);
+			g_dbus_method_invocation_return_gerror (invocation, error);
 			return;
 		}
 

@@ -107,6 +107,7 @@ GType		pk_control_get_type (void);
 PkControl      *pk_control_new (void);
 
 void		pk_control_get_tid_async (PkControl	     *control,
+					  GVariant	     *hints,
 					  GCancellable	     *cancellable,
 					  GAsyncReadyCallback callback,
 					  gpointer	      user_data);

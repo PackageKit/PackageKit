@@ -1819,6 +1819,42 @@ pk_test_scheduler_func (void)
 	g_assert_true (transaction != NULL);
 	g_assert_cmpint (pk_transaction_get_state (transaction), ==, PK_TRANSACTION_STATE_NEW);
 
+	/* the hints passed at creation time end up on the job */
+	{
+		PkBackendJob *job = pk_transaction_get_backend_job (transaction);
+		g_autoptr(GVariant) hints = NULL;
+		g_autoptr(GVariant) hints_bad_type = NULL;
+		g_autoptr(GVariant) hints_bad_value = NULL;
+
+		hints = g_variant_ref_sink (
+		    g_variant_new_parsed ("{'locale': <'en_GB.UTF-8'>, 'background': <true>, "
+					  "'interactive': <false>, 'cache-age': <uint32 3600>}"));
+		ret = pk_transaction_set_hints (transaction, hints, &error);
+		g_assert_no_error (error);
+		g_assert_true (ret);
+		g_assert_cmpstr (pk_backend_job_get_locale (job), ==, "en_GB.UTF-8");
+		g_assert_true (pk_backend_job_get_background (job));
+		g_assert_false (pk_backend_job_get_interactive (job));
+		/* the job takes 30 minutes off the requested cache age */
+		g_assert_cmpuint (pk_backend_job_get_cache_age (job), ==, 3600 - 30 * 60);
+
+		/* a value of the wrong type is refused */
+		hints_bad_type = g_variant_ref_sink (
+		    g_variant_new_parsed ("{'background': <'yes'>}"));
+		ret = pk_transaction_set_hints (transaction, hints_bad_type, &error);
+		g_assert_error (error, PK_TRANSACTION_ERROR, PK_TRANSACTION_ERROR_INPUT_INVALID);
+		g_assert_false (ret);
+		g_clear_error (&error);
+
+		/* and so is a value that makes no sense */
+		hints_bad_value = g_variant_ref_sink (
+		    g_variant_new_parsed ("{'cache-age': <uint32 0>}"));
+		ret = pk_transaction_set_hints (transaction, hints_bad_value, &error);
+		g_assert_error (error, PK_TRANSACTION_ERROR, PK_TRANSACTION_ERROR_INPUT_INVALID);
+		g_assert_false (ret);
+		g_clear_error (&error);
+	}
+
 	/* get size one we have in queue */
 	size = pk_scheduler_get_size (tlist);
 	g_assert_cmpint (size, ==, 1);

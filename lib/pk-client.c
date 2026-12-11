@@ -1783,33 +1783,48 @@ pk_client_role_needs_frontend (PkRoleEnum role)
 }
 
 /*
- * pk_client_set_hints_cb:
+ * pk_client_build_hints:
+ *
+ * Returns: (transfer floating): the hints of this client, to be passed
+ * to the daemon when a transaction is created
+ **/
+static GVariant *
+pk_client_build_hints (PkClient *client)
+{
+	PkClientPrivate *priv = GET_PRIVATE(client);
+	GVariantBuilder hints;
+
+	g_variant_builder_init (&hints, G_VARIANT_TYPE_VARDICT);
+	if (priv->locale != NULL)
+		g_variant_builder_add (&hints,
+				       "{sv}",
+				       "locale",
+				       g_variant_new_string (priv->locale));
+	g_variant_builder_add (&hints,
+			       "{sv}",
+			       "background",
+			       g_variant_new_boolean (priv->background));
+	g_variant_builder_add (&hints,
+			       "{sv}",
+			       "interactive",
+			       g_variant_new_boolean (priv->interactive));
+	if (priv->cache_age > 0)
+		g_variant_builder_add (&hints,
+				       "{sv}",
+				       "cache-age",
+				       g_variant_new_uint32 (priv->cache_age));
+	return g_variant_builder_end (&hints);
+}
+
+/*
+ * pk_client_transaction_ready:
+ *
+ * The transaction exists and we are connected to it, so run the method.
  **/
 static void
-pk_client_set_hints_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
+pk_client_transaction_ready (PkClientState *state)
 {
-	GDBusProxy *proxy = G_DBUS_PROXY (source_object);
-	g_autoptr(PkClientState) state = PK_CLIENT_STATE (g_steal_pointer (&user_data));
 	PkClientPrivate *priv = GET_PRIVATE(state->client);
-	g_autoptr(GError) error = NULL;
-	g_autoptr(GVariant) value = NULL;
-
-	/* get the result */
-	value = g_dbus_proxy_call_finish (proxy, res, &error);
-	if (value == NULL) {
-		/* fix up the D-Bus error */
-		pk_client_fixup_dbus_error (error);
-		pk_client_state_finish (state, g_steal_pointer (&error));
-		return;
-	}
-
-	/* Check again for cancellation, as it’s possible the `PkClientState`
-	 * was cancelled and `pk_client_state_finish()` called asynchronously
-	 * while we were waiting for the hints to be set. */
-	if (g_cancellable_set_error_if_cancelled (state->cancellable_client, &error)) {
-		pk_client_state_finish (state, g_steal_pointer (&error));
-		return;
-	}
 
 	g_assert (!pk_client_state_is_finished (state));
 
@@ -2298,8 +2313,6 @@ pk_client_get_proxy_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 {
 	g_autoptr(PkClientState) state = PK_CLIENT_STATE (g_steal_pointer (&user_data));
 	g_autoptr(GError) error = NULL;
-	g_auto(GVariantBuilder) hints = G_VARIANT_BUILDER_INIT (G_VARIANT_TYPE ("a{sv}"));
-	PkClientPrivate *priv = pk_client_get_instance_private (state->client);
 
 	state->proxy = g_dbus_proxy_new_for_bus_finish (res, &error);
 	if (state->proxy == NULL) {
@@ -2321,35 +2334,7 @@ pk_client_get_proxy_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 	/* connect */
 	pk_client_proxy_connect (state);
 
-	/* get hints */
-	if (priv->locale != NULL)
-		g_variant_builder_add (&hints,
-				       "{sv}",
-				       "locale",
-				       g_variant_new_string (priv->locale));
-	g_variant_builder_add (&hints,
-			       "{sv}",
-			       "background",
-			       g_variant_new_boolean (priv->background));
-	g_variant_builder_add (&hints,
-			       "{sv}",
-			       "interactive",
-			       g_variant_new_boolean (priv->interactive));
-	if (priv->cache_age > 0)
-		g_variant_builder_add (&hints,
-				       "{sv}",
-				       "cache-age",
-				       g_variant_new_uint32 (priv->cache_age));
-
-	/* set hints */
-	g_dbus_proxy_call (state->proxy,
-			   "SetHints",
-			   g_variant_new ("(a{sv})", &hints),
-			   G_DBUS_CALL_FLAGS_NONE,
-			   PK_CLIENT_DBUS_METHOD_TIMEOUT,
-			   state->cancellable,
-			   pk_client_set_hints_cb,
-			   g_object_ref (state));
+	pk_client_transaction_ready (state);
 }
 
 /*
@@ -2364,6 +2349,9 @@ pk_client_get_tid_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 
 	state->tid = pk_control_get_tid_finish (control, res, &error);
 	if (state->tid == NULL) {
+		/* an invalid hint is reported as error of the transaction interface */
+		if (error->domain != PK_CONTROL_ERROR)
+			pk_client_fixup_dbus_error (error);
 		pk_client_state_finish (state, g_steal_pointer (&error));
 		return;
 	}
@@ -2471,6 +2459,7 @@ pk_client_resolve_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2532,6 +2521,7 @@ pk_client_search_names_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2594,6 +2584,7 @@ pk_client_search_details_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2654,6 +2645,7 @@ pk_client_search_groups_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2714,6 +2706,7 @@ pk_client_search_files_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2773,6 +2766,7 @@ pk_client_get_details_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2837,6 +2831,7 @@ pk_client_get_details_local_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2900,6 +2895,7 @@ pk_client_get_files_local_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -2959,6 +2955,7 @@ pk_client_get_update_detail_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3020,6 +3017,7 @@ pk_client_download_packages_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3077,6 +3075,7 @@ pk_client_get_updates_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3143,6 +3142,7 @@ pk_client_get_history_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3207,6 +3207,7 @@ pk_client_get_dependencies_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3264,6 +3265,7 @@ pk_client_get_packages_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3328,6 +3330,7 @@ pk_client_get_dependents_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3390,6 +3393,7 @@ pk_client_what_provides_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3447,6 +3451,7 @@ pk_client_get_system_upgrades_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3505,6 +3510,7 @@ pk_client_get_files_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3574,6 +3580,7 @@ pk_client_remove_packages_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3634,6 +3641,7 @@ pk_client_refresh_cache_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3695,6 +3703,7 @@ pk_client_install_packages_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3758,6 +3767,7 @@ pk_client_install_signature_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3819,6 +3829,7 @@ pk_client_update_packages_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3887,6 +3898,7 @@ pk_client_install_files_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -3944,6 +3956,7 @@ pk_client_accept_eula_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4001,6 +4014,7 @@ pk_client_get_repo_list_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4061,6 +4075,7 @@ pk_client_repo_enable_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4125,6 +4140,7 @@ pk_client_repo_set_data_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4188,6 +4204,7 @@ pk_client_repo_remove_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4252,6 +4269,7 @@ pk_client_upgrade_system_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));
@@ -4314,6 +4332,7 @@ pk_client_repair_system_async (PkClient *client,
 
 	/* get tid */
 	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
 				  cancellable,
 				  (GAsyncReadyCallback) pk_client_get_tid_cb,
 				  g_steal_pointer (&state));

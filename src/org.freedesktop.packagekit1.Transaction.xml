@@ -109,48 +109,6 @@
 
     <!--*********************************************************************-->
     <!--
-      SetHints:
-      @hints: The hints as a dictionary, for example `{'locale': <'en_GB.utf8'>, 'background': <true>, 'interactive': <false>, 'cache-age': <3600>}`.
-
-      This method allows the calling session to set transaction hints for the
-      package manager which can change as the transaction runs.
-
-      This method can be sent before the transaction has been run or whilst it
-      is running. There is no limit to the number of times this method can be
-      sent, although some backends may only use the values that were set
-      before the transaction was started.
-
-      Every hint is optional. A value of the wrong type is rejected with
-      `input-invalid`. Unknown keys are ignored, so that newer clients keep
-      working against older daemons.
-
-      Notes on `hints`:
-
-      The following hints are understood:
-
-      - `locale`: The locale code, for example `en_GB`. [`s`]
-      - `background`: If the method should be executed as a background task.
-        Background tasks are normally treated with a lower priority than
-        regular tasks, and normally only use idle CPU and network. [`b`]
-      - `interactive`: If the method can ask interactive questions whilst
-        running. [`b`]
-      - `cache-age`: This allows the frontend to set how fresh it needs the
-        metadata used in the transaction, in seconds. This allows fine control
-        of the age of the returned results, but means the frontend probably has
-        to query the updates check value and pass it this value for
-        `GetUpdates`, and choose something sane otherwise. Most interactive
-        clients will set this to the maximum value, which means "never download
-        new metadata, unless required to return results". Zero is rejected.
-        Most transactions will not have this value set. [`u`]
-    -->
-    <method name="SetHints">
-      <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
-      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
-      <arg type="a{sv}" name="hints" direction="in"/>
-    </method>
-
-    <!--*********************************************************************-->
-    <!--
       GetFrontendSocket:
       @socket: A listening Unix stream socket
 

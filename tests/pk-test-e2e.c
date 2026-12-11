@@ -1433,6 +1433,7 @@ pk_test_control_func (void)
 	_refcount = 1;
 	pk_control_get_tid_async (control,
 				  NULL,
+				  NULL,
 				  (GAsyncReadyCallback) pk_test_control_get_tid_cb,
 				  NULL);
 	_g_test_loop_run_with_timeout (5000);
@@ -1443,6 +1444,7 @@ pk_test_control_func (void)
 	for (i = 0; i < _refcount; i++) {
 		g_debug ("getting #%i", i + 1);
 		pk_control_get_tid_async (control,
+					  NULL,
 					  NULL,
 					  (GAsyncReadyCallback) pk_test_control_get_tid_cb,
 					  NULL);
@@ -1474,6 +1476,7 @@ pk_test_control_func (void)
 		g_debug ("getting #%i", i + 1);
 		pk_control_get_tid_async (control,
 					  NULL,
+					  NULL,
 					  (GAsyncReadyCallback) pk_test_control_get_tid_cb,
 					  NULL);
 		pk_control_get_properties_async (
@@ -1482,6 +1485,7 @@ pk_test_control_func (void)
 		    (GAsyncReadyCallback) pk_test_control_get_properties_cb,
 		    NULL);
 		pk_control_get_tid_async (control,
+					  NULL,
 					  NULL,
 					  (GAsyncReadyCallback) pk_test_control_get_tid_cb,
 					  NULL);

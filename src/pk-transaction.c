@@ -5009,31 +5009,42 @@ out:
 	pk_transaction_dbus_return (context, error);
 }
 
-static void
-pk_transaction_set_hints (PkTransaction *transaction,
-			  GVariant *params,
-			  GDBusMethodInvocation *context)
+/**
+ * pk_transaction_set_hints:
+ * @transaction: a #PkTransaction
+ * @hints: the hints as a vardict, i.e. `a{sv}`
+ * @error: a #GError, or %NULL
+ *
+ * Applies the hints the client passed when it created the transaction.
+ * Hints can only be set before the transaction is used, so the backend
+ * sees the same values for the whole run.
+ *
+ * Returns: %TRUE if all hints were valid
+ **/
+gboolean
+pk_transaction_set_hints (PkTransaction *transaction, GVariant *hints, GError **error)
 {
 	const gchar *key;
 	GVariant *value;
-	g_autoptr(GVariantIter) iter = NULL;
-	g_autoptr(GError) error = NULL;
+	GVariantIter iter;
 	g_autofree gchar *dbg = NULL;
 
-	g_return_if_fail (PK_IS_TRANSACTION (transaction));
-	g_return_if_fail (transaction->tid != NULL);
+	g_return_val_if_fail (PK_IS_TRANSACTION (transaction), FALSE);
+	g_return_val_if_fail (transaction->tid != NULL, FALSE);
+	g_return_val_if_fail (hints != NULL, FALSE);
+	g_return_val_if_fail (g_variant_is_of_type (hints, G_VARIANT_TYPE_VARDICT), FALSE);
 
-	dbg = g_variant_print (params, FALSE);
-	g_debug ("SetHints method called: %s", dbg);
+	dbg = g_variant_print (hints, FALSE);
+	g_debug ("setting hints on %s: %s", transaction->tid, dbg);
 
-	g_variant_get (params, "(a{sv})", &iter);
-	while (g_variant_iter_loop (iter, "{&sv}", &key, &value)) {
-		if (!pk_transaction_set_hint (transaction, key, value, &error)) {
+	g_variant_iter_init (&iter, hints);
+	while (g_variant_iter_loop (&iter, "{&sv}", &key, &value)) {
+		if (!pk_transaction_set_hint (transaction, key, value, error)) {
 			g_variant_unref (value);
-			break;
+			return FALSE;
 		}
 	}
-	pk_transaction_dbus_return (context, error);
+	return TRUE;
 }
 
 static void
@@ -5332,10 +5343,6 @@ pk_transaction_method_call (GDBusConnection *connection_,
 						       "sender does not match (%s vs %s)",
 						       sender,
 						       transaction->sender);
-		return;
-	}
-	if (g_strcmp0 (method_name, "SetHints") == 0) {
-		pk_transaction_set_hints (transaction, parameters, invocation);
 		return;
 	}
 	if (g_strcmp0 (method_name, "Cancel") == 0) {
