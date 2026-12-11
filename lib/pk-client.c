@@ -1423,8 +1423,8 @@ pk_client_signal_cb (GDBusProxy *proxy,
 		const gchar *key;
 		GVariant *value;
 
-		g_variant_get (parameters, "(a(oa{sv}))", &iter);
-		while (g_variant_iter_loop (iter, "(&oa{sv})", &tid, &dict)) {
+		g_variant_get (parameters, "(a(sa{sv}))", &iter);
+		while (g_variant_iter_loop (iter, "(&sa{sv})", &tid, &dict)) {
 			g_autoptr(PkHistoryItem) item = pk_history_item_new ();
 			g_object_set (item,
 				      "tid",

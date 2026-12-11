@@ -1148,7 +1148,9 @@
       emission may contain only one transaction.
 
       Each array element describes one past transaction as a struct: the
-      transaction ID followed by a vardict with the remaining fields.
+      transaction ID followed by a vardict with the remaining fields. The
+      transaction ID is an opaque string that only identifies the record,
+      e.g. `45_dafeca`.
       A key whose value is unset, unknown or empty is omitted.
       Clients must ignore keys they do not know and treat enum values
       they do not recognize as that enum's unknown value.
@@ -1160,14 +1162,15 @@
         present. [`u`]
       - `packages`: The packages the transaction acted on, as an array of
         `(info, package_id, summary)` with the same meaning as in the
-        `Packages` signal. Only recorded for install, update and remove
-        transactions. [`a(uss)`]
+        `Packages` signal. There is no severity, as it is only known when
+        listing updates and not recorded for a finished transaction. Only
+        recorded for install, update and remove transactions. [`a(uss)`]
       - `uid`: The user ID of the user that scheduled the action. [`u`]
       - `cmdline`: The command line of the tool that scheduled the action, e.g.
         `/usr/bin/gpk-application`. [`s`]
     -->
     <signal name="History">
-      <arg type="a(oa{sv})" name="items" direction="out"/>
+      <arg type="a(sa{sv})" name="items" direction="out"/>
       <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantList"/>
     </signal>
 

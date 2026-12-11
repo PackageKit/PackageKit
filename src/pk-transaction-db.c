@@ -397,6 +397,20 @@ pk_transaction_db_set_strings (PkTransactionDb *tdb,
 	return pk_transaction_db_step (tdb->db, statement);
 }
 
+/*
+ * pk_transaction_db_record_id:
+ * @tid: a transaction ID, which is the object path of the transaction
+ *
+ * Returns: the ID the record of @tid is stored under
+ */
+static const gchar *
+pk_transaction_db_record_id (const gchar *tid)
+{
+	if (tid != NULL && tid[0] == '/')
+		return tid + 1;
+	return tid;
+}
+
 gboolean
 pk_transaction_db_add (PkTransactionDb *tdb, const gchar *tid)
 {
@@ -406,7 +420,7 @@ pk_transaction_db_add (PkTransactionDb *tdb, const gchar *tid)
 	return pk_transaction_db_set_strings (
 	    tdb,
 	    "INSERT INTO transactions (transaction_id, timespec) VALUES (?1, ?2)",
-	    tid,
+	    pk_transaction_db_record_id (tid),
 	    timespec);
 }
 
@@ -420,7 +434,7 @@ pk_transaction_db_set_role (PkTransactionDb *tdb, const gchar *tid, PkRoleEnum r
 	    tdb,
 	    "UPDATE transactions SET role=?1 WHERE transaction_id=?2",
 	    role_text,
-	    tid);
+	    pk_transaction_db_record_id (tid));
 }
 
 gboolean
@@ -443,7 +457,11 @@ pk_transaction_db_set_uid (PkTransactionDb *tdb, const gchar *tid, guint uid)
 		return FALSE;
 	}
 
-	if ((rc = sqlite3_bind_text (statement, 2, tid, -1, SQLITE_STATIC)) != SQLITE_OK) {
+	if ((rc = sqlite3_bind_text (statement,
+				     2,
+				     pk_transaction_db_record_id (tid),
+				     -1,
+				     SQLITE_STATIC)) != SQLITE_OK) {
 		g_warning ("bind text error: %d: %s", rc, sqlite3_errmsg (tdb->db));
 		return FALSE;
 	}
@@ -458,7 +476,7 @@ pk_transaction_db_set_cmdline (PkTransactionDb *tdb, const gchar *tid, const gch
 	    tdb,
 	    "UPDATE transactions SET cmdline=?1 WHERE transaction_id=?2",
 	    cmdline,
-	    tid);
+	    pk_transaction_db_record_id (tid));
 }
 
 gboolean
@@ -468,7 +486,7 @@ pk_transaction_db_set_data (PkTransactionDb *tdb, const gchar *tid, const gchar 
 	    tdb,
 	    "UPDATE transactions SET data=?1 WHERE transaction_id=?2",
 	    data,
-	    tid);
+	    pk_transaction_db_record_id (tid));
 }
 
 gboolean
@@ -500,7 +518,11 @@ pk_transaction_db_set_finished (PkTransactionDb *tdb,
 		return FALSE;
 	}
 
-	if ((rc = sqlite3_bind_text (statement, 3, tid, -1, SQLITE_STATIC)) != SQLITE_OK) {
+	if ((rc = sqlite3_bind_text (statement,
+				     3,
+				     pk_transaction_db_record_id (tid),
+				     -1,
+				     SQLITE_STATIC)) != SQLITE_OK) {
 		g_warning ("bind text error: %d: %s", rc, sqlite3_errmsg (tdb->db));
 		return FALSE;
 	}
@@ -549,21 +571,13 @@ pk_transaction_sqlite_job_id_cb (void *data, gint argc, gchar **argv, gchar **co
 static gchar *
 pk_transaction_db_get_random_hex_string (guint length)
 {
-	GRand *gen;
-	gint32 num;
+	static const gchar hex_digits[] = "0123456789abcdef";
+	g_autoptr(GRand) gen = g_rand_new ();
 	gchar *string;
-	guint i;
 
-	gen = g_rand_new ();
-
-	/* allocate a string with the correct size */
-	string = g_strnfill (length, 'x');
-	for (i = 0; i < length; i++) {
-		num = g_rand_int_range (gen, (gint32) 'a', (gint32) 'f');
-		/* assign a random number as a char */
-		string[i] = (gchar) num;
-	}
-	g_rand_free (gen);
+	string = g_new0 (gchar, length + 1);
+	for (guint i = 0; i < length; i++)
+		string[i] = hex_digits[g_rand_int_range (gen, 0, 16)];
 	return string;
 }
 

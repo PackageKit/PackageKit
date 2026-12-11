@@ -3641,7 +3641,7 @@ pk_transaction_emit_history_batch (PkTransaction *transaction, GVariantBuilder *
 					    transaction->tid,
 					    PK_DBUS_INTERFACE_TRANSACTION,
 					    "History",
-					    g_variant_new ("(a(oa{sv}))", builder),
+					    g_variant_new ("(a(sa{sv}))", builder),
 					    &error))
 		g_warning ("Failed to emit History signal: %s", error->message);
 }
@@ -3693,7 +3693,7 @@ pk_transaction_get_history (PkTransaction *transaction,
 			    GVariant *params,
 			    GDBusMethodInvocation *context)
 {
-	g_auto(GVariantBuilder) builder = G_VARIANT_BUILDER_INIT (G_VARIANT_TYPE ("a(oa{sv})"));
+	g_auto(GVariantBuilder) builder = G_VARIANT_BUILDER_INIT (G_VARIANT_TYPE ("a(sa{sv})"));
 	GList *l;
 	GList *transactions = NULL;
 	GPtrArray *packages;
@@ -3801,13 +3801,13 @@ pk_transaction_get_history (PkTransaction *transaction,
 		pk_transaction_dict_add_string (&dict,
 						"cmdline",
 						pk_history_item_get_cmdline (item));
-		g_variant_builder_add (&builder, "(oa{sv})", pk_history_item_get_id (item), &dict);
+		g_variant_builder_add (&builder, "(sa{sv})", pk_history_item_get_id (item), &dict);
 		n_in_batch++;
 
 		/* emit a full batch and start a new one */
 		if (n_in_batch >= PK_HISTORY_BATCH_SIZE) {
 			pk_transaction_emit_history_batch (transaction, &builder);
-			g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(oa{sv})"));
+			g_variant_builder_init (&builder, G_VARIANT_TYPE ("a(sa{sv})"));
 			n_in_batch = 0;
 		}
 	}
