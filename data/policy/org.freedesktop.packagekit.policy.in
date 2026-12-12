@@ -14,22 +14,6 @@
   <vendor_url>https://www.freedesktop.org/software/PackageKit/</vendor_url>
   <icon_name>package-x-generic</icon_name>
 
-  <action id="org.freedesktop.packagekit.cancel-foreign">
-    <!-- SECURITY:
-          - Normal users are allowed to cancel their own task without
-            authentication, but a different user id needs the admin password
-            to cancel another users task.
-     -->
-    <description>Cancel foreign task</description>
-    <message>Authentication is required to cancel a task that was not started by yourself</message>
-    <icon_name>package-x-generic</icon_name>
-    <defaults>
-      <allow_any>auth_admin</allow_any>
-      <allow_inactive>auth_admin</allow_inactive>
-      <allow_active>auth_admin_keep</allow_active>
-    </defaults>
-  </action>
-
   <action id="org.freedesktop.packagekit.daemon-yield">
     <!-- SECURITY:
           - Used by native package managers that need the package database

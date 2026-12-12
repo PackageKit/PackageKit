@@ -4352,7 +4352,11 @@ pk_client_adopt_get_proxy_cb (GObject *object, GAsyncResult *res, gpointer user_
  * @callback_ready: the function to run on completion
  * @user_data: the data to pass to @callback_ready
  *
- * Adopt a transaction which allows the caller to monitor the state or cancel it.
+ * Adopt a transaction, which allows the caller to monitor its state.
+ *
+ * A transaction can only be cancelled by the client that created it.
+ * Cancelling @cancellable on an adopted transaction of another client
+ * therefore does not stop the transaction, the call then fails with an error.
  *
  * Since: 0.5.2
  **/

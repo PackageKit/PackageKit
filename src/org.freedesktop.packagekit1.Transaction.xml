@@ -53,10 +53,13 @@
     <!--
       CallerActive:
 
-      If the original caller of the method is still connected to the system
-      bus. This is usually an indication that the client can handle it's own
-      error handling and EULA callbacks rather than another program taking
-      over.
+      If the client that created the transaction is still connected to the
+      system bus. Only that client can call methods on the transaction, so
+      once it is gone nobody can cancel the transaction anymore.
+
+      A transaction whose client disconnects before the package manager has
+      started to work on it is dropped, and finishes with the `cancelled`
+      exit code. One that is running already is left to finish.
     -->
     <property name="CallerActive" type="b" access="read"/>
     <!--
@@ -128,8 +131,19 @@
     <!--
       Cancel:
 
-      This method cancels a transaction that is already running.
-      It fails with the `CannotCancel` error while `AllowCancel` is false.
+      This method cancels the transaction. Like every other method of this
+      interface, it can only be called by the client that created the
+      transaction; anybody else gets the `RefusedByPolicy` error.
+
+      A transaction the package manager has not started to work on yet is
+      always cancelled. For a running one, the method fails with the
+      `CannotCancel` error while `AllowCancel` is false, and with
+      `NotSupported` if the backend can not cancel at all. Cancelling a
+      transaction that has finished already fails with `NotRunning`, and one
+      that was never asked to do anything with `NoRole`.
+
+      A cancelled transaction emits `ErrorCode` and finishes with the
+      `cancelled` exit code.
     -->
     <method name="Cancel">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>

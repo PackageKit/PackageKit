@@ -2560,6 +2560,125 @@ pk_test_scheduler_yield_func (void)
 	g_object_unref (db);
 }
 
+/**
+ * pk_test_scheduler_caller_vanished_func:
+ *
+ * Test that any non-started transaction disappears when the client diconnects.
+ */
+static void
+pk_test_scheduler_caller_vanished_func (void)
+{
+	gboolean ret;
+	guint subscription_id;
+	const gchar *search[] = { "power", NULL };
+	PkTransaction *transaction;
+	GError *error = NULL;
+	g_autofree gchar *tid_running = NULL;
+	g_autofree gchar *tid_queued = NULL;
+	g_autofree gchar *tid_new = NULL;
+	g_autofree gchar *tid_history = NULL;
+	const gchar *no_names[] = { NULL };
+	g_autoptr(GDBusConnection) connection = NULL;
+	g_autoptr(GKeyFile) conf = NULL;
+	g_autoptr(PkBackend) backend = NULL;
+	g_autoptr(PkScheduler) tlist = NULL;
+
+	conf = pk_test_conf_new ();
+	db = pk_transaction_db_new (conf);
+	ret = pk_transaction_db_load (db, &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
+
+	g_key_file_set_string (conf, "Daemon", "MaximumPackagesToProcess", "1000");
+	g_key_file_set_string (conf, "Daemon", "DefaultBackend", "dummy");
+	backend = pk_backend_new (conf);
+	ret = pk_backend_load (backend, NULL);
+	g_assert_true (ret);
+
+	tlist = pk_scheduler_new (conf);
+	pk_scheduler_set_backend (tlist, backend);
+
+	/* listen to what the clients get to see */
+	client_errors = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+	client_exits = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+	g_assert_no_error (error);
+	subscription_id = g_dbus_connection_signal_subscribe (connection,
+							      NULL,
+							      PK_DBUS_INTERFACE_TRANSACTION,
+							      NULL,
+							      NULL,
+							      NULL,
+							      G_DBUS_SIGNAL_FLAGS_NONE,
+							      pk_test_scheduler_signal_cb,
+							      NULL,
+							      NULL);
+
+	tid_running = pk_test_scheduler_create_transaction (tlist);
+	tid_queued = pk_test_scheduler_create_transaction (tlist);
+	tid_new = pk_test_scheduler_create_transaction (tlist);
+
+	/* an exclusive search runs, and a second one has to wait for it */
+	transaction = pk_scheduler_get_transaction (tlist, tid_running);
+	pk_transaction_make_exclusive (transaction);
+	pk_transaction_search_names (
+	    transaction,
+	    g_variant_new ("(t^as)", pk_bitfield_value (PK_FILTER_ENUM_NONE), search),
+	    NULL);
+	transaction = pk_scheduler_get_transaction (tlist, tid_queued);
+	pk_transaction_make_exclusive (transaction);
+	pk_transaction_search_names (
+	    transaction,
+	    g_variant_new ("(t^as)", pk_bitfield_value (PK_FILTER_ENUM_NONE), search),
+	    NULL);
+	g_assert_cmpint (pk_transaction_get_state (transaction), ==, PK_TRANSACTION_STATE_READY);
+	pk_test_scheduler_wait_started (pk_scheduler_get_transaction (tlist, tid_running));
+
+	/* the clients of all three go away */
+	pk_transaction_caller_vanished (pk_scheduler_get_transaction (tlist, tid_running));
+	pk_transaction_caller_vanished (pk_scheduler_get_transaction (tlist, tid_queued));
+	pk_transaction_caller_vanished (pk_scheduler_get_transaction (tlist, tid_new));
+
+	/* the queued transaction never gets to run */
+	pk_test_scheduler_wait_finished (tid_queued);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_queued)),
+			  ==,
+			  PK_ERROR_ENUM_TRANSACTION_CANCELLED);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_queued)),
+			  ==,
+			  PK_EXIT_ENUM_CANCELLED);
+
+	/* and neither does the one that was never asked to do anything */
+	pk_test_scheduler_wait_finished (tid_new);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_new)),
+			  ==,
+			  PK_EXIT_ENUM_CANCELLED);
+
+	/* a history request answers at once and only has its Finished signal
+	 * pending when the client goes away, which must not finish it twice */
+	tid_history = pk_test_scheduler_create_transaction (tlist);
+	transaction = pk_scheduler_get_transaction (tlist, tid_history);
+	pk_transaction_get_history (transaction,
+				    g_variant_new ("(tu^as)", (guint64) 0, 1, no_names),
+				    NULL);
+	pk_transaction_caller_vanished (transaction);
+	pk_test_scheduler_wait_finished (tid_history);
+	g_assert_true (g_hash_table_contains (client_exits, tid_history));
+
+	/* while the one the backend is working on completes */
+	pk_test_scheduler_wait_finished (tid_running);
+	g_assert_false (g_hash_table_contains (client_errors, tid_running));
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_running)),
+			  ==,
+			  PK_EXIT_ENUM_SUCCESS);
+	g_assert_false (pk_scheduler_is_busy (tlist));
+
+	g_dbus_connection_signal_unsubscribe (connection, subscription_id);
+	g_clear_pointer (&client_errors, g_hash_table_unref);
+	g_clear_pointer (&client_exits, g_hash_table_unref);
+	g_object_unref (db);
+}
+
 static void
 pk_test_scheduler_lock_required_func (void)
 {
@@ -3027,6 +3146,8 @@ main (int argc, char **argv)
 			 pk_test_scheduler_yield_not_cancellable_func);
 	g_test_add_func ("/packagekit/scheduler-background-not-cancellable",
 			 pk_test_scheduler_background_not_cancellable_func);
+	g_test_add_func ("/packagekit/scheduler-caller-vanished",
+			 pk_test_scheduler_caller_vanished_func);
 	g_test_add_func ("/packagekit/scheduler-lock-required",
 			 pk_test_scheduler_lock_required_func);
 	g_test_add_func ("/packagekit/scheduler-lock-give-up", pk_test_scheduler_lock_give_up_func);

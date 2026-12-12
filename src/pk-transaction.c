@@ -2284,19 +2284,48 @@ pk_transaction_make_exclusive (PkTransaction *transaction)
 	transaction->exclusive = TRUE;
 }
 
-static void
-pk_transaction_vanished_cb (GDBusConnection *connection, const gchar *name, gpointer user_data)
+static gboolean pk_transaction_cancel_pending (PkTransaction *transaction,
+					       PkErrorEnum error_enum,
+					       const gchar *details);
+
+/**
+ * pk_transaction_caller_vanished:
+ *
+ * The client that created the transaction is gone from the bus.
+ * If the backend has not started to work on the transaction it yet, we drop it.
+ * A transaction that is running already is left to finish, as stopping a
+ * package manager half way is worse than letting it complete.
+ **/
+void
+pk_transaction_caller_vanished (PkTransaction *transaction)
 {
-	PkTransaction *transaction = PK_TRANSACTION (user_data);
+	g_autofree gchar *details = NULL;
 
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
 
+	if (!transaction->caller_active)
+		return;
 	transaction->caller_active = FALSE;
 
 	/* emit */
 	pk_transaction_emit_property_changed (transaction,
 					      "CallerActive",
 					      g_variant_new_boolean (transaction->caller_active));
+
+	if (transaction->emitted_finished)
+		return;
+
+	details = g_strdup_printf ("%s was dropped as its caller disconnected", transaction->tid);
+	if (pk_transaction_cancel_pending (transaction,
+					   PK_ERROR_ENUM_TRANSACTION_CANCELLED,
+					   details))
+		g_debug ("dropped %s, the caller vanished before it was run", transaction->tid);
+}
+
+static void
+pk_transaction_vanished_cb (GDBusConnection *connection, const gchar *name, gpointer user_data)
+{
+	pk_transaction_caller_vanished (PK_TRANSACTION (user_data));
 }
 
 gboolean
@@ -2311,15 +2340,18 @@ pk_transaction_set_sender (PkTransaction *transaction, const gchar *sender)
 	g_debug ("setting sender to %s", sender);
 	transaction->sender = g_strdup (sender);
 
-	transaction->watch_id = g_bus_watch_name (G_BUS_TYPE_SYSTEM,
-						  sender,
-						  G_BUS_NAME_WATCHER_FLAGS_NONE,
-						  NULL,
-						  pk_transaction_vanished_cb,
-						  transaction,
-						  NULL);
+	/* The test suite creates transactions for a sender that is not on the
+	 * bus (see pk-dbus.c), which would count as vanished right away. */
+	if (g_strcmp0 (sender, ":" PK_DBUS_SERVICE) != 0)
+		transaction->watch_id = g_bus_watch_name (G_BUS_TYPE_SYSTEM,
+							  sender,
+							  G_BUS_NAME_WATCHER_FLAGS_NONE,
+							  NULL,
+							  pk_transaction_vanished_cb,
+							  transaction,
+							  NULL);
 
-	/* we get the UID for all callers as we need to know when to cancel */
+	/* we get the UID of all callers, for authorization and accounting */
 	transaction->subject = polkit_system_bus_name_new (sender);
 	if (!pk_dbus_connect (transaction->dbus, &error)) {
 		g_warning ("cannot get UID: %s", error->message);
@@ -2346,10 +2378,16 @@ pk_transaction_set_sender (PkTransaction *transaction, const gchar *sender)
 }
 
 static gboolean
-pk_transaction_finished_idle_cb (PkTransaction *transaction)
+pk_transaction_finished_idle_cb (gpointer user_data)
 {
+	g_autoptr(PkTransaction) transaction = PK_TRANSACTION (user_data);
+
+	/* already finished, e.g. because it was cancelled or its caller went away */
+	if (transaction->emitted_finished)
+		return G_SOURCE_REMOVE;
+
 	pk_transaction_finished_emit (transaction, PK_EXIT_ENUM_SUCCESS, 0);
-	return FALSE;
+	return G_SOURCE_REMOVE;
 }
 
 /**
@@ -2934,9 +2972,6 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 		case PK_ROLE_ENUM_ACCEPT_EULA:
 			policy = "org.freedesktop.packagekit.package-eula-accept";
 			break;
-		case PK_ROLE_ENUM_CANCEL:
-			policy = "org.freedesktop.packagekit.cancel-foreign";
-			break;
 		case PK_ROLE_ENUM_UPGRADE_SYSTEM:
 			policy = "org.freedesktop.packagekit.upgrade-system";
 			break;
@@ -3355,9 +3390,6 @@ pk_transaction_yield (PkTransaction *transaction)
 static void
 pk_transaction_cancel (PkTransaction *transaction, GVariant *params, GDBusMethodInvocation *context)
 {
-	gboolean ret;
-	const gchar *sender;
-	guint uid;
 	g_autofree gchar *msg = NULL;
 	g_autoptr(GError) error = NULL;
 
@@ -3384,12 +3416,9 @@ pk_transaction_cancel (PkTransaction *transaction, GVariant *params, GDBusMethod
 		goto out;
 	}
 
-	/* if it's finished, cancelling will have no action regardless of uid */
+	/* cancelling something that is done already is no error */
 	if (transaction->finished) {
 		g_debug ("No point trying to cancel a finished transaction, ignoring");
-
-		/* return from async with success */
-		pk_transaction_dbus_return (context, NULL);
 		goto out;
 	}
 
@@ -3399,46 +3428,10 @@ pk_transaction_cancel (PkTransaction *transaction, GVariant *params, GDBusMethod
 		goto out;
 	}
 
-	/* first, check the sender -- if it's the same we don't need to check the uid */
-	sender = g_dbus_method_invocation_get_sender (context);
-	ret = (g_strcmp0 (transaction->sender, sender) == 0);
-	if (ret) {
-		g_debug ("same sender, no need to check uid");
-		goto skip_uid;
-	}
+	/* Only the connection that created the transaction gets here, as
+	 * pk_transaction_method_call() refuses everybody else. So there is
+	 * nothing left to check about who is asking. */
 
-	/* check if we saved the uid */
-	if (transaction->client_uid == PK_TRANSACTION_UID_INVALID) {
-		g_set_error (&error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_CANNOT_CANCEL,
-			     "No context from caller to get UID from");
-		goto out;
-	}
-
-	/* get the UID of the caller */
-	if (!pk_dbus_connect (transaction->dbus, &error))
-		goto out;
-	uid = pk_dbus_get_uid (transaction->dbus, sender);
-	if (uid == PK_TRANSACTION_UID_INVALID) {
-		g_set_error (&error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_INVALID_STATE,
-			     "unable to get uid of caller");
-		goto out;
-	}
-
-	/* check the caller uid with the originator uid */
-	if (transaction->client_uid != uid) {
-		g_debug ("uid does not match (%i vs. %i)", transaction->client_uid, uid);
-		ret = pk_transaction_obtain_authorization (transaction,
-							   PK_ROLE_ENUM_CANCEL,
-							   &error);
-		if (!ret)
-			goto out;
-	}
-
-skip_uid:
 	/* if it's never been run, just remove this transaction from the list */
 	msg = g_strdup_printf ("%s was cancelled and was never run", transaction->tid);
 	if (pk_transaction_cancel_pending (transaction, PK_ERROR_ENUM_TRANSACTION_CANCELLED, msg))
@@ -3812,7 +3805,7 @@ pk_transaction_history_package_matches (PkPackage *pkg, PkBitfield flags, gchar 
 	}
 }
 
-static void
+void
 pk_transaction_get_history (PkTransaction *transaction,
 			    GVariant *params,
 			    GDBusMethodInvocation *context)
@@ -3939,7 +3932,7 @@ pk_transaction_get_history (PkTransaction *transaction,
 		pk_transaction_emit_history_batch (transaction, &builder);
 	g_list_free_full (transactions, (GDestroyNotify) g_object_unref);
 
-	idle_id = g_idle_add ((GSourceFunc) pk_transaction_finished_idle_cb, transaction);
+	idle_id = g_idle_add (pk_transaction_finished_idle_cb, g_object_ref (transaction));
 	g_source_set_name_by_id (idle_id, "[PkTransaction] finished from get-history");
 
 	pk_transaction_dbus_return (context, NULL);

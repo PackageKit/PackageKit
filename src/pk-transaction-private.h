@@ -27,6 +27,9 @@
 G_BEGIN_DECLS
 
 /* only here for the self test program to use */
+void	 pk_transaction_get_history (PkTransaction	   *transaction,
+				     GVariant		   *params,
+				     GDBusMethodInvocation *context);
 void	 pk_transaction_get_updates (PkTransaction	   *transaction,
 				     GVariant		   *params,
 				     GDBusMethodInvocation *context);
@@ -44,6 +47,7 @@ void	 pk_transaction_refresh_cache (PkTransaction	     *transaction,
 				       GDBusMethodInvocation *context);
 gboolean pk_transaction_set_sender (PkTransaction *transaction,
 				    const gchar	  *sender);
+void	 pk_transaction_caller_vanished (PkTransaction *transaction);
 gboolean pk_transaction_filter_check (const gchar *filter,
 				      GError	 **error);
 gboolean pk_transaction_strvalidate (const gchar *textr,

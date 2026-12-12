@@ -321,8 +321,8 @@ backend. |
 | `create-thread-failed` | Failed to create a thread |
 | `transaction-error` | There was a generic transaction error, but please give more
 details in the description |
-| `transaction-cancelled` | The transaction was cancelled as the result of a call
-to Cancel() |
+| `transaction-cancelled` | The transaction was cancelled, by a call to Cancel() or by
+the daemon because it was never used or its client disconnected before it was started |
 | `repo-not-found` | The repository name could not be found |
 | `repo-configuration-error` | One of the enabled repositories has invalid configuration |
 | `repo-not-available` | There was a (possibly transient) problem connecting to a
