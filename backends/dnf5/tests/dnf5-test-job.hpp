@@ -36,7 +36,7 @@ struct Dnf5TestJob {
 
 	std::vector<PkStatusEnum> statuses;
 	std::vector<guint> percentages;
-	std::vector<guint> speeds;
+	std::vector<guint64> speeds;
 	std::vector<guint64> download_size_remaining;
 	std::vector<ItemProgress> item_progress;
 	std::vector<PackageStatus> package_statuses;

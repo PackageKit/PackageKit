@@ -101,7 +101,7 @@ struct _PkBackendJob
 	guint cache_age;
 	guint download_files;
 	guint percentage;
-	guint speed;
+	guint64 speed;
 	guint uid;
 	GVariant *params;
 	GCancellable *cancellable;
@@ -1223,14 +1223,22 @@ pk_backend_job_set_percentage (PkBackendJob *job, guint percentage)
 				   NULL);
 }
 
+/**
+ * pk_backend_job_set_speed:
+ * @job: a #PkBackendJob
+ * @speed: the speed in bytes per second, or 0 if it is not known
+ *
+ * Sets the speed at which the job is currently downloading or copying data.
+ **/
 void
-pk_backend_job_set_speed (PkBackendJob *job, guint speed)
+pk_backend_job_set_speed (PkBackendJob *job, guint64 speed)
 {
+	guint64 *tmp;
 	g_return_if_fail (PK_IS_BACKEND_JOB (job));
 
 	/* have we already set an error? */
 	if (job->set_error) {
-		g_warning ("already set error: speed %i", speed);
+		g_warning ("already set error: speed %" G_GUINT64_FORMAT, speed);
 		return;
 	}
 
@@ -1240,7 +1248,11 @@ pk_backend_job_set_speed (PkBackendJob *job, guint speed)
 
 	/* set new value */
 	job->speed = speed;
-	pk_backend_job_call_vfunc (job, PK_BACKEND_SIGNAL_SPEED, GUINT_TO_POINTER (speed), NULL);
+
+	/* we can't squash a 64bit value into a pointer on a 32bit arch */
+	tmp = g_new0 (guint64, 1);
+	*tmp = speed;
+	pk_backend_job_call_vfunc (job, PK_BACKEND_SIGNAL_SPEED, tmp, g_free);
 }
 
 void

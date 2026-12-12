@@ -723,7 +723,7 @@ pk_client_set_property_value (PkClientState *state, const char *key, GVariant *v
 
 	/* speed */
 	if (g_strcmp0 (key, "Speed") == 0) {
-		pk_progress_set_speed (state->progress, g_variant_get_uint32 (value));
+		pk_progress_set_speed (state->progress, g_variant_get_uint64 (value));
 		return;
 	}
 

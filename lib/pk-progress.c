@@ -51,7 +51,7 @@ struct _PkProgressPrivate
 	PkRoleEnum role;
 	PkStatusEnum status;
 	gboolean caller_active;
-	guint speed;
+	guint64 speed;
 	guint64 download_size_remaining;
 	guint64 transaction_flags;
 	guint uid;
@@ -123,7 +123,7 @@ pk_progress_get_property (GObject *object, guint prop_id, GValue *value, GParamS
 		g_value_set_boolean (value, priv->caller_active);
 		break;
 	case PROP_SPEED:
-		g_value_set_uint (value, priv->speed);
+		g_value_set_uint64 (value, priv->speed);
 		break;
 	case PROP_DOWNLOAD_SIZE_REMAINING:
 		g_value_set_uint64 (value, priv->download_size_remaining);
@@ -570,7 +570,7 @@ pk_progress_get_caller_active (PkProgress *progress)
 /**
  * pk_progress_set_speed:
  * @progress: a valid #PkProgress instance
- * @speed: speed in bits per second or 0 if unknown
+ * @speed: speed in bytes per second or 0 if unknown
  *
  * Set the speed of this transaction.
  *
@@ -579,7 +579,7 @@ pk_progress_get_caller_active (PkProgress *progress)
  * Since: 0.5.2
  **/
 gboolean
-pk_progress_set_speed (PkProgress *progress, guint speed)
+pk_progress_set_speed (PkProgress *progress, guint64 speed)
 {
 	PkProgressPrivate *priv = GET_PRIVATE(progress);
 
@@ -603,11 +603,11 @@ pk_progress_set_speed (PkProgress *progress, guint speed)
  *
  * Get the speed of this transaction.
  *
- * Return value: speed in bits per scond or 0 if unknown
+ * Return value: speed in bytes per second or 0 if unknown
  *
  * Since: 1.0.12
  **/
-guint
+guint64
 pk_progress_get_speed (PkProgress *progress)
 {
 	PkProgressPrivate *priv = GET_PRIVATE(progress);
@@ -919,7 +919,7 @@ pk_progress_set_property (GObject *object, guint prop_id, const GValue *value, G
 		pk_progress_set_caller_active (progress, g_value_get_boolean (value));
 		break;
 	case PROP_SPEED:
-		pk_progress_set_speed (progress, g_value_get_uint (value));
+		pk_progress_set_speed (progress, g_value_get_uint64 (value));
 		break;
 	case PROP_UID:
 		pk_progress_set_uid (progress, g_value_get_uint (value));
@@ -1065,18 +1065,18 @@ pk_progress_class_init (PkProgressClass *klass)
 	/**
 	 * PkProgress:speed:
 	 *
-         * Transaction speed in bits per second or 0 if unknown.
+         * Transaction speed in bytes per second or 0 if unknown.
          *
 	 * Since: 0.5.2
 	 */
-	obj_properties[PROP_SPEED] = g_param_spec_uint ("speed",
-							NULL,
-							NULL,
-							0,
-							G_MAXUINT,
-							0,
-							G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS |
-							    G_PARAM_EXPLICIT_NOTIFY);
+	obj_properties[PROP_SPEED] = g_param_spec_uint64 (
+	    "speed",
+	    NULL,
+	    NULL,
+	    0,
+	    G_MAXUINT64,
+	    0,
+	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
 
 	/**
 	 * PkProgress:download-size-remaining:

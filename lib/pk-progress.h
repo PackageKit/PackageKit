@@ -143,8 +143,8 @@ gboolean	pk_progress_set_caller_active (PkProgress *progress,
 					       gboolean	   caller_active);
 gboolean	pk_progress_get_caller_active (PkProgress *progress);
 gboolean	pk_progress_set_speed (PkProgress *progress,
-				       guint	   speed);
-guint		pk_progress_get_speed (PkProgress *progress);
+				       guint64	   speed);
+guint64		pk_progress_get_speed (PkProgress *progress);
 gboolean	pk_progress_set_download_size_remaining (PkProgress *progress,
 							 guint64     download_size_remaining);
 guint64		pk_progress_get_download_size_remaining (PkProgress *progress);

@@ -235,7 +235,7 @@ void	       pk_backend_job_set_item_progress (PkBackendJob *job,
 						 PkStatusEnum  status,
 						 guint	       percentage);
 void	       pk_backend_job_set_speed (PkBackendJob *job,
-					 guint	       speed);
+					 guint64       speed);
 void	       pk_backend_job_set_download_size_remaining (PkBackendJob *job,
 							   guint64	 download_size_remaining);
 void	       pk_backend_job_set_started (PkBackendJob *job,

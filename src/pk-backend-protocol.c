@@ -1041,7 +1041,7 @@ pk_backend_protocol_handle_event (const gchar *log_domain,
 	} else if (g_strcmp0 (ev, "speed") == 0) {
 		if (!pk_backend_protocol_get_int (root, "value", FALSE, &i64, error))
 			return FALSE;
-		pk_backend_job_set_speed (job, (guint) i64);
+		pk_backend_job_set_speed (job, (guint64) MAX (i64, 0));
 
 	} else if (g_strcmp0 (ev, "download-size-remaining") == 0) {
 		if (!pk_backend_protocol_get_int (root, "value", FALSE, &i64, error))

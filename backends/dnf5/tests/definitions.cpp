@@ -51,7 +51,7 @@ pk_backend_job_set_percentage(PkBackendJob *job, guint percentage)
 }
 
 void
-pk_backend_job_set_speed(PkBackendJob *job, guint speed)
+pk_backend_job_set_speed(PkBackendJob *job, guint64 speed)
 {
 	dnf5_test_job.speeds.push_back(speed);
 }

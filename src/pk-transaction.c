@@ -80,7 +80,7 @@ struct _PkTransaction
 	PkStatusEnum status;
 	PkTransactionState state;
 	guint percentage;
-	guint speed;
+	guint64 speed;
 	guint download_size_remaining;
 	gboolean finished;
 	gboolean emitted_finished;
@@ -332,7 +332,7 @@ flush_progress_changed (PkTransaction *transaction)
 	    "Percentage",
 	    g_variant_new_uint32 (transaction->percentage),
 	    "Speed",
-	    g_variant_new_uint32 (transaction->speed),
+	    g_variant_new_uint64 (transaction->speed),
 	    "DownloadSizeRemaining",
 	    g_variant_new_uint64 (transaction->download_size_remaining),
 	    NULL);
@@ -1823,12 +1823,12 @@ pk_transaction_set_session_state (PkTransaction *transaction, GError **error)
 }
 
 static void
-pk_transaction_speed_cb (PkBackendJob *job, guint speed, PkTransaction *transaction)
+pk_transaction_speed_cb (PkBackendJob *job, guint64 *speed, PkTransaction *transaction)
 {
-	if (transaction->speed == speed)
+	if (transaction->speed == *speed)
 		return;
 
-	transaction->speed = speed;
+	transaction->speed = *speed;
 
 	schedule_progress_changed (transaction);
 }
@@ -5280,7 +5280,7 @@ pk_transaction_get_property (GDBusConnection *connection_,
 	if (g_strcmp0 (property_name, "CallerActive") == 0)
 		return g_variant_new_boolean (transaction->caller_active);
 	if (g_strcmp0 (property_name, "Speed") == 0)
-		return g_variant_new_uint32 (transaction->speed);
+		return g_variant_new_uint64 (transaction->speed);
 	if (g_strcmp0 (property_name, "DownloadSizeRemaining") == 0)
 		return g_variant_new_uint64 (transaction->download_size_remaining);
 	if (g_strcmp0 (property_name, "TransactionFlags") == 0)

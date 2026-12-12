@@ -65,9 +65,9 @@
       Speed:
 
       The estimated speed of the transaction (copying, downloading, etc.) in
-      bits per second, or 0 if not known.
+      bytes per second, or 0 if not known.
     -->
-    <property name="Speed" type="u" access="read"/>
+    <property name="Speed" type="t" access="read"/>
     <!--
       DownloadSizeRemaining:
 

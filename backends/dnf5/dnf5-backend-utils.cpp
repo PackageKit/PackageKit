@@ -802,7 +802,7 @@ Dnf5DownloadCallbacks::update_progress()
 	gint64 elapsed = now - speed_timestamp;
 	if (elapsed >= G_USEC_PER_SEC) {
 		double speed = (transferred_size - speed_transferred_size) * G_USEC_PER_SEC / elapsed;
-		pk_backend_job_set_speed(job, (guint) std::max(speed, 0.0));
+		pk_backend_job_set_speed(job, (guint64) std::max(speed, 0.0));
 		speed_timestamp = now;
 		speed_transferred_size = transferred_size;
 	}

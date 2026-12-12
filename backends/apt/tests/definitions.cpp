@@ -48,7 +48,7 @@ void pk_backend_job_require_restart(PkBackendJob *job, PkRestartEnum restart, co
 
 void pk_backend_job_set_percentage(PkBackendJob *job, guint percentage) {}
 
-void pk_backend_job_set_speed(PkBackendJob *job, guint speed) {}
+void pk_backend_job_set_speed(PkBackendJob *job, guint64 speed) {}
 
 PkBitfield pk_backend_job_get_transaction_flags(PkBackendJob *job)
 {

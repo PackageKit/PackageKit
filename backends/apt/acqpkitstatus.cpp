@@ -171,7 +171,7 @@ bool AcqPackageKitStatus::Pulse(pkgAcquire *Owner)
     // calculate the overall speed
     if (fabs(CurrentCPS - m_lastCPS) > 0) {
         m_lastCPS = CurrentCPS;
-        pk_backend_job_set_speed(m_job, static_cast<uint>(m_lastCPS));
+        pk_backend_job_set_speed(m_job, static_cast<guint64>(m_lastCPS));
     }
 
     Update = false;
