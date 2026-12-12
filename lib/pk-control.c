@@ -967,7 +967,7 @@ pk_control_set_proxy_proxy_cb (GObject *source_object, GAsyncResult *res, gpoint
 }
 
 /**
- * pk_control_set_proxy2_async: (finish-func pk_control_set_proxy_finish):
+ * pk_control_set_proxy_async: (finish-func pk_control_set_proxy_finish):
  * @control: a valid #PkControl instance
  * @proxy_http: a HTTP proxy string such as "username:password@server.lan:8080", or %NULL
  * @proxy_https: a HTTPS proxy string such as "username:password@server.lan:8080", or %NULL
@@ -979,26 +979,36 @@ pk_control_set_proxy_proxy_cb (GObject *source_object, GAsyncResult *res, gpoint
  * @callback: the function to run on completion
  * @user_data: the data to pass to @callback
  *
- * Set a proxy on the PK daemon
+ * Set the proxies the PackageKit daemon uses for the transactions of this
+ * session. A setting that is %NULL or empty is unset.
  *
- * Since: 0.6.13
+ * Since: 2.0.0
  **/
 void
-pk_control_set_proxy2_async (PkControl *control,
-			     const gchar *proxy_http,
-			     const gchar *proxy_https,
-			     const gchar *proxy_ftp,
-			     const gchar *proxy_socks,
-			     const gchar *no_proxy,
-			     const gchar *pac,
-			     GCancellable *cancellable,
-			     GAsyncReadyCallback callback,
-			     gpointer user_data)
+pk_control_set_proxy_async (PkControl *control,
+			    const gchar *proxy_http,
+			    const gchar *proxy_https,
+			    const gchar *proxy_ftp,
+			    const gchar *proxy_socks,
+			    const gchar *no_proxy,
+			    const gchar *pac,
+			    GCancellable *cancellable,
+			    GAsyncReadyCallback callback,
+			    gpointer user_data)
 {
 	PkControlPrivate *priv = GET_PRIVATE(control);
 	g_autoptr(GTask) task = NULL;
 	g_autoptr(GError) error = NULL;
 	GVariant *parameters = NULL;
+	GVariantBuilder proxies;
+	const struct
+	{
+		const gchar *key;
+		const gchar *value;
+	} settings[] = {
+		{ "http", proxy_http },	  { "https", proxy_https }, { "ftp", proxy_ftp },
+		{ "socks", proxy_socks }, { "no-proxy", no_proxy }, { "pac", pac },
+	};
 
 	g_return_if_fail (PK_IS_CONTROL (control));
 	g_return_if_fail (callback != NULL);
@@ -1014,14 +1024,17 @@ pk_control_set_proxy2_async (PkControl *control,
 		return;
 	}
 
-	/* save state */
-	parameters = g_variant_new ("(ssssss)",
-				    proxy_http ? proxy_http : "",
-				    proxy_https ? proxy_https : "",
-				    proxy_ftp ? proxy_ftp : "",
-				    proxy_socks ? proxy_socks : "",
-				    no_proxy ? no_proxy : "",
-				    pac ? pac : "");
+	/* save state, the daemon treats a missing key as unset */
+	g_variant_builder_init (&proxies, G_VARIANT_TYPE_VARDICT);
+	for (guint i = 0; i < G_N_ELEMENTS (settings); i++) {
+		if (settings[i].value == NULL || settings[i].value[0] == '\0')
+			continue;
+		g_variant_builder_add (&proxies,
+				       "{sv}",
+				       settings[i].key,
+				       g_variant_new_string (settings[i].value));
+	}
+	parameters = g_variant_new ("(a{sv})", &proxies);
 
 	task = g_task_new (control, cancellable, callback, user_data);
 	g_task_set_source_tag (task, pk_control_set_proxy_async);
@@ -1043,42 +1056,6 @@ pk_control_set_proxy2_async (PkControl *control,
 					  pk_control_set_proxy_proxy_cb,
 					  g_steal_pointer (&task));
 	}
-}
-
-/**
- * pk_control_set_proxy_async:
- * @control: a valid #PkControl instance
- * @proxy_http: a HTTP proxy string such as "username:password@server.lan:8080"
- * @proxy_ftp: a FTP proxy string such as "server.lan:8080"
- * @cancellable: a #GCancellable or %NULL
- * @callback: the function to run on completion
- * @user_data: the data to pass to @callback
- *
- * Set a proxy on the PK daemon
- *
- * NOTE: This is just provided for backwards compatibility.
- * Clients should really be using pk_control_set_proxy2_async().
- *
- * Since: 0.5.2
- **/
-void
-pk_control_set_proxy_async (PkControl *control,
-			    const gchar *proxy_http,
-			    const gchar *proxy_ftp,
-			    GCancellable *cancellable,
-			    GAsyncReadyCallback callback,
-			    gpointer user_data)
-{
-	pk_control_set_proxy2_async (control,
-				     proxy_http,
-				     NULL,
-				     proxy_ftp,
-				     NULL,
-				     NULL,
-				     NULL,
-				     cancellable,
-				     callback,
-				     user_data);
 }
 
 /**

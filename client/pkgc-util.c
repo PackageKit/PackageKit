@@ -85,15 +85,15 @@ pkgc_util_setup_proxy (PkgcliContext *ctx, GError **error)
 		return TRUE;
 
 	/* set proxy configuration */
-	return pk_control_set_proxy2 (ctx->control,
-				      http_proxy,
-				      https_proxy,
-				      ftp_proxy,
-				      g_getenv ("all_proxy"),
-				      g_getenv ("no_proxy"),
-				      pac,
-				      ctx->cancellable,
-				      error);
+	return pk_control_set_proxy (ctx->control,
+				     http_proxy,
+				     https_proxy,
+				     ftp_proxy,
+				     g_getenv ("all_proxy"),
+				     g_getenv ("no_proxy"),
+				     pac,
+				     ctx->cancellable,
+				     error);
 }
 
 /**

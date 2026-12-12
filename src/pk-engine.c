@@ -1326,23 +1326,50 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 	}
 
 	if (g_strcmp0 (method_name, "SetProxy") == 0) {
+		/* the order of pk_engine_set_proxy()'s arguments */
+		static const gchar *const proxy_keys[] = { "http",  "https",	"ftp",
+							   "socks", "no-proxy", "pac" };
+		const gchar *proxy_values[G_N_ELEMENTS (proxy_keys)] = { NULL };
+		g_autoptr(GVariant) proxies = NULL;
+		GVariantIter iter;
+		const gchar *key;
+		GVariant *val;
 
-		array = g_new0 (gchar *, 7);
-		g_variant_get (parameters,
-			       "(ssssss)",
-			       &array[0],
-			       &array[1],
-			       &array[2],
-			       &array[3],
-			       &array[4],
-			       &array[5]);
+		g_variant_get (parameters, "(@a{sv})", &proxies);
+		g_variant_iter_init (&iter, proxies);
+		while (g_variant_iter_loop (&iter, "{&sv}", &key, &val)) {
+			guint i;
+
+			for (i = 0; i < G_N_ELEMENTS (proxy_keys); i++) {
+				if (g_strcmp0 (key, proxy_keys[i]) == 0)
+					break;
+			}
+			/* ignore what we do not know, so newer clients keep working */
+			if (i == G_N_ELEMENTS (proxy_keys))
+				continue;
+
+			if (!g_variant_is_of_type (val, G_VARIANT_TYPE_STRING)) {
+				g_dbus_method_invocation_return_error (
+				    invocation,
+				    PK_ENGINE_ERROR,
+				    PK_ENGINE_ERROR_CANNOT_SET_PROXY,
+				    "proxy setting '%s' expects type 's', not '%s'",
+				    proxy_keys[i],
+				    g_variant_get_type_string (val));
+				g_variant_unref (val);
+				return;
+			}
+
+			/* the strings are owned by @proxies, which outlives the call below */
+			proxy_values[i] = g_variant_get_string (val, NULL);
+		}
 		pk_engine_set_proxy (engine,
-				     array[0],
-				     array[1],
-				     array[2],
-				     array[3],
-				     array[4],
-				     array[5],
+				     proxy_values[0],
+				     proxy_values[1],
+				     proxy_values[2],
+				     proxy_values[3],
+				     proxy_values[4],
+				     proxy_values[5],
 				     invocation);
 		return;
 	}

@@ -24,7 +24,7 @@ D-Bus system activation.
 
 The settings are stored in `/run/packagekit/proxy-<session>`, so they never
 survive a reboot, and a new login session starts without a proxy until its
-session process calls SetProxy again. Calling SetProxy with all values empty
+session process calls SetProxy again. Calling SetProxy with an empty dictionary
 removes the stored settings. Callers without a login session, such as system
 services, are keyed by their uid instead.
 

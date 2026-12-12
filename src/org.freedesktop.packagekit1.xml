@@ -250,25 +250,35 @@
     <!--*********************************************************************-->
     <!--
       SetProxy:
-      @proxy_http: The HTTP proxy, e.g. `username:password@server:port`.
-      @proxy_https: The HTTPS proxy, e.g. `username:password@server:port`.
-      @proxy_ftp: The FTP proxy, e.g. `username:password@server:port`.
-      @proxy_socks: The SOCKS proxy, e.g. `username:password@server:port`.
-      @no_proxy: The comma seporated list of sites to not use the proxy for, e.g. `127.0.0.1,localmirror.org`.
-      @pac: The PAC file for the proxy, e.g. `/etc/network/school.pac`. Note: Most backends will not be able to use a PAC file.
+      @proxies: The proxy settings as a dictionary, for example `{'http': <'username:password@server:port'>, 'no-proxy': <'127.0.0.1,localmirror.org'>}`.
 
-      Sets the proxy used by the dameon.
+      Sets the proxy used by the daemon for the transactions of the calling
+      session.
 
-      Callers need the org.freedesktop.packagekit.set-proxy permission.
+      Every key is optional, and a setting whose key is missing or whose
+      value is empty is unset. Calling this method with an empty dictionary
+      therefore removes all proxy settings. A value of the wrong type is
+      rejected. Unknown keys are ignored, so that newer clients keep working
+      against older daemons.
+
+      The following keys are understood:
+
+      - `http`: The HTTP proxy, e.g. `username:password@server:port`. [`s`]
+      - `https`: The HTTPS proxy, e.g. `username:password@server:port`. [`s`]
+      - `ftp`: The FTP proxy, e.g. `username:password@server:port`. [`s`]
+      - `socks`: The SOCKS proxy, e.g. `username:password@server:port`. [`s`]
+      - `no-proxy`: The comma separated list of sites to not use the proxy
+        for, e.g. `127.0.0.1,localmirror.org`. [`s`]
+      - `pac`: The PAC file for the proxy, e.g. `/etc/network/school.pac`.
+        Note: Most backends will not be able to use a PAC file. [`s`]
+
+      Callers need the org.freedesktop.packagekit.system-network-proxy-configure
+      permission.
     -->
     <method name="SetProxy">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
-      <arg type="s" name="proxy_http" direction="in"/>
-      <arg type="s" name="proxy_https" direction="in"/>
-      <arg type="s" name="proxy_ftp" direction="in"/>
-      <arg type="s" name="proxy_socks" direction="in"/>
-      <arg type="s" name="no_proxy" direction="in"/>
-      <arg type="s" name="pac" direction="in"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
+      <arg type="a{sv}" name="proxies" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
