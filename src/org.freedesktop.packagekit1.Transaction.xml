@@ -297,7 +297,7 @@
 
       This method returns the list of repositories used in the system.
 
-      This method should emit `RepoDetail`.
+      This method should emit `RepoDetails`.
     -->
     <method name="GetRepoList">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
@@ -494,12 +494,12 @@
       have non-trivial levels of hard disk and processor activity. For these
       reasons, it should not be done automatically when on battery power.
 
-      When fetching each software repository, ensure to emit RepoDetail for
+      When fetching each software repository, ensure to emit RepoDetails for
       the current repository to give the user interface some extra details. Be
       sure to have the "enabled" field set to true, otherwise you wouldn't be
       fetching that repository.
 
-      This method typically emits `Progress`, `Error` and `RepoDetail`.
+      This method typically emits `Progress`, `Error` and `RepoDetails`.
 
       Callers need the org.freedesktop.packagekit.refresh-cache permission.
     -->
@@ -857,13 +857,22 @@
     <!--*********************************************************************-->
     <!--
       Details:
-      @data: The details about a specific package. The available keys are here:
+      @details: An array of package details, each array element is one package.
 
-      This signal allows the backend to convey more details about the package.
+      This signal allows the backend to convey more details about packages.
 
-      Notes on `data`:
+      The daemon may split the details of a transaction into multiple
+      emissions of this signal to stay within the D-Bus message size limits.
+      The content of one signal will never duplicate the content of another,
+      and a single emission may contain only one package.
 
-      - `package-id`: The package ID [`s`]
+      Each array element describes one package as a struct: the package ID
+      followed by a dictionary with the remaining fields.
+      A key whose value is unset or unknown is omitted, so an absent key
+      means that the backend did not report the field.
+      Clients must ignore keys they do not know and treat enum values
+      they do not recognise as that enum's unknown value.
+
       - `license`: The license string, e.g. `GPLv2+` [`s`]
       - `group`: The enumerated package group description [`u`]
       - `description`: The multi-line package description in markdown
@@ -880,8 +889,8 @@
         [`s`]
     -->
     <signal name="Details">
-      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
-      <arg type="a{sv}" name="data" direction="out"/>
+      <arg type="a(sa{sv})" name="details" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantList"/>
     </signal>
 
     <!--*********************************************************************-->
@@ -982,17 +991,28 @@
 
     <!--*********************************************************************-->
     <!--
-      RepoDetail:
-      @repo_id: The repository ID.
-      @description: A description of the repository.
-      @enabled: If the repository is enabled and in use.
+      RepoDetails:
+      @repos: An array of repositories, each array element is one repository.
 
-      This signal describes a repository on the system.
+      This signal describes repositories on the system.
+
+      The daemon may split the repositories of a transaction into multiple
+      emissions of this signal. The content of one signal will never
+      duplicate the content of another, and a single emission may contain
+      only one repository.
+
+      Each array element describes one repository as a struct: the
+      repository ID followed by a dictionary with the remaining fields.
+      A key whose value is unset is omitted.
+      Clients must ignore keys they do not know.
+
+      - `description`: A description of the repository. [`s`]
+      - `enabled`: If the repository is enabled and in use. Always
+        present. [`b`]
     -->
-    <signal name="RepoDetail">
-      <arg type="s" name="repo_id" direction="out"/>
-      <arg type="s" name="description" direction="out"/>
-      <arg type="b" name="enabled" direction="out"/>
+    <signal name="RepoDetails">
+      <arg type="a(sa{sv})" name="repos" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantList"/>
     </signal>
 
     <!--*********************************************************************-->

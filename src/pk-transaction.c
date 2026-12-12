@@ -107,6 +107,13 @@ struct _PkTransaction
 	gboolean progress_changed;
 	GSource *progress_timeout_source; /* (nullable) (owned) */
 
+	/* Results the backend reports one by one, collected for batched emission */
+	GVariantBuilder *details_batch; /* (nullable) (owned) */
+	guint details_batch_len;
+	GVariantBuilder *repo_details_batch; /* (nullable) (owned) */
+	guint repo_details_batch_len;
+	GSource *results_timeout_source; /* (nullable) (owned) */
+
 	/* needed for gui coldplugging */
 	gchar *tid;
 	gchar *sender;
@@ -401,6 +408,117 @@ unschedule_progress_changed (PkTransaction *transaction)
 	}
 }
 
+/* Maximum number of items to put into a single Details or RepoDetails signal
+ * emission. Package descriptions can be long, so batches are kept smaller
+ * than for packages. */
+#define PK_TRANSACTION_DETAILS_BATCH_SIZE 100
+
+/* How long results that the backend reports one by one are collected before they are sent */
+#define PK_TRANSACTION_RESULTS_BATCH_DELAY_MSEC 100
+
+static void
+pk_transaction_emit_results_batch (PkTransaction *transaction,
+				   const gchar *signal_name,
+				   GVariantBuilder **batch,
+				   guint *batch_len)
+{
+	g_autoptr(GError) error = NULL;
+
+	if (*batch == NULL)
+		return;
+
+	g_debug ("emitting %s with %u items", signal_name, *batch_len);
+	if (!g_dbus_connection_emit_signal (transaction->connection,
+					    NULL,
+					    transaction->tid,
+					    PK_DBUS_INTERFACE_TRANSACTION,
+					    signal_name,
+					    g_variant_new ("(a(sa{sv}))", *batch),
+					    &error))
+		g_warning ("Failed to emit %s signal: %s", signal_name, error->message);
+
+	g_clear_pointer (batch, g_variant_builder_unref);
+	*batch_len = 0;
+}
+
+/**
+ * pk_transaction_flush_results:
+ *
+ * Send all results that are still waiting to be emitted, and stop the timer
+ * that would have done so. This has to happen before `Finished` is emitted.
+ */
+static void
+pk_transaction_flush_results (PkTransaction *transaction)
+{
+	if (transaction->results_timeout_source != NULL) {
+		g_source_destroy (transaction->results_timeout_source);
+		g_clear_pointer (&transaction->results_timeout_source, g_source_unref);
+	}
+
+	pk_transaction_emit_results_batch (transaction,
+					   "Details",
+					   &transaction->details_batch,
+					   &transaction->details_batch_len);
+	pk_transaction_emit_results_batch (transaction,
+					   "RepoDetails",
+					   &transaction->repo_details_batch,
+					   &transaction->repo_details_batch_len);
+}
+
+static gboolean
+pk_transaction_results_timeout_cb (gpointer user_data)
+{
+	PkTransaction *transaction = PK_TRANSACTION (user_data);
+
+	pk_transaction_flush_results (transaction);
+	return G_SOURCE_REMOVE;
+}
+
+/*
+ * pk_transaction_results_batch_add:
+ * @batch: the batch to add to, created if it is %NULL
+ * @batch_len: the number of items in @batch
+ * @id: the ID of the item, i.e. a package ID or repository ID
+ * @dict: the remaining fields of the item, as a vardict builder that is consumed
+ *
+ * Queue one result for a batched `a(sa{sv})` signal. Backends report details
+ * and repositories one at a time, and sending one D-Bus signal for each is a lot
+ * of context switching between us, the bus daemon and the client.
+ * So we collect them for a moment, and send a batch once it is full, a short time
+ * has passed or the transaction finishes, whichever comes first.
+ */
+static void
+pk_transaction_results_batch_add (PkTransaction *transaction,
+				  const gchar *signal_name,
+				  GVariantBuilder **batch,
+				  guint *batch_len,
+				  const gchar *id,
+				  GVariantBuilder *dict)
+{
+	if (*batch == NULL)
+		*batch = g_variant_builder_new (G_VARIANT_TYPE ("a(sa{sv})"));
+	g_variant_builder_add (*batch, "(sa{sv})", id, dict);
+	(*batch_len)++;
+
+	if (*batch_len >= PK_TRANSACTION_DETAILS_BATCH_SIZE) {
+		pk_transaction_emit_results_batch (transaction, signal_name, batch, batch_len);
+		return;
+	}
+
+	if (transaction->results_timeout_source == NULL) {
+		g_autoptr(GSource) source = NULL;
+
+		source = g_timeout_source_new (PK_TRANSACTION_RESULTS_BATCH_DELAY_MSEC);
+		g_source_set_callback (source,
+				       pk_transaction_results_timeout_cb,
+				       transaction,
+				       NULL);
+		g_source_set_static_name (source, "[PkTransaction] results batch");
+		g_source_attach (source, g_main_context_get_thread_default ());
+		transaction->results_timeout_source = g_steal_pointer (&source);
+	}
+}
+
 static void
 pk_transaction_progress_changed_emit (PkTransaction *transaction, guint percentage)
 {
@@ -458,6 +576,9 @@ pk_transaction_finished_emit (PkTransaction *transaction, PkExitEnum exit_enum, 
 {
 	g_assert (!transaction->emitted_finished);
 	transaction->emitted_finished = TRUE;
+
+	/* nobody listens for results after this */
+	pk_transaction_flush_results (transaction);
 
 	g_debug ("emitting finished '%s', %i", pk_exit_enum_to_string (exit_enum), time_ms);
 	g_dbus_connection_emit_signal (transaction->connection,
@@ -527,13 +648,8 @@ pk_transaction_details_cb (PkBackendJob *job, PkDetails *item, PkTransaction *tr
 	/* add to results */
 	pk_results_add_details (transaction->results, item);
 
-	/* emit */
-	g_debug ("emitting details");
+	/* queue for emission */
 	g_variant_builder_init (&builder, G_VARIANT_TYPE ("a{sv}"));
-	g_variant_builder_add (&builder,
-			       "{sv}",
-			       "package-id",
-			       g_variant_new_string (pk_details_get_package_id (item)));
 	group = pk_details_get_group (item);
 	if (group != PK_GROUP_ENUM_UNKNOWN)
 		g_variant_builder_add (&builder, "{sv}", "group", g_variant_new_uint32 (group));
@@ -559,13 +675,12 @@ pk_transaction_details_cb (PkBackendJob *job, PkDetails *item, PkTransaction *tr
 				       "download-size",
 				       g_variant_new_uint64 (size));
 
-	g_dbus_connection_emit_signal (transaction->connection,
-				       NULL,
-				       transaction->tid,
-				       PK_DBUS_INTERFACE_TRANSACTION,
-				       "Details",
-				       g_variant_new ("(a{sv})", &builder),
-				       NULL);
+	pk_transaction_results_batch_add (transaction,
+					  "Details",
+					  &transaction->details_batch,
+					  &transaction->details_batch_len,
+					  pk_details_get_package_id (item),
+					  &builder);
 }
 
 static void
@@ -1338,8 +1453,7 @@ pk_transaction_package_cb (PkBackend *backend, PkPackage *item, PkTransaction *t
 static void
 pk_transaction_repo_detail_cb (PkBackend *backend, PkRepoDetail *item, PkTransaction *transaction)
 {
-	gboolean enabled;
-	const gchar *repo_id;
+	GVariantBuilder dict;
 	const gchar *description;
 
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
@@ -1348,19 +1462,24 @@ pk_transaction_repo_detail_cb (PkBackend *backend, PkRepoDetail *item, PkTransac
 	/* add to results */
 	pk_results_add_repo_detail (transaction->results, item);
 
-	/* emit */
-	repo_id = pk_repo_detail_get_id (item);
+	/* queue for emission */
+	g_variant_builder_init (&dict, G_VARIANT_TYPE ("a{sv}"));
 	description = pk_repo_detail_get_description (item);
-	enabled = pk_repo_detail_get_enabled (item);
-	g_debug ("emitting repo-detail %s, %s, %i", repo_id, description, enabled);
-	g_dbus_connection_emit_signal (
-	    transaction->connection,
-	    NULL,
-	    transaction->tid,
-	    PK_DBUS_INTERFACE_TRANSACTION,
-	    "RepoDetail",
-	    g_variant_new ("(ssb)", repo_id, description != NULL ? description : "", enabled),
-	    NULL);
+	if (description != NULL && description[0] != '\0')
+		g_variant_builder_add (&dict,
+				       "{sv}",
+				       "description",
+				       g_variant_new_string (description));
+	g_variant_builder_add (&dict,
+			       "{sv}",
+			       "enabled",
+			       g_variant_new_boolean (pk_repo_detail_get_enabled (item)));
+	pk_transaction_results_batch_add (transaction,
+					  "RepoDetails",
+					  &transaction->repo_details_batch,
+					  &transaction->repo_details_batch_len,
+					  pk_repo_detail_get_id (item),
+					  &dict);
 }
 
 static void
@@ -5634,6 +5753,7 @@ pk_transaction_dispose (GObject *object)
 	}
 
 	unschedule_progress_changed (transaction);
+	pk_transaction_flush_results (transaction);
 
 	/* send signal to clients that we are about to be destroyed */
 	if (transaction->connection != NULL) {
@@ -5659,6 +5779,12 @@ pk_transaction_finalize (GObject *object)
 
 	transaction = PK_TRANSACTION (object);
 
+	if (transaction->results_timeout_source != NULL) {
+		g_source_destroy (transaction->results_timeout_source);
+		g_clear_pointer (&transaction->results_timeout_source, g_source_unref);
+	}
+	g_clear_pointer (&transaction->details_batch, g_variant_builder_unref);
+	g_clear_pointer (&transaction->repo_details_batch, g_variant_builder_unref);
 	if (transaction->subject != NULL)
 		g_object_unref (transaction->subject);
 	if (transaction->watch_id > 0)

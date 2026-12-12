@@ -1279,7 +1279,6 @@ pk_client_signal_cb (GDBusProxy *proxy,
 	GWeakRef *weak_ref = user_data;
 	g_autoptr(PkClientState) state = g_weak_ref_get (weak_ref);
 	gchar *tmp_str[12];
-	gboolean tmp_bool;
 	guint tmp_uint;
 	guint tmp_uint2;
 
@@ -1308,73 +1307,53 @@ pk_client_signal_cb (GDBusProxy *proxy,
 		return;
 	}
 	if (g_strcmp0 (signal_name, "Details") == 0) {
-		gchar *key;
-		GVariantIter *dictionary;
-		GVariant *value;
-		g_autoptr(PkDetails) item = NULL;
-		item = pk_details_new ();
+		g_autoptr(GVariantIter) iter = NULL;
+		GVariantIter *dict;
+		const gchar *package_id;
 
-		if (g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(a{sv})"))) {
-			g_variant_get_child (parameters, 0, "a{sv}", &dictionary);
-			while (g_variant_iter_loop (dictionary, "{sv}", &key, &value)) {
-				if (g_strcmp0 (key, "group") == 0)
-					g_object_set (item,
-						      "group",
-						      g_variant_get_uint32 (value),
-						      NULL);
-				else if (g_strcmp0 (key, "size") == 0)
-					g_object_set (item,
-						      "size",
-						      g_variant_get_uint64 (value),
-						      NULL);
-				else if (g_strcmp0 (key, "download-size") == 0)
-					g_object_set (item,
-						      "download-size",
-						      g_variant_get_uint64 (value),
-						      NULL);
-				else if (g_strcmp0 (key, "package-id") == 0 ||
-					 g_strcmp0 (key, "summary") == 0 ||
-					 g_strcmp0 (key, "description") == 0 ||
-					 g_strcmp0 (key, "url") == 0 ||
-					 g_strcmp0 (key, "license") == 0)
-					g_object_set (item,
-						      key,
-						      g_variant_get_string (value, NULL),
-						      NULL);
-				else
-					g_debug ("ignoring unknown Details key '%s'", key);
-			}
-			g_variant_iter_free (dictionary);
-		} else {
-			guint64 tmp_uint64;
-			g_variant_get (parameters,
-				       "(&s&su&s&st)",
-				       &tmp_str[0],
-				       &tmp_str[1],
-				       &tmp_uint,
-				       &tmp_str[3],
-				       &tmp_str[4],
-				       &tmp_uint64);
+		g_variant_get (parameters, "(a(sa{sv}))", &iter);
+		while (g_variant_iter_loop (iter, "(&sa{sv})", &package_id, &dict)) {
+			const gchar *key;
+			GVariant *value;
+			g_autoptr(PkDetails) item = pk_details_new ();
+
 			g_object_set (item,
 				      "package-id",
-				      tmp_str[0],
-				      "license",
-				      tmp_str[1],
-				      "group",
-				      tmp_uint,
-				      "description",
-				      tmp_str[3],
-				      "url",
-				      tmp_str[4],
-				      "size",
-				      tmp_uint64,
+				      package_id,
 				      "role",
 				      state->role,
 				      "transaction-id",
 				      state->transaction_id,
 				      NULL);
+			while (g_variant_iter_loop (dict, "{&sv}", &key, &value)) {
+				if (g_strcmp0 (key, "group") == 0) {
+					if (g_variant_is_of_type (value, G_VARIANT_TYPE_UINT32))
+						g_object_set (item,
+							      "group",
+							      g_variant_get_uint32 (value),
+							      NULL);
+				} else if (g_strcmp0 (key, "size") == 0 ||
+					   g_strcmp0 (key, "download-size") == 0) {
+					if (g_variant_is_of_type (value, G_VARIANT_TYPE_UINT64))
+						g_object_set (item,
+							      key,
+							      g_variant_get_uint64 (value),
+							      NULL);
+				} else if (g_strcmp0 (key, "summary") == 0 ||
+					   g_strcmp0 (key, "description") == 0 ||
+					   g_strcmp0 (key, "url") == 0 ||
+					   g_strcmp0 (key, "license") == 0) {
+					if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
+						g_object_set (item,
+							      key,
+							      g_variant_get_string (value, NULL),
+							      NULL);
+				} else {
+					g_debug ("ignoring unknown Details key '%s'", key);
+				}
+			}
+			pk_results_add_details (state->results, item);
 		}
-		pk_results_add_details (state->results, item);
 		return;
 	}
 	if (g_strcmp0 (signal_name, "UpdateDetails") == 0) {
@@ -1553,23 +1532,44 @@ pk_client_signal_cb (GDBusProxy *proxy,
 		pk_results_add_eula_required (state->results, item);
 		return;
 	}
-	if (g_strcmp0 (signal_name, "RepoDetail") == 0) {
-		g_autoptr(PkRepoDetail) item = NULL;
-		g_variant_get (parameters, "(&s&sb)", &tmp_str[0], &tmp_str[1], &tmp_bool);
-		item = pk_repo_detail_new ();
-		g_object_set (item,
-			      "repo-id",
-			      tmp_str[0],
-			      "description",
-			      tmp_str[1],
-			      "enabled",
-			      tmp_bool,
-			      "role",
-			      state->role,
-			      "transaction-id",
-			      state->transaction_id,
-			      NULL);
-		pk_results_add_repo_detail (state->results, item);
+	if (g_strcmp0 (signal_name, "RepoDetails") == 0) {
+		g_autoptr(GVariantIter) iter = NULL;
+		GVariantIter *dict;
+		const gchar *repo_id;
+
+		g_variant_get (parameters, "(a(sa{sv}))", &iter);
+		while (g_variant_iter_loop (iter, "(&sa{sv})", &repo_id, &dict)) {
+			const gchar *key;
+			GVariant *value;
+			g_autoptr(PkRepoDetail) item = pk_repo_detail_new ();
+
+			g_object_set (item,
+				      "repo-id",
+				      repo_id,
+				      "role",
+				      state->role,
+				      "transaction-id",
+				      state->transaction_id,
+				      NULL);
+			while (g_variant_iter_loop (dict, "{&sv}", &key, &value)) {
+				if (g_strcmp0 (key, "description") == 0) {
+					if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
+						g_object_set (item,
+							      "description",
+							      g_variant_get_string (value, NULL),
+							      NULL);
+				} else if (g_strcmp0 (key, "enabled") == 0) {
+					if (g_variant_is_of_type (value, G_VARIANT_TYPE_BOOLEAN))
+						g_object_set (item,
+							      "enabled",
+							      g_variant_get_boolean (value),
+							      NULL);
+				} else {
+					g_debug ("ignoring unknown RepoDetails key '%s'", key);
+				}
+			}
+			pk_results_add_repo_detail (state->results, item);
+		}
 		return;
 	}
 	if (g_strcmp0 (signal_name, "ErrorCode") == 0) {
