@@ -466,21 +466,39 @@
 
     <!--*********************************************************************-->
     <!--
-      InstallSignature:
-      @sig_type: A key type enum, e.g. `gpg`
-      @key_id: A key ID, e.g. `BB7576AC`
-      @package_id: A PackageID for the package that the user is trying to install
+      TrustSigningKey:
+      @signing_key: The key to trust as a dictionary, for example `{'key-id': <'BB7576AC'>}`.
 
-      This method allows us to install new security keys.
+      This method tells the package manager that the user trusts a signing
+      key for verifying packages and repositories. It is called after a
+      transaction has emitted `SigningKeyRequired`, with the key ID that
+      signal carried. The transaction that failed can then be run again.
 
-      Callers need the org.freedesktop.packagekit.install-signature
+      The key itself is not passed: the package manager already knows where
+      to get it from, usually from the configuration of the repository, and
+      imports it once it is trusted.
+
+      A value of the wrong type is rejected with the `InputInvalid` error.
+      Unknown keys are ignored, so that newer clients keep working against
+      older daemons.
+
+      The following keys are understood:
+
+      - `key-id`: The ID of the key, as given by `SigningKeyRequired`,
+        e.g. `BB7576AC`. Required. [`s`]
+      - `repo-id`: The ID of the repository the key is trusted for, as given
+        by `SigningKeyRequired`. Optional. How far the trust reaches is up to
+        the package manager: most keep a single keyring, so a trusted key
+        usually covers all repositories. In that case this value is ignored
+        and may be left out. [`s`]
+
+      Callers need the org.freedesktop.packagekit.system-trust-signing-key
       permission.
     -->
-    <method name="InstallSignature">
+    <method name="TrustSigningKey">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
-      <arg type="u" name="sig_type" direction="in"/>
-      <arg type="s" name="key_id" direction="in"/>
-      <arg type="s" name="package_id" direction="in"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
+      <arg type="a{sv}" name="signing_key" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
@@ -1032,15 +1050,8 @@
 
     <!--*********************************************************************-->
     <!--
-      RepoSignatureRequired:
-      @package_id: A package ID for the package that is trying to be installed
-      @repository_name: The name of the repository associated with the provided key.
-      @key_url: The URL provided with the key.
-      @key_userid: The user id associated with the key.
-      @key_id: A unique identifier for the key.
-      @key_fingerprint: The hashed fingerprint of the key.
-      @key_timestamp: The date the key was created.
-      @type: The type of signature used. `gpg`, for example.
+      SigningKeyRequired:
+      @signing_key: What is known about the missing key, as a dictionary.
 
       This signal is emitted when a transaction is not possible due to a
       missing security certificate.
@@ -1048,22 +1059,34 @@
       Some backends support repositories which use a cryptographic signature,
       such as GPG. If a package cannot be installed because it is signed with
       a key that has not been verified, this signal is generated so the user
-      can choose to accept or decline the key.
+      can choose to accept or decline the key. To accept it, the client calls
+      `TrustSigningKey` on a new transaction, and then runs the original
+      request again.
 
       This signal includes information that can be used to verify that the key
       should be trusted, such as a URL for the company or person who owns the
       key, the key's ID, the userid of the key creator, and the date the key
       was generated.
+
+      A key whose value is unset or unknown is omitted. Clients must ignore
+      keys they do not know.
+
+      - `package-id`: The package ID of the package that is trying to be
+        installed, if the key is needed for a specific package. Many
+        different requests can need a key, so clients should not rely on
+        it being set. [`s`]
+      - `repo-id`: The ID of the repository the key belongs to, as used
+        by `GetRepoList` and `RepoEnable`. Always present. [`s`]
+      - `key-url`: The location the key comes from. [`s`]
+      - `key-userid`: The user ID associated with the key. [`s`]
+      - `key-id`: A unique identifier for the key, to be passed to
+        `TrustSigningKey`. Always present. [`s`]
+      - `key-fingerprint`: The fingerprint of the key. [`s`]
+      - `key-timestamp`: The date the key was created. [`s`]
     -->
-    <signal name="RepoSignatureRequired">
-      <arg type="s" name="package_id" direction="out"/>
-      <arg type="s" name="repository_name" direction="out"/>
-      <arg type="s" name="key_url" direction="out"/>
-      <arg type="s" name="key_userid" direction="out"/>
-      <arg type="s" name="key_id" direction="out"/>
-      <arg type="s" name="key_fingerprint" direction="out"/>
-      <arg type="s" name="key_timestamp" direction="out"/>
-      <arg type="u" name="type" direction="out"/>
+    <signal name="SigningKeyRequired">
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+      <arg type="a{sv}" name="signing_key" direction="out"/>
     </signal>
 
     <!--*********************************************************************-->

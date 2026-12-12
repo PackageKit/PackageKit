@@ -1382,7 +1382,7 @@ pk_test_control_get_properties_cb (GObject *object, GAsyncResult *res, gpointer 
 	    ==,
 	    "cancel;get-dependencies;get-details;get-files;get-packages;get-repo-list;"
 	    "get-dependents;get-update-detail;get-updates;install-files;install-packages;"
-	    "install-signature;"
+	    "trust-signing-key;"
 	    "refresh-cache;remove-packages;repo-enable;repo-set-data;resolve;"
 	    "search-details;search-file;search-group;search-name;update-packages;"
 	    "what-provides;download-packages;get-system-upgrades;"
@@ -1543,7 +1543,7 @@ pk_test_control_func (void)
 	    ==,
 	    "cancel;get-dependencies;get-details;get-files;get-packages;get-repo-list;"
 	    "get-dependents;get-update-detail;get-updates;install-files;install-packages;"
-	    "install-signature;"
+	    "trust-signing-key;"
 	    "refresh-cache;remove-packages;repo-enable;repo-set-data;resolve;"
 	    "search-details;search-file;search-group;search-name;update-packages;"
 	    "what-provides;download-packages;get-system-upgrades;"

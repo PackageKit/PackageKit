@@ -46,7 +46,7 @@ ROLE_ARGS = {
     'update-packages': ('flags', 'package_ids'),
     'install-files': ('flags', 'files'),
     'remove-packages': ('flags', 'package_ids'),
-    'install-signature': ('sig_type', 'key_id', 'package_id'),
+    'trust-signing-key': ('key_id', 'repo_id'),
     'refresh-cache': ('force',),
     'repo-enable': ('repo_id', 'enabled'),
     'repo-set-data': ('repo_id', 'parameter', 'value'),
@@ -416,25 +416,23 @@ class Backend:
             license_agreement=license_agreement,
         )
 
-    def repo_signature_required(
+    def signing_key_required(
         self,
         package_id,
-        repository_name,
+        repo_id,
         key_url,
         key_userid,
         key_id,
         key_fingerprint,
         key_timestamp,
-        type=enums.SIGTYPE_GPG,
     ):
         self._emit(
-            'repo-signature-required',
+            'signing-key-required',
             package_id=package_id,
-            repository_name=repository_name,
+            repo_id=repo_id,
             key_url=key_url,
             key_userid=key_userid,
             key_id=key_id,
             key_fingerprint=key_fingerprint,
             key_timestamp=key_timestamp,
-            type=type,
         )

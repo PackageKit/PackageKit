@@ -3022,15 +3022,11 @@ backend_install_packages_thread (PkBackendJob *job, GVariant *params, gpointer u
 }
 
 static void
-backend_install_signature_thread (PkBackendJob *job, GVariant *params, gpointer user_data)
+backend_trust_signing_key_thread (PkBackendJob *job, GVariant *params, gpointer user_data)
 {
 	const gchar *key_id;
-	const gchar *package_id;
 
-	g_variant_get(params, "(u&s&s)",
-		NULL,
-		&key_id,
-		&package_id);
+	g_variant_get(params, "(&sm&s)", &key_id, NULL);
 
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_SIG_CHECK);
 	priv->signatures.push_back ((string)(key_id));
@@ -4131,15 +4127,14 @@ ZyppBackend::ZyppBackendReceiver::zypp_signature_required (const PublicKey &key)
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_INTERNAL_ERROR,
 						   "Repository unknown");
 		else {
-			pk_backend_job_repo_signature_required (_job,
+			pk_backend_job_signing_key_required (_job,
 								"dummy;0.0.1;i386;;",
 								_repoName,
 								info.baseUrlsBegin ()->asString ().c_str (),
 								key.name ().c_str (),
 								key.id ().c_str (),
 								key.fingerprint ().c_str (),
-								key.created ().asString ().c_str (),
-								PK_SIGTYPE_ENUM_GPG);
+								key.created ().asString ().c_str ());
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_GPG_FAILURE,
 						   "Signature verification for Repository %s failed", _repoName);
 		}
@@ -4164,15 +4159,14 @@ ZyppBackend::ZyppBackendReceiver::zypp_signature_required (const string &file, c
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_INTERNAL_ERROR,
 					       "Repository unknown");
 		else {
-			pk_backend_job_repo_signature_required (_job,
+			pk_backend_job_signing_key_required (_job,
 				"dummy;0.0.1;i386;;",
 				_repoName,
 				info.baseUrlsBegin ()->asString ().c_str (),
 				id.c_str (),
 				id.c_str (),
 				"UNKNOWN",
-				"UNKNOWN",
-				PK_SIGTYPE_ENUM_GPG);
+				"UNKNOWN");
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_GPG_FAILURE,
 					       "Signature verification for Repository %s failed", _repoName);
 		}
@@ -4197,15 +4191,14 @@ ZyppBackend::ZyppBackendReceiver::zypp_signature_required (const string &file)
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_INTERNAL_ERROR,
 					       "Repository unknown");
 		else {
-			pk_backend_job_repo_signature_required (_job,
+			pk_backend_job_signing_key_required (_job,
 				"dummy;0.0.1;i386;;",
 				_repoName,
 				info.baseUrlsBegin ()->asString ().c_str (),
 				"UNKNOWN",
 				file.c_str (),
 				"UNKNOWN",
-				"UNKNOWN",
-				PK_SIGTYPE_ENUM_GPG);
+				"UNKNOWN");
 			pk_backend_job_error_code (_job, PK_ERROR_ENUM_GPG_FAILURE,
 					       "Signature verification for Repository %s failed", _repoName);
 		}
@@ -4231,7 +4224,7 @@ pk_backend_get_roles (PkBackend *backend)
 		PK_ROLE_ENUM_INSTALL_FILES,
 		PK_ROLE_ENUM_GET_UPDATE_DETAIL,
 		PK_ROLE_ENUM_INSTALL_PACKAGES,
-		PK_ROLE_ENUM_INSTALL_SIGNATURE,
+		PK_ROLE_ENUM_TRUST_SIGNING_KEY,
 		PK_ROLE_ENUM_REMOVE_PACKAGES,
 		PK_ROLE_ENUM_RESOLVE,
 		PK_ROLE_ENUM_SEARCH_NAME,
@@ -4293,8 +4286,8 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
 		pk_backend_job_set_allow_cancel (job, FALSE);
 		pk_backend_job_thread_create (job, backend_install_packages_thread, NULL, NULL);
 		break;
-	case PK_ROLE_ENUM_INSTALL_SIGNATURE:
-		pk_backend_job_thread_create (job, backend_install_signature_thread, NULL, NULL);
+	case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
+		pk_backend_job_thread_create (job, backend_trust_signing_key_thread, NULL, NULL);
 		break;
 	case PK_ROLE_ENUM_REMOVE_PACKAGES:
 		pk_backend_job_thread_create (job, backend_remove_packages_thread, NULL, NULL);

@@ -88,7 +88,7 @@ struct _PkTransaction
 	gboolean allow_cancel;
 	gboolean waiting_for_auth;
 	gboolean emit_eula_required;
-	gboolean emit_signature_required;
+	gboolean emit_signing_key_required;
 	gboolean caller_active;
 	gboolean exclusive;
 	guint32 client_uid;
@@ -126,7 +126,6 @@ struct _PkTransaction
 	gboolean cached_autoremove;
 	gboolean cached_enabled;
 	PkBitfield cached_transaction_flags;
-	gchar *cached_package_id;
 	gchar **cached_package_ids;
 	gchar *cached_transaction_id;
 	GUnixFDList *cached_fds;
@@ -1196,8 +1195,8 @@ pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransacti
 	/* we should get no more from the backend with this tid */
 	transaction->finished = TRUE;
 
-	/* if we did ::repo-signature-required or ::eula-required, change the error code */
-	if (transaction->emit_signature_required)
+	/* if we did ::signing-key-required or ::eula-required, change the error code */
+	if (transaction->emit_signing_key_required)
 		exit_enum = PK_EXIT_ENUM_KEY_REQUIRED;
 	else if (transaction->emit_eula_required)
 		exit_enum = PK_EXIT_ENUM_EULA_REQUIRED;
@@ -1482,74 +1481,45 @@ pk_transaction_repo_detail_cb (PkBackend *backend, PkRepoDetail *item, PkTransac
 }
 
 static void
-pk_transaction_repo_signature_required_cb (PkBackend *backend,
-					   PkRepoSignatureRequired *item,
-					   PkTransaction *transaction)
+pk_transaction_signing_key_required_cb (PkBackend *backend,
+					PkSigningKeyRequired *item,
+					PkTransaction *transaction)
 {
-	PkSigTypeEnum type;
-	g_autofree gchar *package_id = NULL;
-	g_autofree gchar *repository_name = NULL;
-	g_autofree gchar *key_url = NULL;
-	g_autofree gchar *key_userid = NULL;
-	g_autofree gchar *key_id = NULL;
-	g_autofree gchar *key_fingerprint = NULL;
-	g_autofree gchar *key_timestamp = NULL;
+	/* the properties of the item and their keys in the signal are the same */
+	static const gchar *const keys[] = { "package-id",   "repo-id", "key-url",
+					     "key-userid",   "key-id",	"key-fingerprint",
+					     "key-timestamp" };
+	GVariantBuilder dict;
 
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
 	g_return_if_fail (transaction->tid != NULL);
 
 	/* add to results */
-	pk_results_add_repo_signature_required (transaction->results, item);
+	pk_results_add_signing_key_required (transaction->results, item);
 
-	/* get data */
-	g_object_get (item,
-		      "type",
-		      &type,
-		      "package-id",
-		      &package_id,
-		      "repository-name",
-		      &repository_name,
-		      "key-url",
-		      &key_url,
-		      "key-userid",
-		      &key_userid,
-		      "key-id",
-		      &key_id,
-		      "key-fingerprint",
-		      &key_fingerprint,
-		      "key-timestamp",
-		      &key_timestamp,
-		      NULL);
+	/* emit, leaving out what the backend did not tell us */
+	g_variant_builder_init (&dict, G_VARIANT_TYPE_VARDICT);
+	for (guint i = 0; i < G_N_ELEMENTS (keys); i++) {
+		g_autofree gchar *value = NULL;
 
-	/* emit */
-	g_debug ("emitting repo_signature_required %s, %s, %s, %s, %s, %s, %s, %s",
-		 package_id,
-		 repository_name,
-		 key_url,
-		 key_userid,
-		 key_id,
-		 key_fingerprint,
-		 key_timestamp,
-		 pk_sig_type_enum_to_string (type));
-	g_dbus_connection_emit_signal (
-	    transaction->connection,
-	    NULL,
-	    transaction->tid,
-	    PK_DBUS_INTERFACE_TRANSACTION,
-	    "RepoSignatureRequired",
-	    g_variant_new ("(sssssssu)",
-			   package_id,
-			   repository_name,
-			   key_url != NULL ? key_url : "",
-			   key_userid != NULL ? key_userid : "",
-			   key_id != NULL ? key_id : "",
-			   key_fingerprint != NULL ? key_fingerprint : "",
-			   key_timestamp != NULL ? key_timestamp : "",
-			   type),
-	    NULL);
+		g_object_get (item, keys[i], &value, NULL);
+		if (value != NULL && value[0] != '\0')
+			g_variant_builder_add (&dict,
+					       "{sv}",
+					       keys[i],
+					       g_variant_new_string (value));
+	}
+	g_debug ("emitting signing-key-required");
+	g_dbus_connection_emit_signal (transaction->connection,
+				       NULL,
+				       transaction->tid,
+				       PK_DBUS_INTERFACE_TRANSACTION,
+				       "SigningKeyRequired",
+				       g_variant_new ("(a{sv})", &dict),
+				       NULL);
 
 	/* we should mark this transaction so that we finish with a special code */
-	transaction->emit_signature_required = TRUE;
+	transaction->emit_signing_key_required = TRUE;
 }
 
 static void
@@ -2085,8 +2055,8 @@ pk_transaction_run (PkTransaction *transaction)
 				  PK_BACKEND_JOB_VFUNC (pk_transaction_repo_detail_cb),
 				  transaction);
 	pk_backend_job_set_vfunc (transaction->job,
-				  PK_BACKEND_SIGNAL_REPO_SIGNATURE_REQUIRED,
-				  PK_BACKEND_JOB_VFUNC (pk_transaction_repo_signature_required_cb),
+				  PK_BACKEND_SIGNAL_SIGNING_KEY_REQUIRED,
+				  PK_BACKEND_JOB_VFUNC (pk_transaction_signing_key_required_cb),
 				  transaction);
 	pk_backend_job_set_vfunc (transaction->job,
 				  PK_BACKEND_SIGNAL_EULA_REQUIRED,
@@ -2213,12 +2183,11 @@ pk_transaction_run (PkTransaction *transaction)
 					  transaction->cached_transaction_flags,
 					  transaction->cached_fds);
 		break;
-	case PK_ROLE_ENUM_INSTALL_SIGNATURE:
-		pk_backend_install_signature (transaction->backend,
+	case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
+		pk_backend_trust_signing_key (transaction->backend,
 					      transaction->job,
-					      PK_SIGTYPE_ENUM_GPG,
 					      transaction->cached_key_id,
-					      transaction->cached_package_id);
+					      transaction->cached_repo_id);
 		break;
 	case PK_ROLE_ENUM_REFRESH_CACHE:
 		pk_backend_refresh_cache (transaction->backend,
@@ -2801,14 +2770,17 @@ pk_transaction_authorize_actions (PkTransaction *transaction, PkRoleEnum role, G
 	details = polkit_details_new ();
 
 	/* do we have package details? */
-	if (transaction->cached_package_id != NULL)
-		package_ids = g_strdup (transaction->cached_package_id);
-	else if (transaction->cached_package_ids != NULL)
+	if (transaction->cached_package_ids != NULL)
 		package_ids = pk_package_ids_to_string (transaction->cached_package_ids);
 
 	/* save optional stuff */
 	if (package_ids != NULL)
 		polkit_details_insert (details, "package_ids", package_ids);
+	/* let the agent and polkit rules see which key is about to be trusted */
+	if (role == PK_ROLE_ENUM_TRUST_SIGNING_KEY && transaction->cached_key_id != NULL)
+		polkit_details_insert (details, "key_id", transaction->cached_key_id);
+	if (role == PK_ROLE_ENUM_TRUST_SIGNING_KEY && transaction->cached_repo_id != NULL)
+		polkit_details_insert (details, "repo_id", transaction->cached_repo_id);
 	if (transaction->cmdline != NULL)
 		polkit_details_insert (details, "cmdline", transaction->cmdline);
 
@@ -2941,7 +2913,7 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 		case PK_ROLE_ENUM_UPDATE_PACKAGES:
 			policy = "org.freedesktop.packagekit.system-update";
 			break;
-		case PK_ROLE_ENUM_INSTALL_SIGNATURE:
+		case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
 			policy = "org.freedesktop.packagekit.system-trust-signing-key";
 			break;
 		case PK_ROLE_ENUM_REPO_ENABLE:
@@ -4377,32 +4349,67 @@ out:
 }
 
 static void
-pk_transaction_install_signature (PkTransaction *transaction,
+pk_transaction_trust_signing_key (PkTransaction *transaction,
 				  GVariant *params,
 				  GDBusMethodInvocation *context)
 {
 	gboolean ret;
-	const gchar *key_id;
-	const gchar *package_id;
-	PkSigTypeEnum sig_type;
+	const gchar *key_id = NULL;
+	const gchar *repo_id = NULL;
+	g_autoptr(GVariant) signing_key = NULL;
+	g_autoptr(GVariant) key_id_v = NULL;
+	g_autoptr(GVariant) repo_id_v = NULL;
 	g_autoptr(GError) error = NULL;
+	g_autofree gchar *tmp = NULL;
 
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
 	g_return_if_fail (transaction->tid != NULL);
 
-	g_variant_get (params, "(u&s&s)", &sig_type, &key_id, &package_id);
+	g_variant_get (params, "(@a{sv})", &signing_key);
 
-	g_debug ("InstallSignature method called: %s, %s, %s",
-		 pk_sig_type_enum_to_string (sig_type),
-		 key_id,
-		 package_id);
+	tmp = g_variant_print (signing_key, FALSE);
+	g_debug ("TrustSigningKey method called: %s", tmp);
+
+	/* the key is identified by its ID, entries of the dictionary that we do
+	 * not know are ignored so newer clients keep working */
+	key_id_v = g_variant_lookup_value (signing_key, "key-id", NULL);
+	if (key_id_v == NULL || !g_variant_is_of_type (key_id_v, G_VARIANT_TYPE_STRING)) {
+		g_set_error_literal (&error,
+				     PK_TRANSACTION_ERROR,
+				     PK_TRANSACTION_ERROR_INPUT_INVALID,
+				     "The signing key needs a 'key-id' of type 's'");
+		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+		goto out;
+	}
+	key_id = g_variant_get_string (key_id_v, NULL);
+
+	/* the repository the key is trusted for is optional */
+	repo_id_v = g_variant_lookup_value (signing_key, "repo-id", NULL);
+	if (repo_id_v != NULL) {
+		if (!g_variant_is_of_type (repo_id_v, G_VARIANT_TYPE_STRING)) {
+			g_set_error_literal (
+			    &error,
+			    PK_TRANSACTION_ERROR,
+			    PK_TRANSACTION_ERROR_INPUT_INVALID,
+			    "The 'repo-id' of a signing key has to be of type 's'");
+			pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+			goto out;
+		}
+		repo_id = g_variant_get_string (repo_id_v, NULL);
+		if (repo_id[0] == '\0')
+			repo_id = NULL;
+	}
+	if (repo_id != NULL && !pk_transaction_strvalidate (repo_id, &error)) {
+		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+		goto out;
+	}
 
 	/* not implemented yet */
-	if (!pk_backend_is_implemented (transaction->backend, PK_ROLE_ENUM_INSTALL_SIGNATURE)) {
+	if (!pk_backend_is_implemented (transaction->backend, PK_ROLE_ENUM_TRUST_SIGNING_KEY)) {
 		g_set_error (&error,
 			     PK_TRANSACTION_ERROR,
 			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
-			     "InstallSignature not supported by backend");
+			     "TrustSigningKey not supported by backend");
 		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
 		goto out;
 	}
@@ -4414,30 +4421,14 @@ pk_transaction_install_signature (PkTransaction *transaction,
 		goto out;
 	}
 
-	/* check package_id (';;;repo-id' is used for the repo key, which is
-	 * no valid package ID, so we can only check it for being safe) */
-	if (g_str_has_prefix (package_id, ";;;"))
-		ret = pk_check_string_safe (package_id, -1);
-	else
-		ret = pk_package_id_check (package_id);
-	if (!ret) {
-		g_set_error (&error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_PACKAGE_ID_INVALID,
-			     "The package id '%s' is not valid",
-			     package_id);
-		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
-		goto out;
-	}
-
 	/* save so we can run later */
-	transaction->cached_package_id = g_strdup (package_id);
 	transaction->cached_key_id = g_strdup (key_id);
-	pk_transaction_set_role (transaction, PK_ROLE_ENUM_INSTALL_SIGNATURE);
+	transaction->cached_repo_id = g_strdup (repo_id);
+	pk_transaction_set_role (transaction, PK_ROLE_ENUM_TRUST_SIGNING_KEY);
 
 	/* try to get authorization */
 	ret = pk_transaction_obtain_authorization (transaction,
-						   PK_ROLE_ENUM_INSTALL_SIGNATURE,
+						   PK_ROLE_ENUM_TRUST_SIGNING_KEY,
 						   &error);
 	if (!ret) {
 		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
@@ -5551,8 +5542,8 @@ pk_transaction_method_call (GDBusConnection *connection_,
 		pk_transaction_install_packages (transaction, parameters, invocation);
 		return;
 	}
-	if (g_strcmp0 (method_name, "InstallSignature") == 0) {
-		pk_transaction_install_signature (transaction, parameters, invocation);
+	if (g_strcmp0 (method_name, "TrustSigningKey") == 0) {
+		pk_transaction_trust_signing_key (transaction, parameters, invocation);
 		return;
 	}
 	if (g_strcmp0 (method_name, "RefreshCache") == 0) {
@@ -5812,7 +5803,6 @@ pk_transaction_finalize (GObject *object)
 		g_object_unref (transaction->subject);
 	if (transaction->watch_id > 0)
 		g_bus_unwatch_name (transaction->watch_id);
-	g_free (transaction->cached_package_id);
 	g_free (transaction->cached_key_id);
 	g_strfreev (transaction->cached_package_ids);
 	g_free (transaction->cached_transaction_id);

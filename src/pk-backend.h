@@ -143,11 +143,10 @@ void	     pk_backend_install_packages (PkBackend    *backend,
 					  PkBackendJob *job,
 					  PkBitfield	transaction_flags,
 					  gchar	      **package_ids);
-void	     pk_backend_install_signature (PkBackend	*backend,
+void	     pk_backend_trust_signing_key (PkBackend	*backend,
 					   PkBackendJob *job,
-					   PkSigTypeEnum type,
 					   const gchar	*key_id,
-					   const gchar	*package_id);
+					   const gchar	*repo_id);
 void	     pk_backend_install_files (PkBackend    *backend,
 				       PkBackendJob *job,
 				       PkBitfield    transaction_flags,

@@ -534,12 +534,13 @@ This ensures the user has to only authenticate once for the
 transaction as the `only_trusted=TRUE` action
 may also require a password.
 
-### Transaction example: Package signature install
+### Transaction example: Trusting a signing key
 
 ![](pk-transactions-sig-install.png)
 
-If the package is signed, and a valid GPG signature is available, then we need to ask the
-user to import the key, and re-run the transaction.
+If the package is signed with a key that is not trusted yet, the transaction fails with
+`SigningKeyRequired`. We then need to ask the user whether to trust the key, call
+`TrustSigningKey`, and re-run the transaction.
 This is done as three transactions, as other transactions may be queued and have a higher
 priority, and to make sure that the transaction object is not reused.
 

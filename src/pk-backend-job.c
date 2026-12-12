@@ -965,8 +965,8 @@ pk_backend_job_signal_to_string (PkBackendJobSignal id)
 		return "DownloadSizeRemaining";
 	if (id == PK_BACKEND_SIGNAL_REPO_DETAIL)
 		return "RepoDetail";
-	if (id == PK_BACKEND_SIGNAL_REPO_SIGNATURE_REQUIRED)
-		return "RepoSignatureRequired";
+	if (id == PK_BACKEND_SIGNAL_SIGNING_KEY_REQUIRED)
+		return "SigningKeyRequired";
 	if (id == PK_BACKEND_SIGNAL_EULA_REQUIRED)
 		return "EulaRequired";
 	if (id == PK_BACKEND_SIGNAL_REQUIRE_RESTART)
@@ -1845,24 +1845,25 @@ pk_backend_job_system_upgrade (PkBackendJob *job, PkSystemUpgrade *upgrade)
 }
 
 void
-pk_backend_job_repo_signature_required (PkBackendJob *job,
-					const gchar *package_id,
-					const gchar *repository_name,
-					const gchar *key_url,
-					const gchar *key_userid,
-					const gchar *key_id,
-					const gchar *key_fingerprint,
-					const gchar *key_timestamp,
-					PkSigTypeEnum type)
+pk_backend_job_signing_key_required (PkBackendJob *job,
+				     const gchar *package_id,
+				     const gchar *repo_id,
+				     const gchar *key_url,
+				     const gchar *key_userid,
+				     const gchar *key_id,
+				     const gchar *key_fingerprint,
+				     const gchar *key_timestamp)
 {
-	g_autoptr(PkRepoSignatureRequired) item = NULL;
+	g_autoptr(PkSigningKeyRequired) item = NULL;
 
 	g_return_if_fail (PK_IS_BACKEND_JOB (job));
-	g_return_if_fail (repository_name != NULL);
+	g_return_if_fail (repo_id != NULL);
+	/* the key ID is what the client answers with, so it can not be left out */
+	g_return_if_fail (key_id != NULL && key_id[0] != '\0');
 
 	/* have we already set an error? */
 	if (job->set_error) {
-		g_warning ("already set error: repo-sig-reqd");
+		g_warning ("already set error: signing-key-required");
 		return;
 	}
 
@@ -1872,13 +1873,13 @@ pk_backend_job_repo_signature_required (PkBackendJob *job,
 		return;
 	}
 
-	/* form PkRepoSignatureRequired struct */
-	item = pk_repo_signature_required_new ();
+	/* form PkSigningKeyRequired struct */
+	item = pk_signing_key_required_new ();
 	g_object_set (item,
 		      "package-id",
 		      package_id,
-		      "repository-name",
-		      repository_name,
+		      "repo-id",
+		      repo_id,
 		      "key-url",
 		      key_url,
 		      "key-userid",
@@ -1889,13 +1890,11 @@ pk_backend_job_repo_signature_required (PkBackendJob *job,
 		      key_fingerprint,
 		      "key-timestamp",
 		      key_timestamp,
-		      "type",
-		      type,
 		      NULL);
 
 	/* emit */
 	pk_backend_job_call_vfunc (job,
-				   PK_BACKEND_SIGNAL_REPO_SIGNATURE_REQUIRED,
+				   PK_BACKEND_SIGNAL_SIGNING_KEY_REQUIRED,
 				   g_object_ref (item),
 				   g_object_unref);
 

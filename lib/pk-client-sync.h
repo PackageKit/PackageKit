@@ -193,10 +193,9 @@ PkResults  *pk_client_install_packages (PkClient	  *client,
 					gpointer	   progress_user_data,
 					GError		 **error);
 
-PkResults  *pk_client_install_signature (PkClient	   *client,
-					 PkSigTypeEnum	    type,
+PkResults  *pk_client_trust_signing_key (PkClient	   *client,
 					 const gchar	   *key_id,
-					 const gchar	   *package_id,
+					 const gchar	   *repo_id,
 					 GCancellable	   *cancellable,
 					 PkProgressCallback progress_callback,
 					 gpointer	    progress_user_data,

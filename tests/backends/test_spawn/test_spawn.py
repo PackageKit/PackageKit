@@ -127,7 +127,7 @@ class TestSpawnBackend(pkb.Backend):
         self.eula_required('eula-1', 'foo;1.0;x86_64;main;', 'Vendor', 'Agree to everything.')
 
     def repo_set_data(self, repo_id, parameter, value):
-        self.repo_signature_required(
+        self.signing_key_required(
             'foo;1.0;x86_64;main;',
             repo_id,
             'https://example.org/key',
@@ -137,7 +137,7 @@ class TestSpawnBackend(pkb.Backend):
             '2026-01-01T00:00:00Z',
         )
 
-    def install_signature(self, sig_type, key_id, package_id):
+    def trust_signing_key(self, key_id, repo_id):
         raise pkb.PkError(pkb.ERROR_GPG_FAILURE, 'bad key %s' % key_id)
 
     def resolve(self, filters, values):

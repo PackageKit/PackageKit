@@ -35,7 +35,7 @@
 #include "pk-files.h"
 #include "pk-package-sack.h"
 #include "pk-repo-detail.h"
-#include "pk-repo-signature-required.h"
+#include "pk-signing-key-required.h"
 #include "pk-require-restart.h"
 #include "pk-history-item.h"
 #include "pk-update-detail.h"
@@ -100,8 +100,8 @@ gboolean       pk_results_add_history_item (PkResults	  *results,
 					    PkHistoryItem *item);
 gboolean       pk_results_add_files (PkResults *results,
 				     PkFiles   *item);
-gboolean       pk_results_add_repo_signature_required (PkResults	       *results,
-						       PkRepoSignatureRequired *item);
+gboolean       pk_results_add_signing_key_required (PkResults		 *results,
+						    PkSigningKeyRequired *item);
 gboolean       pk_results_add_eula_required (PkResults	    *results,
 					     PkEulaRequired *item);
 gboolean       pk_results_add_repo_detail (PkResults	*results,
@@ -123,7 +123,7 @@ GPtrArray     *pk_results_get_system_upgrade_array (PkResults *results);
 GPtrArray     *pk_results_get_require_restart_array (PkResults *results);
 GPtrArray     *pk_results_get_history_array (PkResults *results);
 GPtrArray     *pk_results_get_files_array (PkResults *results);
-GPtrArray     *pk_results_get_repo_signature_required_array (PkResults *results);
+GPtrArray     *pk_results_get_signing_key_required_array (PkResults *results);
 GPtrArray     *pk_results_get_eula_required_array (PkResults *results);
 GPtrArray     *pk_results_get_repo_detail_array (PkResults *results);
 

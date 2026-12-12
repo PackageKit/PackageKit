@@ -152,7 +152,6 @@ struct _PkClientState
 	gchar *eula_id;
 	gchar **files;
 	gchar *key_id;
-	gchar *package_id;
 	gchar **package_ids;
 	gchar *parameter;
 	gchar *repo_id;
@@ -173,7 +172,6 @@ struct _PkClientState
 	PkProgress *progress;
 	PkResults *results;
 	PkRoleEnum role;
-	PkSigTypeEnum type;
 	gint remaining_files_to_copy;
 	PkClientHelper *client_helper;
 	gboolean waiting_for_finished;
@@ -317,7 +315,6 @@ pk_client_state_finalize (GObject *object)
 	g_free (state->directory);
 	g_free (state->eula_id);
 	g_free (state->key_id);
-	g_free (state->package_id);
 	g_free (state->parameter);
 	g_free (state->repo_id);
 	g_strfreev (state->search);
@@ -1467,42 +1464,37 @@ pk_client_signal_cb (GDBusProxy *proxy,
 		pk_results_add_files (state->results, item);
 		return;
 	}
-	if (g_strcmp0 (signal_name, "RepoSignatureRequired") == 0) {
-		g_autoptr(PkRepoSignatureRequired) item = NULL;
-		g_variant_get (parameters,
-			       "(&s&s&s&s&s&s&su)",
-			       &tmp_str[0],
-			       &tmp_str[1],
-			       &tmp_str[2],
-			       &tmp_str[3],
-			       &tmp_str[4],
-			       &tmp_str[5],
-			       &tmp_str[6],
-			       &tmp_uint);
-		item = pk_repo_signature_required_new ();
+	if (g_strcmp0 (signal_name, "SigningKeyRequired") == 0) {
+		g_autoptr(PkSigningKeyRequired) item = NULL;
+		g_autoptr(GVariantIter) dict = NULL;
+		const gchar *key;
+		GVariant *value;
+
+		item = pk_signing_key_required_new ();
 		g_object_set (item,
-			      "package-id",
-			      tmp_str[0],
-			      "repository-name",
-			      tmp_str[1],
-			      "key-url",
-			      tmp_str[2],
-			      "key-userid",
-			      tmp_str[3],
-			      "key-id",
-			      tmp_str[4],
-			      "key-fingerprint",
-			      tmp_str[5],
-			      "key-timestamp",
-			      tmp_str[6],
-			      "type",
-			      tmp_uint,
 			      "role",
 			      state->role,
 			      "transaction-id",
 			      state->transaction_id,
 			      NULL);
-		pk_results_add_repo_signature_required (state->results, item);
+		g_variant_get (parameters, "(a{sv})", &dict);
+		while (g_variant_iter_loop (dict, "{&sv}", &key, &value)) {
+			/* all keys we know are strings, named like our properties */
+			if (g_strcmp0 (key, "package-id") == 0 || g_strcmp0 (key, "repo-id") == 0 ||
+			    g_strcmp0 (key, "key-url") == 0 || g_strcmp0 (key, "key-userid") == 0 ||
+			    g_strcmp0 (key, "key-id") == 0 ||
+			    g_strcmp0 (key, "key-fingerprint") == 0 ||
+			    g_strcmp0 (key, "key-timestamp") == 0) {
+				if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
+					g_object_set (item,
+						      key,
+						      g_variant_get_string (value, NULL),
+						      NULL);
+			} else {
+				g_debug ("ignoring unknown SigningKeyRequired key '%s'", key);
+			}
+		}
+		pk_results_add_signing_key_required (state->results, item);
 		return;
 	}
 	if (g_strcmp0 (signal_name, "EulaRequired") == 0) {
@@ -1861,6 +1853,26 @@ pk_client_frontend_socket_cb (GObject *source_object, GAsyncResult *res, gpointe
 }
 
 /*
+ * pk_client_signing_key_to_variant:
+ *
+ * Returns: (transfer floating): the arguments of TrustSigningKey
+ **/
+static GVariant *
+pk_client_signing_key_to_variant (const gchar *key_id, const gchar *repo_id)
+{
+	GVariantBuilder signing_key;
+
+	g_variant_builder_init (&signing_key, G_VARIANT_TYPE_VARDICT);
+	g_variant_builder_add (&signing_key, "{sv}", "key-id", g_variant_new_string (key_id));
+	if (repo_id != NULL)
+		g_variant_builder_add (&signing_key,
+				       "{sv}",
+				       "repo-id",
+				       g_variant_new_string (repo_id));
+	return g_variant_new ("(a{sv})", &signing_key);
+}
+
+/*
  * pk_client_call_role_method:
  **/
 static void
@@ -2105,16 +2117,15 @@ pk_client_call_role_method (PkClientState *state)
 		    pk_client_method_cb,
 		    g_object_ref (state));
 		g_object_set (state->results, "inputs", g_strv_length (state->package_ids), NULL);
-	} else if (state->role == PK_ROLE_ENUM_INSTALL_SIGNATURE) {
-		g_dbus_proxy_call (
-		    state->proxy,
-		    "InstallSignature",
-		    g_variant_new ("(uss)", state->type, state->key_id, state->package_id),
-		    G_DBUS_CALL_FLAGS_NONE,
-		    PK_CLIENT_DBUS_METHOD_TIMEOUT,
-		    state->cancellable,
-		    pk_client_method_cb,
-		    g_object_ref (state));
+	} else if (state->role == PK_ROLE_ENUM_TRUST_SIGNING_KEY) {
+		g_dbus_proxy_call (state->proxy,
+				   "TrustSigningKey",
+				   pk_client_signing_key_to_variant (state->key_id, state->repo_id),
+				   G_DBUS_CALL_FLAGS_NONE,
+				   PK_CLIENT_DBUS_METHOD_TIMEOUT,
+				   state->cancellable,
+				   pk_client_method_cb,
+				   g_object_ref (state));
 	} else if (state->role == PK_ROLE_ENUM_UPDATE_PACKAGES) {
 		g_dbus_proxy_call (
 		    state->proxy,
@@ -3680,26 +3691,28 @@ pk_client_install_packages_async (PkClient *client,
 }
 
 /**
- * pk_client_install_signature_async: (finish-func pk_client_generic_finish):
+ * pk_client_trust_signing_key_async: (finish-func pk_client_generic_finish):
  * @client: a valid #PkClient instance
- * @type: the signature type, e.g. %PK_SIGTYPE_ENUM_GPG
  * @key_id: a key ID such as "0df23df"
- * @package_id: a signature_id structure such as "hal;0.0.1;i386;fedora;"
+ * @repo_id: (nullable): the ID of the repository the key is trusted for, or %NULL
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope notified): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback
  * @callback_ready: the function to run on completion
  * @user_data: the data to pass to @callback_ready
  *
- * Install a software repository signature of the newest and most correct version.
+ * Trust the key with the given ID for verifying packages and repositories.
+ * Both values are usually taken from a #PkSigningKeyRequired.
  *
- * Since: 0.5.2
+ * Package managers usually keep one keyring, so a trusted key covers all
+ * repositories. In that case @repo_id is ignored and may be %NULL.
+ *
+ * Since: 2.0.0
  **/
 void
-pk_client_install_signature_async (PkClient *client,
-				   PkSigTypeEnum type,
+pk_client_trust_signing_key_async (PkClient *client,
 				   const gchar *key_id,
-				   const gchar *package_id,
+				   const gchar *repo_id,
 				   GCancellable *cancellable,
 				   PkProgressCallback progress_callback,
 				   gpointer progress_user_data,
@@ -3711,6 +3724,7 @@ pk_client_install_signature_async (PkClient *client,
 	g_autoptr(GError) error = NULL;
 
 	g_return_if_fail (PK_IS_CLIENT (client));
+	g_return_if_fail (key_id != NULL);
 	g_return_if_fail (callback_ready != NULL);
 	g_return_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable));
 
@@ -3718,12 +3732,11 @@ pk_client_install_signature_async (PkClient *client,
 	state = pk_client_state_new (client,
 				     callback_ready,
 				     user_data,
-				     pk_client_install_signature_async,
-				     PK_ROLE_ENUM_INSTALL_SIGNATURE,
+				     pk_client_trust_signing_key_async,
+				     PK_ROLE_ENUM_TRUST_SIGNING_KEY,
 				     cancellable);
-	state->type = type;
 	state->key_id = g_strdup (key_id);
-	state->package_id = g_strdup (package_id);
+	state->repo_id = g_strdup (repo_id);
 	state->progress = pk_progress_new_with_callback (progress_callback, progress_user_data);
 
 	/* check not already cancelled */

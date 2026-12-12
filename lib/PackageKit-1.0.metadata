@@ -17,7 +17,7 @@ Client
         .get_updates_async finish_name="pk_client_generic_finish"
         .install_files_async finish_name="pk_client_generic_finish"
         .install_packages_async finish_name="pk_client_generic_finish"
-        .install_signature_async finish_name="pk_client_generic_finish"
+        .trust_signing_key_async finish_name="pk_client_generic_finish"
         .refresh_cache_async finish_name="pk_client_generic_finish"
         .remove_packages_async finish_name="pk_client_generic_finish"
         .repair_system_async finish_name="pk_client_generic_finish"

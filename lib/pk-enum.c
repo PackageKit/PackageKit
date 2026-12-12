@@ -104,7 +104,7 @@ static const PkEnumMatch enum_role[] = {
 	{PK_ROLE_ENUM_GET_UPDATES,			"get-updates"},
 	{PK_ROLE_ENUM_INSTALL_FILES,			"install-files"},
 	{PK_ROLE_ENUM_INSTALL_PACKAGES,			"install-packages"},
-	{PK_ROLE_ENUM_INSTALL_SIGNATURE,		"install-signature"},
+	{PK_ROLE_ENUM_TRUST_SIGNING_KEY,		"trust-signing-key"},
 	{PK_ROLE_ENUM_REFRESH_CACHE,			"refresh-cache"},
 	{PK_ROLE_ENUM_REMOVE_PACKAGES,			"remove-packages"},
 	{PK_ROLE_ENUM_REPO_ENABLE,			"repo-enable"},
@@ -348,12 +348,6 @@ static const PkEnumMatch enum_severity[] = {
 	{0, NULL}
 };
 
-static const PkEnumMatch enum_sig_type[] = {
-	{PK_SIGTYPE_ENUM_UNKNOWN,		"unknown"},	/* fall though value */
-	{PK_SIGTYPE_ENUM_GPG,			"gpg"},
-	{0, NULL}
-};
-
 static const PkEnumMatch enum_release_kind[] = {
 	{PK_RELEASE_KIND_ENUM_UNKNOWN,	"unknown"},	/* fall though value */
 	{PK_RELEASE_KIND_ENUM_STABLE,	"stable"},
@@ -391,7 +385,7 @@ static const PkEnumMatch enum_history_flag[] = {
  *
  * Search for a string value in a table of constants.
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  */
 guint
 pk_enum_find_value (const PkEnumMatch *table, const gchar *string)
@@ -417,7 +411,7 @@ pk_enum_find_value (const PkEnumMatch *table, const gchar *string)
 /**
  * pk_enum_find_string:
  * @table: A #PkEnumMatch enum table of values
- * @value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * @value: the enumerated constant value
  *
  * Search for a enum value in a table of constants.
  *
@@ -439,36 +433,6 @@ pk_enum_find_string (const PkEnumMatch *table, guint value)
 			return table[i].string;
 	}
 	return table[0].string;
-}
-
-/**
- * pk_sig_type_enum_from_string:
- * @sig_type: Text describing the enumerated type
- *
- * Converts a text enumerated type to its unsigned integer representation
- *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
- */
-PkSigTypeEnum
-pk_sig_type_enum_from_string (const gchar *sig_type)
-{
-	return pk_enum_find_value (enum_sig_type, sig_type);
-}
-
-/**
- * pk_sig_type_enum_to_string:
- * @sig_type: The enumerated type value
- *
- * Converts a enumerated type to its text representation
- *
- * Return value: the enumerated constant value, e.g. "available"
- *
- * Since: 0.5.0
- **/
-const gchar *
-pk_sig_type_enum_to_string (PkSigTypeEnum sig_type)
-{
-	return pk_enum_find_string (enum_sig_type, sig_type);
 }
 
 /**
@@ -509,7 +473,7 @@ pk_release_kind_enum_to_string (PkReleaseKindEnum kind)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -573,7 +537,7 @@ pk_severity_enum_to_string (PkSeverityEnum severity)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -605,7 +569,7 @@ pk_exit_enum_to_string (PkExitEnum exit_enum)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -637,7 +601,7 @@ pk_status_enum_to_string (PkStatusEnum status)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -669,7 +633,7 @@ pk_role_enum_to_string (PkRoleEnum role)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -701,7 +665,7 @@ pk_error_enum_to_string (PkErrorEnum code)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -733,7 +697,7 @@ pk_restart_enum_to_string (PkRestartEnum restart)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -861,7 +825,7 @@ pk_file_kind_enum_to_string (PkFileKindEnum file_kind)
  *
  * Converts a text enumerated type to its unsigned integer representation
  *
- * Return value: the enumerated constant value, e.g. PK_SIGTYPE_ENUM_GPG
+ * Return value: the enumerated constant value
  *
  * Since: 0.5.0
  **/
@@ -1223,9 +1187,9 @@ pk_role_enum_to_localised_present (PkRoleEnum role)
 		/* TRANSLATORS: The role of the transaction, in present tense */
 		text = dgettext ("PackageKit", "Getting provides");
 		break;
-	case PK_ROLE_ENUM_INSTALL_SIGNATURE:
+	case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
 		/* TRANSLATORS: The role of the transaction, in present tense */
-		text = dgettext ("PackageKit", "Installing signature");
+		text = dgettext ("PackageKit", "Trusting signing key");
 		break;
 	case PK_ROLE_ENUM_GET_PACKAGES:
 		/* TRANSLATORS: The role of the transaction, in present tense */

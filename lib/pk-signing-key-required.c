@@ -19,11 +19,12 @@
  */
 
 /**
- * PkRepoSignatureRequired:
+ * PkSigningKeyRequired:
  *
- * RepoSignatureRequired object
+ * A signing key that has to be trusted
  *
- * This GObject represents a repo_signature_required from a transaction.
+ * This GObject represents a signing key that a transaction needs, but that
+ * is not trusted yet.
  * These objects represent single items of data from the transaction, and are
  * often present in lists (#PkResults) or just refcounted in client programs.
  */
@@ -32,63 +33,59 @@
 
 #include <glib-object.h>
 
-#include "pk-repo-signature-required.h"
-#include "pk-enum.h"
-#include "pk-enum-types.h"
+#include "pk-signing-key-required.h"
 
-static void pk_repo_signature_required_finalize (GObject *object);
+static void pk_signing_key_required_finalize (GObject *object);
 
 /**
- * PkRepoSignatureRequiredPrivate:
+ * PkSigningKeyRequiredPrivate:
  *
- * Private #PkRepoSignatureRequired data
+ * Private #PkSigningKeyRequired data
  **/
-struct _PkRepoSignatureRequiredPrivate
+struct _PkSigningKeyRequiredPrivate
 {
 	gchar *package_id;
-	gchar *repository_name;
+	gchar *repo_id;
 	gchar *key_url;
 	gchar *key_userid;
 	gchar *key_id;
 	gchar *key_fingerprint;
 	gchar *key_timestamp;
-	PkSigTypeEnum type;
 };
 
 enum {
 	PROP_0,
 	PROP_PACKAGE_ID,
-	PROP_REPOSITORY_NAME,
+	PROP_REPO_ID,
 	PROP_KEY_URL,
 	PROP_KEY_USERID,
 	PROP_KEY_ID,
 	PROP_KEY_FINGERPRINT,
 	PROP_KEY_TIMESTAMP,
-	PROP_TYPE,
 	PROP_LAST
 };
 
-G_DEFINE_TYPE_WITH_PRIVATE (PkRepoSignatureRequired, pk_repo_signature_required, PK_TYPE_SOURCE)
-#define GET_PRIVATE(o) (pk_repo_signature_required_get_instance_private (o))
+G_DEFINE_TYPE_WITH_PRIVATE (PkSigningKeyRequired, pk_signing_key_required, PK_TYPE_SOURCE)
+#define GET_PRIVATE(o) (pk_signing_key_required_get_instance_private (o))
 
 /*
- * pk_repo_signature_required_get_property:
+ * pk_signing_key_required_get_property:
  **/
 static void
-pk_repo_signature_required_get_property (GObject *object,
-					 guint prop_id,
-					 GValue *value,
-					 GParamSpec *pspec)
+pk_signing_key_required_get_property (GObject *object,
+				      guint prop_id,
+				      GValue *value,
+				      GParamSpec *pspec)
 {
-	PkRepoSignatureRequired *repo_signature_required = PK_REPO_SIGNATURE_REQUIRED (object);
-	PkRepoSignatureRequiredPrivate *priv = GET_PRIVATE(repo_signature_required);
+	PkSigningKeyRequired *signing_key_required = PK_SIGNING_KEY_REQUIRED (object);
+	PkSigningKeyRequiredPrivate *priv = GET_PRIVATE(signing_key_required);
 
 	switch (prop_id) {
 	case PROP_PACKAGE_ID:
 		g_value_set_string (value, priv->package_id);
 		break;
-	case PROP_REPOSITORY_NAME:
-		g_value_set_string (value, priv->repository_name);
+	case PROP_REPO_ID:
+		g_value_set_string (value, priv->repo_id);
 		break;
 	case PROP_KEY_URL:
 		g_value_set_string (value, priv->key_url);
@@ -105,9 +102,6 @@ pk_repo_signature_required_get_property (GObject *object,
 	case PROP_KEY_TIMESTAMP:
 		g_value_set_string (value, priv->key_timestamp);
 		break;
-	case PROP_TYPE:
-		g_value_set_enum (value, priv->type);
-		break;
 	default:
 		G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
 		break;
@@ -115,25 +109,25 @@ pk_repo_signature_required_get_property (GObject *object,
 }
 
 /*
- * pk_repo_signature_required_set_property:
+ * pk_signing_key_required_set_property:
  **/
 static void
-pk_repo_signature_required_set_property (GObject *object,
-					 guint prop_id,
-					 const GValue *value,
-					 GParamSpec *pspec)
+pk_signing_key_required_set_property (GObject *object,
+				      guint prop_id,
+				      const GValue *value,
+				      GParamSpec *pspec)
 {
-	PkRepoSignatureRequired *repo_signature_required = PK_REPO_SIGNATURE_REQUIRED (object);
-	PkRepoSignatureRequiredPrivate *priv = GET_PRIVATE(repo_signature_required);
+	PkSigningKeyRequired *signing_key_required = PK_SIGNING_KEY_REQUIRED (object);
+	PkSigningKeyRequiredPrivate *priv = GET_PRIVATE(signing_key_required);
 
 	switch (prop_id) {
 	case PROP_PACKAGE_ID:
 		g_free (priv->package_id);
 		priv->package_id = g_value_dup_string (value);
 		break;
-	case PROP_REPOSITORY_NAME:
-		g_free (priv->repository_name);
-		priv->repository_name = g_value_dup_string (value);
+	case PROP_REPO_ID:
+		g_free (priv->repo_id);
+		priv->repo_id = g_value_dup_string (value);
 		break;
 	case PROP_KEY_URL:
 		g_free (priv->key_url);
@@ -155,9 +149,6 @@ pk_repo_signature_required_set_property (GObject *object,
 		g_free (priv->key_timestamp);
 		priv->key_timestamp = g_value_dup_string (value);
 		break;
-	case PROP_TYPE:
-		priv->type = g_value_get_enum (value);
-		break;
 	default:
 		G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
 		break;
@@ -165,21 +156,21 @@ pk_repo_signature_required_set_property (GObject *object,
 }
 
 /*
- * pk_repo_signature_required_class_init:
+ * pk_signing_key_required_class_init:
  **/
 static void
-pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
+pk_signing_key_required_class_init (PkSigningKeyRequiredClass *klass)
 {
 	GParamSpec *pspec;
 	GObjectClass *object_class = G_OBJECT_CLASS (klass);
-	object_class->finalize = pk_repo_signature_required_finalize;
-	object_class->get_property = pk_repo_signature_required_get_property;
-	object_class->set_property = pk_repo_signature_required_set_property;
+	object_class->finalize = pk_signing_key_required_finalize;
+	object_class->get_property = pk_signing_key_required_get_property;
+	object_class->set_property = pk_signing_key_required_set_property;
 
 	/**
-	 * PkRepoSignatureRequired:package-id:
+	 * PkSigningKeyRequired:package-id:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("package-id",
 				     NULL,
@@ -189,21 +180,21 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 	g_object_class_install_property (object_class, PROP_PACKAGE_ID, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:repository-name:
+	 * PkSigningKeyRequired:repo-id:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
-	pspec = g_param_spec_string ("repository-name",
+	pspec = g_param_spec_string ("repo-id",
 				     NULL,
 				     NULL,
 				     NULL,
 				     G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
-	g_object_class_install_property (object_class, PROP_REPOSITORY_NAME, pspec);
+	g_object_class_install_property (object_class, PROP_REPO_ID, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:key-url:
+	 * PkSigningKeyRequired:key-url:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("key-url",
 				     NULL,
@@ -213,9 +204,9 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 	g_object_class_install_property (object_class, PROP_KEY_URL, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:key-userid:
+	 * PkSigningKeyRequired:key-userid:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("key-userid",
 				     NULL,
@@ -225,9 +216,9 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 	g_object_class_install_property (object_class, PROP_KEY_USERID, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:key-id:
+	 * PkSigningKeyRequired:key-id:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("key-id",
 				     NULL,
@@ -237,9 +228,9 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 	g_object_class_install_property (object_class, PROP_KEY_ID, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:key-fingerprint:
+	 * PkSigningKeyRequired:key-fingerprint:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("key-fingerprint",
 				     NULL,
@@ -249,9 +240,9 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 	g_object_class_install_property (object_class, PROP_KEY_FINGERPRINT, pspec);
 
 	/**
-	 * PkRepoSignatureRequired:key-timestamp:
+	 * PkSigningKeyRequired:key-timestamp:
 	 *
-	 * Since: 0.5.4
+	 * Since: 2.0.0
 	 */
 	pspec = g_param_spec_string ("key-timestamp",
 				     NULL,
@@ -259,61 +250,48 @@ pk_repo_signature_required_class_init (PkRepoSignatureRequiredClass *klass)
 				     NULL,
 				     G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
 	g_object_class_install_property (object_class, PROP_KEY_TIMESTAMP, pspec);
-
-	/**
-	 * PkRepoSignatureRequired:type:
-	 *
-	 * Since: 0.5.4
-	 */
-	pspec = g_param_spec_enum ("type",
-				   NULL,
-				   NULL,
-				   PK_TYPE_SIG_TYPE_ENUM,
-				   PK_SIGTYPE_ENUM_UNKNOWN,
-				   G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS);
-	g_object_class_install_property (object_class, PROP_TYPE, pspec);
 }
 
 /*
- * pk_repo_signature_required_init:
+ * pk_signing_key_required_init:
  **/
 static void
-pk_repo_signature_required_init (PkRepoSignatureRequired *repo_signature_required)
+pk_signing_key_required_init (PkSigningKeyRequired *signing_key_required)
 {
-	repo_signature_required->priv = GET_PRIVATE(repo_signature_required);
+	signing_key_required->priv = GET_PRIVATE(signing_key_required);
 }
 
 /*
- * pk_repo_signature_required_finalize:
+ * pk_signing_key_required_finalize:
  **/
 static void
-pk_repo_signature_required_finalize (GObject *object)
+pk_signing_key_required_finalize (GObject *object)
 {
-	PkRepoSignatureRequired *repo_signature_required = PK_REPO_SIGNATURE_REQUIRED (object);
-	PkRepoSignatureRequiredPrivate *priv = GET_PRIVATE(repo_signature_required);
+	PkSigningKeyRequired *signing_key_required = PK_SIGNING_KEY_REQUIRED (object);
+	PkSigningKeyRequiredPrivate *priv = GET_PRIVATE(signing_key_required);
 
 	g_clear_pointer (&priv->package_id, g_free);
-	g_clear_pointer (&priv->repository_name, g_free);
+	g_clear_pointer (&priv->repo_id, g_free);
 	g_clear_pointer (&priv->key_url, g_free);
 	g_clear_pointer (&priv->key_userid, g_free);
 	g_clear_pointer (&priv->key_id, g_free);
 	g_clear_pointer (&priv->key_fingerprint, g_free);
 	g_clear_pointer (&priv->key_timestamp, g_free);
 
-	G_OBJECT_CLASS (pk_repo_signature_required_parent_class)->finalize (object);
+	G_OBJECT_CLASS (pk_signing_key_required_parent_class)->finalize (object);
 }
 
 /**
- * pk_repo_signature_required_new:
+ * pk_signing_key_required_new:
  *
- * Return value: a new #PkRepoSignatureRequired object.
+ * Return value: a new #PkSigningKeyRequired object.
  *
- * Since: 0.5.4
+ * Since: 2.0.0
  **/
-PkRepoSignatureRequired *
-pk_repo_signature_required_new (void)
+PkSigningKeyRequired *
+pk_signing_key_required_new (void)
 {
-	PkRepoSignatureRequired *repo_signature_required;
-	repo_signature_required = g_object_new (PK_TYPE_REPO_SIGNATURE_REQUIRED, NULL);
-	return PK_REPO_SIGNATURE_REQUIRED (repo_signature_required);
+	PkSigningKeyRequired *signing_key_required;
+	signing_key_required = g_object_new (PK_TYPE_SIGNING_KEY_REQUIRED, NULL);
+	return PK_SIGNING_KEY_REQUIRED (signing_key_required);
 }

@@ -24,7 +24,7 @@
 #include "pk-eula-required.h"
 #include "pk-package.h"
 #include "pk-package-id.h"
-#include "pk-repo-signature-required.h"
+#include "pk-signing-key-required.h"
 #include "pk-task.h"
 
 #include "pk-task-text.h"
@@ -71,26 +71,26 @@ pk_task_text_key_question (PkTask *task, guint request, PkResults *results)
 	GPtrArray *array;
 	gchar *printable = NULL;
 	gchar *package_id;
-	gchar *repository_name;
+	gchar *repo_id;
 	gchar *key_url;
 	gchar *key_userid;
 	gchar *key_id;
 	gchar *key_fingerprint;
 	gchar *key_timestamp;
-	PkRepoSignatureRequired *item;
+	PkSigningKeyRequired *item;
 
 	/* clear new line */
 	g_print ("\n");
 
 	/* get data */
-	array = pk_results_get_repo_signature_required_array (results);
+	array = pk_results_get_signing_key_required_array (results);
 	for (i = 0; i < array->len; i++) {
 		item = g_ptr_array_index (array, i);
 		g_object_get (item,
 			      "package-id",
 			      &package_id,
-			      "repository-name",
-			      &repository_name,
+			      "repo-id",
+			      &repo_id,
 			      "key-url",
 			      &key_url,
 			      "key-userid",
@@ -109,30 +109,40 @@ pk_task_text_key_question (PkTask *task, guint request, PkResults *results)
 		/* TRANSLATORS: the package repository is signed by a key that is not recognised */
 		g_print ("%s\n", _("Software source signature required"));
 
-		/* TRANSLATORS: the package that is not signed by a known key */
-		g_print (" %s: %s\n", _("Package"), printable);
-
-		/* TRANSLATORS: the package repository name */
-		g_print (" %s: %s\n", _("Software source name"), repository_name);
-
-		/* TRANSLATORS: the key URL */
-		g_print (" %s: %s\n", _("Key URL"), key_url);
-
-		/* TRANSLATORS: the username of the key */
-		g_print (" %s: %s\n", _("Key user"), key_userid);
-
-		/* TRANSLATORS: the key ID, usually a few hex digits */
-		g_print (" %s: %s\n", _("Key ID"), key_id);
-
-		/* TRANSLATORS: the key fingerprint, again, yet more hex */
-		g_print (" %s: %s\n", _("Key fingerprint"), key_fingerprint);
-
-		/* TRANSLATORS: the timestamp (a bit like a machine readable time) */
-		g_print (" %s: %s\n", _("Key Timestamp"), key_timestamp);
+		/* the backend may not know all of these, and a key for a
+		 * repository has no package */
+		if (printable != NULL) {
+			/* TRANSLATORS: the package that is not signed by a known key */
+			g_print (" %s: %s\n", _("Package"), printable);
+		}
+		if (repo_id != NULL) {
+			/* TRANSLATORS: the ID of the package repository */
+			g_print (" %s: %s\n", _("Software source ID"), repo_id);
+		}
+		if (key_url != NULL) {
+			/* TRANSLATORS: the key URL */
+			g_print (" %s: %s\n", _("Key URL"), key_url);
+		}
+		if (key_userid != NULL) {
+			/* TRANSLATORS: the username of the key */
+			g_print (" %s: %s\n", _("Key user"), key_userid);
+		}
+		if (key_id != NULL) {
+			/* TRANSLATORS: the key ID, usually a few hex digits */
+			g_print (" %s: %s\n", _("Key ID"), key_id);
+		}
+		if (key_fingerprint != NULL) {
+			/* TRANSLATORS: the key fingerprint, again, yet more hex */
+			g_print (" %s: %s\n", _("Key fingerprint"), key_fingerprint);
+		}
+		if (key_timestamp != NULL) {
+			/* TRANSLATORS: the timestamp (a bit like a machine readable time) */
+			g_print (" %s: %s\n", _("Key Timestamp"), key_timestamp);
+		}
 
 		g_free (printable);
 		g_free (package_id);
-		g_free (repository_name);
+		g_free (repo_id);
 		g_free (key_url);
 		g_free (key_userid);
 		g_free (key_id);

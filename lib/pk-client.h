@@ -297,10 +297,9 @@ void	     pk_client_install_packages_async (PkClient		  *client,
 					       GAsyncReadyCallback callback_ready,
 					       gpointer		   user_data);
 
-void	     pk_client_install_signature_async (PkClient	   *client,
-						PkSigTypeEnum	    type,
+void	     pk_client_trust_signing_key_async (PkClient	   *client,
 						const gchar	   *key_id,
-						const gchar	   *package_id,
+						const gchar	   *repo_id,
 						GCancellable	   *cancellable,
 						PkProgressCallback  progress_callback,
 						gpointer	    progress_user_data,

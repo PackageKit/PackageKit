@@ -41,7 +41,7 @@ __pkgcli_commandlist="
     upgrade
     download
     offline-update
-    install-sig
+    trust-key
     repair
     yield
     repo-list

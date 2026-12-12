@@ -571,10 +571,10 @@ pk_task_do_async_simulate_action (GTask *gtask)
 }
 
 /*
- * pk_task_install_signatures_ready_cb:
+ * pk_task_trust_signing_keys_ready_cb:
  **/
 static void
-pk_task_install_signatures_ready_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
+pk_task_trust_signing_keys_ready_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
 {
 	g_autoptr(GTask) gtask = G_TASK (user_data);
 	PkTask *task = PK_TASK (source_object);
@@ -602,7 +602,7 @@ pk_task_install_signatures_ready_cb (GObject *source_object, GAsyncResult *res, 
 		g_task_return_new_error (gtask,
 					 PK_CLIENT_ERROR,
 					 PK_CLIENT_ERROR_FAILED,
-					 "failed to install signature: %s",
+					 "failed to trust signing key: %s",
 					 pk_error_get_details (error_code));
 		return;
 	}
@@ -612,56 +612,61 @@ pk_task_install_signatures_ready_cb (GObject *source_object, GAsyncResult *res, 
 }
 
 /*
- * pk_task_install_signatures:
+ * pk_task_trust_signing_keys:
  **/
 static void
-pk_task_install_signatures (GTask *given_gtask)
+pk_task_trust_signing_keys (GTask *given_gtask)
 {
 	GTask *gtask = given_gtask;
 	PkTask *task = g_task_get_source_object (gtask);
 	PkTaskState *state = g_task_get_task_data (gtask);
-	PkRepoSignatureRequired *item;
-	PkSigTypeEnum type;
+	PkSigningKeyRequired *item;
 	g_autoptr(GError) error = NULL;
 	g_autofree gchar *key_id = NULL;
-	g_autofree gchar *package_id = NULL;
+	g_autofree gchar *repo_id = NULL;
 	g_autoptr(GPtrArray) array = NULL;
 	GCancellable *cancellable;
 
 	/* get results */
-	array = pk_results_get_repo_signature_required_array (state->results);
+	array = pk_results_get_signing_key_required_array (state->results);
 	if (array == NULL || array->len == 0) {
 		g_task_return_new_error (gtask,
 					 PK_CLIENT_ERROR,
 					 PK_CLIENT_ERROR_FAILED,
-					 "no signatures to install");
+					 "no signing keys to trust");
 		return;
 	}
 
 	/* did we get more than result? */
 	if (array->len > 1) {
-		/* TODO: support more than one signature */
+		/* TODO: support more than one signing key */
 		g_task_return_new_error (gtask,
 					 PK_CLIENT_ERROR,
 					 PK_CLIENT_ERROR_FAILED,
-					 "more than one signature to install");
+					 "more than one signing key to trust");
 		return;
 	}
 
 	/* get first item of data */
 	item = g_ptr_array_index (array, 0);
-	g_object_get (item, "type", &type, "key-id", &key_id, "package-id", &package_id, NULL);
+	g_object_get (item, "key-id", &key_id, "repo-id", &repo_id, NULL);
+	if (key_id == NULL) {
+		g_task_return_new_error (gtask,
+					 PK_CLIENT_ERROR,
+					 PK_CLIENT_ERROR_FAILED,
+					 "the signing key to trust has no ID");
+		return;
+	}
 
 	/* do new async method */
 	cancellable = g_task_get_cancellable (gtask);
-	pk_client_install_signature_async (PK_CLIENT (task),
-					   type,
+	pk_client_trust_signing_key_async (PK_CLIENT (task),
 					   key_id,
-					   package_id,
+					   repo_id,
 					   cancellable,
 					   state->progress_callback,
 					   state->progress_user_data,
-					   pk_task_install_signatures_ready_cb,
+					   pk_task_trust_signing_keys_ready_cb,
 					   g_object_ref (gtask));
 }
 
@@ -808,8 +813,8 @@ pk_task_user_accepted_idle_cb (gpointer user_data)
 
 	/* this needs another step in the dance */
 	if (state->exit_enum == PK_EXIT_ENUM_KEY_REQUIRED) {
-		g_debug ("need to do install-sig");
-		pk_task_install_signatures (gtask);
+		g_debug ("need to do trust-key");
+		pk_task_trust_signing_keys (gtask);
 		return FALSE;
 	}
 

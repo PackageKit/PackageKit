@@ -140,7 +140,7 @@ Role-specific fields (package ids are `name;version;arch;origin;data`):
 | `install-packages`, `update-packages`                                                      | `flags`, `package_ids`                                                 |
 | `install-files`                                                                            | `flags`, `files`                                                       |
 | `remove-packages`                                                                          | `flags`, `package_ids`                                                 |
-| `install-signature`                                                                        | `sig_type` (`enum_sig_type`), `key_id`, `package_id`                   |
+| `trust-signing-key`                                                                        | `key_id`, `repo_id` (may be `null`)                                    |
 | `refresh-cache`                                                                            | `force` (boolean)                                                      |
 | `repo-enable`                                                                              | `repo_id`, `enabled` (boolean)                                         |
 | `repo-set-data`                                                                            | `repo_id`, `parameter`, `value`                                        |
@@ -316,15 +316,14 @@ exit code `eula-required`. Once accepted, the id appears in
  "vendor_name":"Vendor","license_agreement":"Full text…"}
 ```
 
-`repo-signature-required`: at most once per job, then `finished`; exit code
-`key-required`. `type` is `enum_sig_type`; everything but `type` is
-optional.
+`signing-key-required`: at most once per job, then `finished`; exit code
+`key-required`. Everything but `repo_id` and `key_id` is optional.
 
 ```json
-{"ev":"repo-signature-required","job":"42","package_id":"foo;1.0;x86_64;main;",
- "repository_name":"main","key_url":"https://example.org/key.gpg",
+{"ev":"signing-key-required","job":"42","package_id":"foo;1.0;x86_64;main;",
+ "repo_id":"main","key_url":"https://example.org/key.gpg",
  "key_userid":"Example Signing Key <key@example.org>","key_id":"0123456789ABCDEF",
- "key_fingerprint":"…","key_timestamp":"2026-01-01T00:00:00Z","type":"gpg"}
+ "key_fingerprint":"…","key_timestamp":"2026-01-01T00:00:00Z"}
 ```
 
 `log`: a message for the daemon log, never shown to clients. `level` is

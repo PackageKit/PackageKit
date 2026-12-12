@@ -365,11 +365,14 @@
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><command>install-sig</command></term>
+        <term><command>trust-key</command></term>
         <listitem>
           <para>
-            Install a cryptographic signature for a package to verify its
-            authenticity and integrity.
+            Trust the signing key with the given key ID, so that packages and
+            repositories signed with it can be verified. The key ID is shown
+            when a transaction fails because a key is not trusted yet. The ID
+            of the repository the key belongs to may be given as second
+            argument.
           </para>
         </listitem>
       </varlistentry>

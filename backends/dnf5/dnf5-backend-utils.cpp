@@ -133,7 +133,7 @@ dnf5_setup_base(PkBackendDnf5Private *priv, gboolean refresh, gboolean force, co
 		}
 
 		// Always assume yes to avoid interactive prompts failing the transaction
-		// TODO: Drop this once InstallSignature is implemented
+		// TODO: Drop this once TrustSigningKey is implemented
 		config.get_assumeyes_option().set(libdnf5::Option::Priority::COMMANDLINE, true);
 	}
 

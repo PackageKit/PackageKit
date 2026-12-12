@@ -57,7 +57,7 @@ typedef struct
  * @PK_ROLE_ENUM_GET_UPDATES: Get available updates
  * @PK_ROLE_ENUM_INSTALL_FILES: Install package files
  * @PK_ROLE_ENUM_INSTALL_PACKAGES: Install packages
- * @PK_ROLE_ENUM_INSTALL_SIGNATURE: Install signature
+ * @PK_ROLE_ENUM_TRUST_SIGNING_KEY: Trust a signing key
  * @PK_ROLE_ENUM_REFRESH_CACHE: Refresh cache
  * @PK_ROLE_ENUM_REMOVE_PACKAGES: Remove packages
  * @PK_ROLE_ENUM_REPO_ENABLE: Enable repository
@@ -97,7 +97,7 @@ typedef enum {
 	PK_ROLE_ENUM_GET_UPDATES,
 	PK_ROLE_ENUM_INSTALL_FILES,
 	PK_ROLE_ENUM_INSTALL_PACKAGES,
-	PK_ROLE_ENUM_INSTALL_SIGNATURE,
+	PK_ROLE_ENUM_TRUST_SIGNING_KEY,
 	PK_ROLE_ENUM_REFRESH_CACHE,
 	PK_ROLE_ENUM_REMOVE_PACKAGES,
 	PK_ROLE_ENUM_REPO_ENABLE,
@@ -748,20 +748,6 @@ typedef enum {
 } PkReleaseKindEnum;
 
 /**
- * PkSigTypeEnum:
- * @PK_SIGTYPE_ENUM_UNKNOWN: Unkwown signature type
- * @PK_SIGTYPE_ENUM_GPG: GPG signature
- *
- * The signature type type
- **/
-typedef enum {
-	PK_SIGTYPE_ENUM_UNKNOWN,
-	PK_SIGTYPE_ENUM_GPG,
-	/*< private >*/
-	PK_SIGTYPE_ENUM_LAST
-} PkSigTypeEnum;
-
-/**
  * PkTransactionFlagEnum:
  * @PK_TRANSACTION_FLAG_ENUM_NONE: No transaction flag
  * @PK_TRANSACTION_FLAG_ENUM_SIMULATE: Simulate transaction
@@ -815,9 +801,6 @@ guint		      pk_enum_find_value (const PkEnumMatch *table,
 					  const gchar	    *string) G_GNUC_WARN_UNUSED_RESULT;
 const gchar	     *pk_enum_find_string (const PkEnumMatch *table,
 					   guint	      value) G_GNUC_WARN_UNUSED_RESULT;
-
-PkSigTypeEnum	      pk_sig_type_enum_from_string (const gchar *sig_type);
-const gchar	     *pk_sig_type_enum_to_string (PkSigTypeEnum sig_type);
 
 PkInfoEnum	      pk_info_enum_from_string (const gchar *info);
 const gchar	     *pk_info_enum_to_string (PkInfoEnum info);

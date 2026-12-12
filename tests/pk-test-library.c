@@ -371,16 +371,6 @@ pk_test_enum_func (void)
 		g_assert_cmpint (pk_severity_enum_from_string (string), ==, i);
 	}
 
-	/* check we convert all the sig_type bitfield */
-	for (guint i = 0; i < PK_SIGTYPE_ENUM_LAST; i++) {
-		string = pk_sig_type_enum_to_string (i);
-		if (string == NULL) {
-			/* so we get the value of i in the assert text */
-			g_assert_cmpint (0, ==, i);
-			break;
-		}
-	}
-
 	/* check we convert all the transaction flag bitfield */
 	for (guint i = 0; i < PK_TRANSACTION_FLAG_ENUM_LAST; i++) {
 		string = pk_transaction_flag_enum_to_string (i);
@@ -1286,7 +1276,7 @@ pk_test_object_types_func (void)
 
 	PK_TEST_TYPE (PkProgress, pk_progress_new);
 	PK_TEST_TYPE (PkRepoDetail, pk_repo_detail_new);
-	PK_TEST_TYPE (PkRepoSignatureRequired, pk_repo_signature_required_new);
+	PK_TEST_TYPE (PkSigningKeyRequired, pk_signing_key_required_new);
 	PK_TEST_TYPE (PkRequireRestart, pk_require_restart_new);
 	PK_TEST_TYPE (PkResults, pk_results_new);
 

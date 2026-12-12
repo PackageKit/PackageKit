@@ -965,12 +965,12 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 }
 
 /**
- * pkgc_install_sig:
+ * pkgc_trust_key:
  *
- * Install a package signature (for GPG verification).
+ * Trust a signing key, so packages signed with it can be verified.
  */
 static gint
-pkgc_install_sig (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv)
+pkgc_trust_key (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv)
 {
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GOptionContext) option_context = NULL;
@@ -979,18 +979,17 @@ pkgc_install_sig (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **arg
 	option_context = pkgc_option_context_for_command (
 	    ctx,
 	    cmd,
-	    "TYPE KEY_ID PACKAGE_ID",
-	    /* TRANSLATORS: Description for pkgcli install-sig */
-	    _("Install a package signature for GPG verification."));
+	    "KEY_ID [REPO_ID]",
+	    /* TRANSLATORS: Description for pkgcli trust-key */
+	    _("Trust the signing key with the given ID for verifying packages."));
 
-	if (!pkgc_parse_command_options (ctx, cmd, option_context, &argc, &argv, 4))
+	if (!pkgc_parse_command_options (ctx, cmd, option_context, &argc, &argv, 2))
 		return PKGC_EXIT_SYNTAX_ERROR;
 
-	/* Install signature */
-	pk_client_install_signature_async (PK_CLIENT (ctx->task),
-					   PK_SIGTYPE_ENUM_GPG,
-					   argv[2], /* key_id */
-					   argv[3], /* package_id */
+	/* trust the key */
+	pk_client_trust_signing_key_async (PK_CLIENT (ctx->task),
+					   argv[1],		      /* key_id */
+					   argc > 2 ? argv[2] : NULL, /* repo_id */
 					   ctx->cancellable,
 					   pkgc_context_on_progress_cb,
 					   ctx,
@@ -1131,10 +1130,10 @@ pkgc_register_manage_commands (PkgcliContext *ctx)
 
 	pkgc_context_register_command (
 	    ctx,
-	    "install-sig",
-	    pkgc_install_sig,
-	    /* TRANSLATORS: Description for install-sig command in pkgcli help */
-	    _("Install package signature"));
+	    "trust-key",
+	    pkgc_trust_key,
+	    /* TRANSLATORS: Description for trust-key command in pkgcli help */
+	    _("Trust a package signing key"));
 
 	pkgc_context_register_command (
 	    ctx,

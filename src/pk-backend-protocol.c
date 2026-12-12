@@ -142,7 +142,6 @@ pk_backend_protocol_build_run (PkBackendJob *job, const gchar *job_id, GError **
 	const gchar *s2 = NULL;
 	const gchar *s3 = NULL;
 	guint64 bits = 0;
-	guint32 u = 0;
 	gboolean b1 = FALSE;
 
 	json_object_set_new (root, "op", json_string ("run"));
@@ -225,13 +224,10 @@ pk_backend_protocol_build_run (PkBackendJob *job, const gchar *job_id, GError **
 		FLAGS (bits);
 		STRV ("package_ids", strv);
 		break;
-	case PK_ROLE_ENUM_INSTALL_SIGNATURE:
-		g_variant_get (params, "(u&s&s)", &u, &s1, &s2);
-		json_object_set_new (root,
-				     "sig_type",
-				     json_string (pk_sig_type_enum_to_string (u)));
+	case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
+		g_variant_get (params, "(&sm&s)", &s1, &s2);
 		json_object_set_new (root, "key_id", json_string (s1));
-		json_object_set_new (root, "package_id", json_string (s2));
+		json_object_set_new (root, "repo_id", s2 != NULL ? json_string (s2) : json_null ());
 		break;
 	case PK_ROLE_ENUM_REFRESH_CACHE:
 		g_variant_get (params, "(b)", &b1);
@@ -458,7 +454,6 @@ pk_backend_protocol_get_enum (json_t *obj,
 #define pk_error_ENUM_UNKNOWN_VALUE	   PK_ERROR_ENUM_UNKNOWN
 #define pk_group_ENUM_UNKNOWN_VALUE	   PK_GROUP_ENUM_UNKNOWN
 #define pk_update_state_ENUM_UNKNOWN_VALUE PK_UPDATE_STATE_ENUM_UNKNOWN
-#define pk_sig_type_ENUM_UNKNOWN_VALUE	   PK_SIGTYPE_ENUM_UNKNOWN
 #define pk_release_kind_ENUM_UNKNOWN_VALUE PK_RELEASE_KIND_ENUM_UNKNOWN
 #define pk_role_ENUM_UNKNOWN_VALUE	   PK_ROLE_ENUM_UNKNOWN
 #define pk_issue_kind_ENUM_UNKNOWN_VALUE   PK_ISSUE_KIND_ENUM_UNKNOWN
@@ -1112,7 +1107,7 @@ pk_backend_protocol_handle_event (const gchar *log_domain,
 			return FALSE;
 		pk_backend_job_eula_required (job, eula_id, package_id, vendor, text);
 
-	} else if (g_strcmp0 (ev, "repo-signature-required") == 0) {
+	} else if (g_strcmp0 (ev, "signing-key-required") == 0) {
 		const gchar *repo = NULL;
 		const gchar *key_url = NULL;
 		const gchar *key_userid = NULL;
@@ -1124,18 +1119,14 @@ pk_backend_protocol_handle_event (const gchar *log_domain,
 							 TRUE,
 							 &package_id,
 							 error) ||
-		    !pk_backend_protocol_get_string (root,
-						     "repository_name",
-						     FALSE,
-						     &repo,
-						     error) ||
+		    !pk_backend_protocol_get_string (root, "repo_id", FALSE, &repo, error) ||
 		    !pk_backend_protocol_get_string (root, "key_url", TRUE, &key_url, error) ||
 		    !pk_backend_protocol_get_string (root,
 						     "key_userid",
 						     TRUE,
 						     &key_userid,
 						     error) ||
-		    !pk_backend_protocol_get_string (root, "key_id", TRUE, &key_id, error) ||
+		    !pk_backend_protocol_get_string (root, "key_id", FALSE, &key_id, error) ||
 		    !pk_backend_protocol_get_string (root,
 						     "key_fingerprint",
 						     TRUE,
@@ -1145,18 +1136,16 @@ pk_backend_protocol_handle_event (const gchar *log_domain,
 						     "key_timestamp",
 						     TRUE,
 						     &key_timestamp,
-						     error) ||
-		    !GET_ENUM (root, "type", pk_sig_type, &value))
+						     error))
 			return FALSE;
-		pk_backend_job_repo_signature_required (job,
-							package_id,
-							repo,
-							key_url,
-							key_userid,
-							key_id,
-							key_fingerprint,
-							key_timestamp,
-							value);
+		pk_backend_job_signing_key_required (job,
+						     package_id,
+						     repo,
+						     key_url,
+						     key_userid,
+						     key_id,
+						     key_fingerprint,
+						     key_timestamp);
 	} else {
 		g_log (log_domain,
 		       G_LOG_LEVEL_WARNING,

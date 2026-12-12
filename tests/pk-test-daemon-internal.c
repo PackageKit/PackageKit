@@ -796,16 +796,15 @@ pk_test_backend_protocol_func (void)
 	g_clear_pointer (&line, g_free);
 	g_clear_pointer (&root, json_decref);
 
-	/* request: install-signature gets its type from the parameters */
+	/* request: trust-signing-key names the key, the repository is optional */
 	g_clear_object (&job);
 	job = pk_test_backend_protocol_job_new (conf);
-	pk_backend_job_set_role (job, PK_ROLE_ENUM_INSTALL_SIGNATURE);
-	pk_backend_job_set_parameters (
-	    job,
-	    g_variant_new ("(uss)", PK_SIGTYPE_ENUM_GPG, "ABCD", "foo;1;x86_64;main;"));
+	pk_backend_job_set_role (job, PK_ROLE_ENUM_TRUST_SIGNING_KEY);
+	pk_backend_job_set_parameters (job, g_variant_new ("(sms)", "ABCD", NULL));
 	line = pk_backend_protocol_build_run (job, "8", &error);
 	g_assert_no_error (error);
-	g_assert_nonnull (strstr (line, "\"sig_type\":\"gpg\""));
+	g_assert_nonnull (strstr (line, "\"key_id\":\"ABCD\""));
+	g_assert_nonnull (strstr (line, "\"repo_id\":null"));
 	g_clear_pointer (&line, g_free);
 
 	/* request: a role without wire representation is refused */
@@ -1510,9 +1509,7 @@ pk_test_spawn_module_eula_cb (PkBackendJob *job, PkEulaRequired *item, gpointer 
 }
 
 static void
-pk_test_spawn_module_repo_sig_cb (PkBackendJob *job,
-				  PkRepoSignatureRequired *item,
-				  gpointer user_data)
+pk_test_spawn_module_repo_sig_cb (PkBackendJob *job, PkSigningKeyRequired *item, gpointer user_data)
 {
 	g_autofree gchar *key_id = NULL;
 	g_object_get (item, "key-id", &key_id, NULL);
@@ -1563,7 +1560,7 @@ pk_test_spawn_module_job_new (GKeyFile *conf, PkBackend *backend)
 		{ PK_BACKEND_SIGNAL_ITEM_PROGRESS, pk_test_spawn_module_item_progress_cb },
 		{ PK_BACKEND_SIGNAL_REQUIRE_RESTART, pk_test_spawn_module_require_restart_cb },
 		{ PK_BACKEND_SIGNAL_EULA_REQUIRED, pk_test_spawn_module_eula_cb },
-		{ PK_BACKEND_SIGNAL_REPO_SIGNATURE_REQUIRED, pk_test_spawn_module_repo_sig_cb },
+		{ PK_BACKEND_SIGNAL_SIGNING_KEY_REQUIRED, pk_test_spawn_module_repo_sig_cb },
 		{ PK_BACKEND_SIGNAL_PERCENTAGE, pk_test_spawn_module_percentage_cb },
 		{ PK_BACKEND_SIGNAL_STATUS_CHANGED, pk_test_spawn_module_status_cb },
 		{ PK_BACKEND_SIGNAL_ERROR_CODE, pk_test_spawn_module_error_cb },
@@ -1698,7 +1695,7 @@ pk_test_spawn_module_func (void)
 
 	/* errors: a specific one, and an exception in the helper */
 	job = pk_test_spawn_module_job_new (conf, backend);
-	pk_backend_install_signature (backend, job, PK_SIGTYPE_ENUM_GPG, "KEY", package_ids[0]);
+	pk_backend_trust_signing_key (backend, job, "KEY", "updates");
 	pk_test_spawn_module_job_wait (backend, job, 5000);
 	g_assert_cmpint (sm_error, ==, PK_ERROR_ENUM_GPG_FAILURE);
 

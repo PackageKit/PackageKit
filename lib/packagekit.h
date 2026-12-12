@@ -45,7 +45,7 @@
 #include "pk-package-sack-sync.h"
 #include "pk-progress.h"
 #include "pk-repo-detail.h"
-#include "pk-repo-signature-required.h"
+#include "pk-signing-key-required.h"
 #include "pk-require-restart.h"
 #include "pk-results.h"
 #include "pk-task.h"

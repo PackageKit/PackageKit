@@ -1419,30 +1419,32 @@ pk_client_install_packages (PkClient *client,
 }
 
 /**
- * pk_client_install_signature:
+ * pk_client_trust_signing_key:
  * @client: a valid #PkClient instance
- * @type: the signature type, e.g. %PK_SIGTYPE_ENUM_GPG
  * @key_id: a key ID such as "0df23df"
- * @package_id: a signature_id structure such as "hal;0.0.1;i386;fedora;"
+ * @repo_id: (nullable): the ID of the repository the key is trusted for, or %NULL
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope call): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback
  * @error: the #GError to store any failure, or %NULL
  *
- * Install a software repository signature of the newest and most correct version.
+ * Trust the key with the given ID for verifying packages and repositories.
+ * Both values are usually taken from a #PkSigningKeyRequired.
+ *
+ * Package managers usually keep one keyring, so a trusted key covers all
+ * repositories. In that case @repo_id is ignored and may be %NULL.
  *
  * Warning: this function is synchronous, and may block. Do not use it in GUI
  * applications.
  *
  * Return value: (transfer full): a #PkResults object, or %NULL for error
  *
- * Since: 0.5.3
+ * Since: 2.0.0
  **/
 PkResults *
-pk_client_install_signature (PkClient *client,
-			     PkSigTypeEnum type,
+pk_client_trust_signing_key (PkClient *client,
 			     const gchar *key_id,
-			     const gchar *package_id,
+			     const gchar *repo_id,
 			     GCancellable *cancellable,
 			     PkProgressCallback progress_callback,
 			     gpointer progress_user_data,
@@ -1463,10 +1465,9 @@ pk_client_install_signature (PkClient *client,
 	g_main_context_push_thread_default (helper.context);
 
 	/* run async method */
-	pk_client_install_signature_async (client,
-					   type,
+	pk_client_trust_signing_key_async (client,
 					   key_id,
-					   package_id,
+					   repo_id,
 					   cancellable,
 					   progress_callback,
 					   progress_user_data,

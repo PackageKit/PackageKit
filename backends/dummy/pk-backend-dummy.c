@@ -800,7 +800,7 @@ backend_install_packages (PkBackend *backend,
 
 	if (g_strcmp0 (package_ids[0], "vips-doc;7.12.4-2.fc8;noarch;linva;") == 0) {
 		if (priv->use_gpg && !priv->has_signature) {
-			pk_backend_job_repo_signature_required (
+			pk_backend_job_signing_key_required (
 			    job,
 			    package_ids[0],
 			    "updates",
@@ -808,8 +808,7 @@ backend_install_packages (PkBackend *backend,
 			    "Test Key (Fedora) fedora@example.com",
 			    "BB7576AC",
 			    "D8CC 06C2 77EC 9C53 372F C199 B1EE 1799 F24F 1B08",
-			    "2007-10-04",
-			    PK_SIGTYPE_ENUM_GPG);
+			    "2007-10-04");
 			pk_backend_job_error_code (job,
 						   PK_ERROR_ENUM_GPG_FAILURE,
 						   "GPG signed package could not be verified");
@@ -884,24 +883,17 @@ backend_install_packages (PkBackend *backend,
 }
 
 static void
-backend_install_signature (PkBackend *backend,
-			   PkBackendJob *job,
-			   PkSigTypeEnum type,
-			   const gchar *key_id,
-			   const gchar *package_id)
+backend_trust_signing_key (PkBackend *backend, PkBackendJob *job, const gchar *key_id)
 {
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_INSTALL);
-	if (type == PK_SIGTYPE_ENUM_GPG &&
-	    /* egg_strequal (package_id, "vips-doc;7.12.4-2.fc8;noarch;linva;") && */
-	    g_strcmp0 (key_id, "BB7576AC") == 0) {
-		g_debug ("installed signature %s for %s", key_id, package_id);
+	if (g_strcmp0 (key_id, "BB7576AC") == 0) {
+		g_debug ("installed signature %s", key_id);
 		priv->has_signature = TRUE;
 	} else {
 		pk_backend_job_error_code (job,
 					   PK_ERROR_ENUM_GPG_FAILURE,
-					   "GPG key %s not recognised for package_id %s",
-					   key_id,
-					   package_id);
+					   "GPG key %s not recognised",
+					   key_id);
 	}
 	pk_backend_job_finished (job);
 }
@@ -1522,7 +1514,7 @@ backend_update_packages (PkBackend *backend,
 	/* FIXME: support only_trusted */
 	role = pk_backend_job_get_role (job);
 	if (role == PK_ROLE_ENUM_UPDATE_PACKAGES && priv->use_gpg && !priv->has_signature) {
-		pk_backend_job_repo_signature_required (
+		pk_backend_job_signing_key_required (
 		    job,
 		    package_ids[0],
 		    "updates",
@@ -1530,8 +1522,7 @@ backend_update_packages (PkBackend *backend,
 		    "Test Key (Fedora) fedora@example.com",
 		    "BB7576AC",
 		    "D8CC 06C2 77EC 9C53 372F C199 B1EE 1799 F24F 1B08",
-		    "2007-10-04",
-		    PK_SIGTYPE_ENUM_GPG);
+		    "2007-10-04");
 		pk_backend_job_error_code (job,
 					   PK_ERROR_ENUM_GPG_FAILURE,
 					   "GPG signed package could not be verified");
@@ -2005,13 +1996,11 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
 		backend_install_packages (backend, job, transaction_flags, package_ids);
 		break;
 	}
-	case PK_ROLE_ENUM_INSTALL_SIGNATURE: {
-		guint32 type;
+	case PK_ROLE_ENUM_TRUST_SIGNING_KEY: {
 		const gchar *key_id;
-		const gchar *package_id;
 
-		g_variant_get (params, "(u&s&s)", &type, &key_id, &package_id);
-		backend_install_signature (backend, job, (PkSigTypeEnum) type, key_id, package_id);
+		g_variant_get (params, "(&sm&s)", &key_id, NULL);
+		backend_trust_signing_key (backend, job, key_id);
 		break;
 	}
 	case PK_ROLE_ENUM_INSTALL_FILES: {
@@ -2167,7 +2156,7 @@ pk_backend_get_roles (PkBackend *backend)
 				       PK_ROLE_ENUM_GET_UPDATE_DETAIL,
 				       PK_ROLE_ENUM_GET_UPDATES,
 				       PK_ROLE_ENUM_INSTALL_PACKAGES,
-				       PK_ROLE_ENUM_INSTALL_SIGNATURE,
+				       PK_ROLE_ENUM_TRUST_SIGNING_KEY,
 				       PK_ROLE_ENUM_INSTALL_FILES,
 				       PK_ROLE_ENUM_REFRESH_CACHE,
 				       PK_ROLE_ENUM_RESOLVE,

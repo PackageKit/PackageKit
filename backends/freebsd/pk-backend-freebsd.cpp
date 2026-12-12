@@ -481,7 +481,7 @@ pk_backend_get_roles (PkBackend *backend)
         PK_ROLE_ENUM_GET_UPDATE_DETAIL,
         PK_ROLE_ENUM_GET_UPDATES,
         PK_ROLE_ENUM_INSTALL_PACKAGES,
-        PK_ROLE_ENUM_INSTALL_SIGNATURE,
+        PK_ROLE_ENUM_TRUST_SIGNING_KEY,
         PK_ROLE_ENUM_INSTALL_FILES,
         PK_ROLE_ENUM_REFRESH_CACHE,
         PK_ROLE_ENUM_RESOLVE,
@@ -1380,8 +1380,8 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
         // No need for PKJobFinisher here as we are using pk_backend_job_thread_create
         pk_backend_job_thread_create (job, pk_backend_install_update_packages_thread, NULL, NULL);
         break;
-    case PK_ROLE_ENUM_INSTALL_SIGNATURE:
-        g_error("pk_backend_install_signature not implemented yet");
+    case PK_ROLE_ENUM_TRUST_SIGNING_KEY:
+        g_error("pk_backend_trust_signing_key not implemented yet");
         break;
     case PK_ROLE_ENUM_INSTALL_FILES:
         g_error("pk_backend_install_files not implemented yet");

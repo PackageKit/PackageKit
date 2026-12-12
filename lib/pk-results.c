@@ -59,7 +59,7 @@ struct _PkResultsPrivate
 	GPtrArray *require_restart_array;
 	GPtrArray *history_array;
 	GPtrArray *files_array;
-	GPtrArray *repo_signature_required_array;
+	GPtrArray *signing_key_required_array;
 	GPtrArray *eula_required_array;
 	GPtrArray *repo_detail_array;
 	PkPackageSack *package_sack;
@@ -363,18 +363,18 @@ pk_results_add_files (PkResults *results, PkFiles *item)
 }
 
 /**
- * pk_results_add_repo_signature_required:
+ * pk_results_add_signing_key_required:
  * @results: a valid #PkResults instance
  * @item: the object to add to the array
  *
- * Adds some repository signature details to the results set.
+ * Adds the details of a signing key that needs to be trusted to the results set.
  *
  * Return value: %TRUE if the value was set
  *
- * Since: 0.5.2
+ * Since: 2.0.0
  **/
 gboolean
-pk_results_add_repo_signature_required (PkResults *results, PkRepoSignatureRequired *item)
+pk_results_add_signing_key_required (PkResults *results, PkSigningKeyRequired *item)
 {
 	PkResultsPrivate *priv = GET_PRIVATE(results);
 
@@ -382,7 +382,7 @@ pk_results_add_repo_signature_required (PkResults *results, PkRepoSignatureRequi
 	g_return_val_if_fail (item != NULL, FALSE);
 
 	/* copy and add to array */
-	g_ptr_array_add (priv->repo_signature_required_array, g_object_ref (item));
+	g_ptr_array_add (priv->signing_key_required_array, g_object_ref (item));
 
 	return TRUE;
 }
@@ -749,23 +749,23 @@ pk_results_get_files_array (PkResults *results)
 }
 
 /**
- * pk_results_get_repo_signature_required_array:
+ * pk_results_get_signing_key_required_array:
  * @results: a valid #PkResults instance
  *
- * Gets the repository signatures required from the transaction.
+ * Gets the signing keys the transaction needs to be trusted.
  *
- * Return value: (element-type PkRepoSignatureRequired) (transfer container): A #GPtrArray array of #PkRepoSignatureRequired's, free with g_ptr_array_unref().
+ * Return value: (element-type PkSigningKeyRequired) (transfer container): A #GPtrArray array of #PkSigningKeyRequired's, free with g_ptr_array_unref().
  *
- * Since: 0.5.2
+ * Since: 2.0.0
  **/
 GPtrArray *
-pk_results_get_repo_signature_required_array (PkResults *results)
+pk_results_get_signing_key_required_array (PkResults *results)
 {
 	PkResultsPrivate *priv = GET_PRIVATE(results);
 
 	g_return_val_if_fail (PK_IS_RESULTS (results), NULL);
 
-	return g_ptr_array_ref (priv->repo_signature_required_array);
+	return g_ptr_array_ref (priv->signing_key_required_array);
 }
 
 /**
@@ -902,7 +902,7 @@ pk_results_init (PkResults *results)
 	    (GDestroyNotify) g_object_unref);
 	priv->history_array = g_ptr_array_new_with_free_func ((GDestroyNotify) g_object_unref);
 	priv->files_array = g_ptr_array_new_with_free_func ((GDestroyNotify) g_object_unref);
-	priv->repo_signature_required_array = g_ptr_array_new_with_free_func (
+	priv->signing_key_required_array = g_ptr_array_new_with_free_func (
 	    (GDestroyNotify) g_object_unref);
 	priv->eula_required_array = g_ptr_array_new_with_free_func (
 	    (GDestroyNotify) g_object_unref);
@@ -924,7 +924,7 @@ pk_results_finalize (GObject *object)
 	g_clear_pointer (&priv->require_restart_array, g_ptr_array_unref);
 	g_clear_pointer (&priv->history_array, g_ptr_array_unref);
 	g_clear_pointer (&priv->files_array, g_ptr_array_unref);
-	g_clear_pointer (&priv->repo_signature_required_array, g_ptr_array_unref);
+	g_clear_pointer (&priv->signing_key_required_array, g_ptr_array_unref);
 	g_clear_pointer (&priv->eula_required_array, g_ptr_array_unref);
 	g_clear_pointer (&priv->repo_detail_array, g_ptr_array_unref);
 	g_clear_object (&priv->package_sack);
