@@ -379,6 +379,39 @@ pk_test_backend_func (void)
 	g_assert_cmpint (pk_backend_job_get_exit_code (job), ==, PK_EXIT_ENUM_NEED_UNTRUSTED);
 }
 
+/**
+ * pk_test_engine_error_func:
+ *
+ * Check that errors of the main and offline interface have stable names on the bus
+ */
+static void
+pk_test_engine_error_func (void)
+{
+	g_autoptr(GError) error = NULL;
+	g_autofree gchar *name = NULL;
+
+	g_set_error_literal (&error, PK_ENGINE_ERROR, PK_ENGINE_ERROR_DENIED, "not allowed");
+	name = g_dbus_error_encode_gerror (error);
+	g_assert_cmpstr (name, ==, PK_DBUS_INTERFACE ".Error.Denied");
+	g_clear_error (&error);
+	g_clear_pointer (&name, g_free);
+
+	g_set_error_literal (&error, PK_ENGINE_ERROR, PK_ENGINE_ERROR_NO_DATA, "nothing here");
+	name = g_dbus_error_encode_gerror (error);
+	g_assert_cmpstr (name, ==, PK_DBUS_INTERFACE ".Error.NoData");
+	g_clear_error (&error);
+	g_clear_pointer (&name, g_free);
+
+	/* and none of them falls back to a name GLib made up */
+	for (gint i = 0; i < PK_ENGINE_ERROR_LAST; i++) {
+		g_set_error_literal (&error, PK_ENGINE_ERROR, i, "test");
+		name = g_dbus_error_encode_gerror (error);
+		g_assert_true (g_str_has_prefix (name, PK_DBUS_INTERFACE ".Error."));
+		g_clear_error (&error);
+		g_clear_pointer (&name, g_free);
+	}
+}
+
 static void
 pk_test_dbus_func (void)
 {
@@ -2981,6 +3014,7 @@ main (int argc, char **argv)
 	g_test_add_func ("/packagekit/reboot-state", pk_test_reboot_state_func);
 	g_test_add_func ("/packagekit/path-segment", pk_test_path_segment_func);
 	g_test_add_func ("/packagekit/transaction", pk_test_transaction_func);
+	g_test_add_func ("/packagekit/engine-error", pk_test_engine_error_func);
 	g_test_add_func ("/packagekit/dbus", pk_test_dbus_func);
 	g_test_add_func ("/packagekit/backend-spawn", pk_test_backend_spawn_func);
 	g_test_add_func ("/packagekit/backend-job-files", pk_test_backend_job_files_func);

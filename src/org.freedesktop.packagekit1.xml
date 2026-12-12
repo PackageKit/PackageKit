@@ -1,13 +1,32 @@
 <!DOCTYPE node PUBLIC
 "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
-"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd" [
-  <!ENTITY ERROR_GENERAL "org.freedesktop.packagekit1.Denied">
-]>
+"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/">
   <!--
     org.freedesktop.packagekit1:
 
     The root interface is used for interacting with the daemon.
+
+    Methods of this interface fail with one of these D-Bus errors. More may
+    be added, so clients must cope with errors they do not know:
+
+    - `org.freedesktop.packagekit1.Error.Denied`: The caller is not
+      authorized, or the authorization could not be checked.
+    - `org.freedesktop.packagekit1.Error.InvalidState`: The request can not be
+      carried out in the current state.
+    - `org.freedesktop.packagekit1.Error.NotSupported`: The request, or a
+      value passed with it, is not supported.
+    - `org.freedesktop.packagekit1.Error.CannotSetProxy`: The proxy settings
+      were invalid or could not be stored.
+    - `org.freedesktop.packagekit1.Error.CannotCreateTransaction`: No new
+      transaction could be created, for example because the caller has too
+      many of them already.
+    - `org.freedesktop.packagekit1.Error.NoData`: There is nothing to return,
+      for example no results of an offline update.
+
+    `CreateTransaction` fails with an error of the transaction interface,
+    `org.freedesktop.packagekit1.Transaction.InputInvalid`, if a hint is
+    not valid.
   -->
   <interface name="org.freedesktop.packagekit1">
 
@@ -339,6 +358,9 @@
     org.freedesktop.packagekit1.Offline:
 
     The interface used for interacting with offline actions.
+
+    Methods of this interface fail with the same
+    `org.freedesktop.packagekit1.Error.*` D-Bus errors as the root interface.
   -->
   <interface name="org.freedesktop.packagekit1.Offline">
 

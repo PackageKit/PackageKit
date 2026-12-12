@@ -120,27 +120,29 @@ G_DEFINE_TYPE (PkEngine, pk_engine, G_TYPE_OBJECT)
 /* prototype */
 gboolean pk_engine_filter_check (const gchar *filter, GError **error);
 
-G_DEFINE_QUARK (pk-engine-error-quark, pk_engine_error)
+#define PK_ENGINE_ERROR_PREFIX PK_DBUS_INTERFACE ".Error."
 
-#define ENUM_ENTRY(NAME, DESC) { NAME, "" #NAME "", DESC }
-GType
-pk_engine_error_get_type (void)
+/* clang-format off */
+static const GDBusErrorEntry pk_engine_error_entries[] = {
+	{ PK_ENGINE_ERROR_DENIED,                    PK_ENGINE_ERROR_PREFIX "Denied" },
+	{ PK_ENGINE_ERROR_INVALID_STATE,             PK_ENGINE_ERROR_PREFIX "InvalidState" },
+	{ PK_ENGINE_ERROR_NOT_SUPPORTED,             PK_ENGINE_ERROR_PREFIX "NotSupported" },
+	{ PK_ENGINE_ERROR_CANNOT_SET_PROXY,          PK_ENGINE_ERROR_PREFIX "CannotSetProxy" },
+	{ PK_ENGINE_ERROR_CANNOT_CREATE_TRANSACTION, PK_ENGINE_ERROR_PREFIX "CannotCreateTransaction" },
+	{ PK_ENGINE_ERROR_NO_DATA,                   PK_ENGINE_ERROR_PREFIX "NoData" },
+};
+/* clang-format on */
+
+GQuark
+pk_engine_error_quark (void)
 {
-	static GType etype = 0;
-
-	if (etype == 0) {
-		static const GEnumValue values[] = {
-			ENUM_ENTRY (PK_ENGINE_ERROR_INVALID_STATE, "InvalidState"),
-			ENUM_ENTRY (PK_ENGINE_ERROR_REFUSED_BY_POLICY, "RefusedByPolicy"),
-			ENUM_ENTRY (PK_ENGINE_ERROR_CANNOT_SET_PROXY, "CannotSetProxy"),
-			ENUM_ENTRY (PK_ENGINE_ERROR_NOT_SUPPORTED, "NotSupported"),
-			ENUM_ENTRY (PK_ENGINE_ERROR_CANNOT_ALLOCATE_TID, "CannotAllocateTid"),
-			ENUM_ENTRY (PK_ENGINE_ERROR_CANNOT_CHECK_AUTH, "CannotCheckAuth"),
-			{ 0, NULL, NULL }
-		};
-		etype = g_enum_register_static ("PkEngineError", values);
-	}
-	return etype;
+	G_STATIC_ASSERT (G_N_ELEMENTS (pk_engine_error_entries) == PK_ENGINE_ERROR_LAST);
+	static gsize quark = 0;
+	g_dbus_error_register_error_domain ("pk-engine-error-quark",
+					    &quark,
+					    pk_engine_error_entries,
+					    G_N_ELEMENTS (pk_engine_error_entries));
+	return (GQuark) quark;
 }
 
 static void
@@ -580,7 +582,7 @@ pk_engine_action_obtain_proxy_authorization_finished_cb (PolkitAuthority *author
 	/* failed */
 	if (result == NULL) {
 		error = g_error_new (PK_ENGINE_ERROR,
-				     PK_ENGINE_ERROR_CANNOT_SET_PROXY,
+				     PK_ENGINE_ERROR_DENIED,
 				     "setting the proxy failed, could not check for auth: %s",
 				     error_local->message);
 		g_dbus_method_invocation_return_gerror (state->context, error);
@@ -590,7 +592,7 @@ pk_engine_action_obtain_proxy_authorization_finished_cb (PolkitAuthority *author
 	/* did not auth */
 	if (!polkit_authorization_result_get_is_authorized (result)) {
 		error = g_error_new_literal (PK_ENGINE_ERROR,
-					     PK_ENGINE_ERROR_CANNOT_SET_PROXY,
+					     PK_ENGINE_ERROR_DENIED,
 					     "failed to obtain auth");
 		g_dbus_method_invocation_return_gerror (state->context, error);
 		goto out;
@@ -866,15 +868,44 @@ pk_engine_offline_file_changed_cb (GFileMonitor *file_monitor,
 						 g_variant_new_boolean (ret));
 }
 
+/*
+ * pk_engine_set_error_from_offline:
+ *
+ * The offline helpers have an error domain of their own, which has no names
+ * on the bus. Turn their errors into ours, so clients can tell "there is
+ * nothing" from a real failure.
+ */
+static void
+pk_engine_set_error_from_offline (GError **error, const GError *error_offline)
+{
+	if (error_offline == NULL) {
+		g_set_error_literal (error,
+				     PK_ENGINE_ERROR,
+				     PK_ENGINE_ERROR_INVALID_STATE,
+				     "unknown failure");
+		return;
+	}
+	g_set_error_literal (
+	    error,
+	    PK_ENGINE_ERROR,
+	    g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)
+		? PK_ENGINE_ERROR_NO_DATA
+		: PK_ENGINE_ERROR_INVALID_STATE,
+	    error_offline->message);
+}
+
 static GVariant *
 pk_engine_offline_get_prepared_upgrade_property (GError **error)
 {
 	GVariantBuilder builder;
 	g_autofree gchar *name = NULL;
 	g_autofree gchar *version = NULL;
+	g_autoptr(GError) error_local = NULL;
 
-	if (!pk_offline_get_prepared_upgrade (&name, &version, error))
+	if (!pk_offline_get_prepared_upgrade (&name, &version, &error_local)) {
+		pk_engine_set_error_from_offline (error, error_local);
 		return NULL;
+	}
 
 	g_variant_builder_init (&builder, G_VARIANT_TYPE ("a{sv}"));
 	if (name != NULL)
@@ -1224,7 +1255,7 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 			g_dbus_method_invocation_return_error (
 			    invocation,
 			    PK_ENGINE_ERROR,
-			    PK_ENGINE_ERROR_CANNOT_CHECK_AUTH,
+			    PK_ENGINE_ERROR_CANNOT_CREATE_TRANSACTION,
 			    "could not create transaction %s: %s",
 			    data,
 			    error->message);
@@ -1495,11 +1526,10 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		g_assert_not_reached ();
 	}
 	if (!ret) {
-		g_dbus_method_invocation_return_error (helper->invocation,
-						       PK_ENGINE_ERROR,
-						       PK_ENGINE_ERROR_INVALID_STATE,
-						       "%s",
-						       error->message);
+		g_autoptr(GError) error_engine = NULL;
+
+		pk_engine_set_error_from_offline (&error_engine, error);
+		g_dbus_method_invocation_return_gerror (helper->invocation, error_engine);
 		pk_engine_offline_helper_free (helper);
 		return;
 	}
@@ -1623,7 +1653,10 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 			is_upgrade ? pk_offline_get_prepared_upgrade_filename ()
 				   : pk_offline_get_prepared_filename ())) {
 			if (!pk_offline_auth_set_action (action, &error)) {
-				g_dbus_method_invocation_return_gerror (invocation, error);
+				g_autoptr(GError) error_engine = NULL;
+
+				pk_engine_set_error_from_offline (&error_engine, error);
+				g_dbus_method_invocation_return_gerror (invocation, error_engine);
 				return;
 			}
 			pk_engine_emit_offline_property_changed (
@@ -1655,13 +1688,14 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 		g_auto(GStrv) package_ids = NULL;
 		GVariant *value = NULL;
 
+		/* nothing being prepared is no error here, we return an empty list */
 		package_ids = pk_offline_get_prepared_ids (&error);
-		if (package_ids == NULL && error->code != PK_OFFLINE_ERROR_NO_DATA) {
-			g_dbus_method_invocation_return_error (invocation,
-							       PK_ENGINE_ERROR,
-							       PK_ENGINE_ERROR_INVALID_STATE,
-							       "%s",
-							       error->message);
+		if (package_ids == NULL && error != NULL &&
+		    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
+			g_autoptr(GError) error_engine = NULL;
+
+			pk_engine_set_error_from_offline (&error_engine, error);
+			g_dbus_method_invocation_return_gerror (invocation, error_engine);
 			return;
 		}
 
@@ -1684,11 +1718,10 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 
 		results = pk_offline_get_results (&error);
 		if (results == NULL) {
-			g_dbus_method_invocation_return_error (invocation,
-							       PK_ENGINE_ERROR,
-							       PK_ENGINE_ERROR_INVALID_STATE,
-							       "%s",
-							       error->message);
+			g_autoptr(GError) error_engine = NULL;
+
+			pk_engine_set_error_from_offline (&error_engine, error);
+			g_dbus_method_invocation_return_gerror (invocation, error_engine);
 			return;
 		}
 

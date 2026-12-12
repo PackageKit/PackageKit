@@ -1,8 +1,6 @@
 <!DOCTYPE node PUBLIC
 "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
-"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd" [
-  <!ENTITY ERROR_GENERAL "org.freedesktop.packagekit1.Denied">
-]>
+"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/">
   <!--
     org.freedesktop.packagekit1.Transaction:
