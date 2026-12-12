@@ -3041,16 +3041,12 @@ backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer us
 {
 	MIL << endl;
 	PkBitfield transaction_flags = 0;
-	gboolean autoremove = false;
-	gboolean allow_deps = false;
 	gchar **package_ids;
 	vector<PoolItem> items;
 
-	g_variant_get(params, "(t^a&sbb)",
+	g_variant_get(params, "(t^a&s)",
 		      &transaction_flags,
-		      &package_ids,
-		      &allow_deps,
-		      &autoremove);
+		      &package_ids);
 
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_REMOVE);
 	pk_backend_job_set_percentage (job, 0);
@@ -3062,7 +3058,7 @@ backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer us
 	if (zypp == NULL){
 		return;
 	}
-	zypp->resolver()->setCleandepsOnRemove(autoremove);
+	zypp->resolver()->setCleandepsOnRemove(pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE));
 
 	target = zypp->target ();
 

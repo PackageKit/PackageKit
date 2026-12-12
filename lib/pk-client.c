@@ -142,7 +142,6 @@ struct _PkClientState
 {
 	GObject parent_instance;
 
-	gboolean allow_deps;
 	gboolean autoremove;
 	gboolean enabled;
 	gboolean force;
@@ -2076,18 +2075,15 @@ pk_client_call_role_method (PkClientState *state)
 				   g_object_ref (state));
 		g_object_set (state->results, "inputs", g_strv_length (state->package_ids), NULL);
 	} else if (state->role == PK_ROLE_ENUM_REMOVE_PACKAGES) {
-		g_dbus_proxy_call (state->proxy,
-				   "RemovePackages",
-				   g_variant_new ("(t^a&sbb)",
-						  state->transaction_flags,
-						  state->package_ids,
-						  state->allow_deps,
-						  state->autoremove),
-				   G_DBUS_CALL_FLAGS_NONE,
-				   PK_CLIENT_DBUS_METHOD_TIMEOUT,
-				   state->cancellable,
-				   pk_client_method_cb,
-				   g_object_ref (state));
+		g_dbus_proxy_call (
+		    state->proxy,
+		    "RemovePackages",
+		    g_variant_new ("(t^a&s)", state->transaction_flags, state->package_ids),
+		    G_DBUS_CALL_FLAGS_NONE,
+		    PK_CLIENT_DBUS_METHOD_TIMEOUT,
+		    state->cancellable,
+		    pk_client_method_cb,
+		    g_object_ref (state));
 		g_object_set (state->results, "inputs", g_strv_length (state->package_ids), NULL);
 	} else if (state->role == PK_ROLE_ENUM_REFRESH_CACHE) {
 		g_dbus_proxy_call (state->proxy,
@@ -3498,17 +3494,18 @@ pk_client_get_files_async (PkClient *client,
  * @client: a valid #PkClient instance
  * @transaction_flags: a transaction type bitfield
  * @package_ids: (array zero-terminated=1): a null terminated array of package_id structures such as "hal;0.0.1;i386;fedora;"
- * @allow_deps: if other dependent packages are allowed to be removed from the computer
- * @autoremove: if other packages installed at the same time should be tried to remove
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope notified): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback
  * @callback_ready: the function to run on completion
  * @user_data: the data to pass to @callback_ready
  *
- * Remove a package (optionally with dependancies) from the system.
- * If @allow_deps is set to %FALSE, and other packages would have to be removed,
- * then the transaction would fail.
+ * Remove packages from the system.
+ *
+ * If other packages depend on the ones to remove, the transaction fails unless
+ * %PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS is set in @transaction_flags, in
+ * which case they are removed as well. With %PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE,
+ * dependencies that nothing else needs anymore are removed too.
  *
  * Since: 0.8.1
  **/
@@ -3516,8 +3513,6 @@ void
 pk_client_remove_packages_async (PkClient *client,
 				 PkBitfield transaction_flags,
 				 gchar **package_ids,
-				 gboolean allow_deps,
-				 gboolean autoremove,
 				 GCancellable *cancellable,
 				 PkProgressCallback progress_callback,
 				 gpointer progress_user_data,
@@ -3541,8 +3536,6 @@ pk_client_remove_packages_async (PkClient *client,
 				     PK_ROLE_ENUM_REMOVE_PACKAGES,
 				     cancellable);
 	state->transaction_flags = transaction_flags;
-	state->allow_deps = allow_deps;
-	state->autoremove = autoremove;
 	state->package_ids = g_strdupv (package_ids);
 	state->progress = pk_progress_new_with_callback (progress_callback, progress_user_data);
 

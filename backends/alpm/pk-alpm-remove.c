@@ -79,22 +79,19 @@ pk_alpm_remove_packages_thread (PkBackendJob *job, GVariant* params, gpointer p)
 {
 	alpm_transflag_t flags = 0;
 	g_autoptr(GError) error = NULL;
-	gboolean allow_deps, autoremove;
 	gchar** package_ids;
 	PkBitfield transaction_flags;
 
-	g_variant_get (params, "(t^a&sbb)",
+	g_variant_get (params, "(t^a&s)",
 			&transaction_flags,
-			&package_ids,
-			&allow_deps,
-			&autoremove);
+			&package_ids);
 
 	/* remove packages that depend on those to be removed */
-	if (allow_deps)
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS))
 		flags |= ALPM_TRANS_FLAG_CASCADE;
 
 	/* remove unneeded packages that were required by those to be removed */
-	if (autoremove)
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
 		flags |= ALPM_TRANS_FLAG_RECURSE;
 
 	/* do not keep backup copies (.pacsave) of configuration files */

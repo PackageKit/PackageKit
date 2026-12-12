@@ -650,12 +650,10 @@ static std::optional<TransactionRequest> requestForInstall(PkBackendJob *job, Ap
 static std::optional<TransactionRequest> requestForRemove(PkBackendJob *job, AptJob *apt, GVariant *params)
 {
     g_autofree gchar **package_ids = nullptr;
-    gboolean allowRemoveDeps = true;
-    gboolean autoremove = false;
     TransactionRequest request;
-    g_variant_get(params, "(t^a&sbb)", &request.flags, &package_ids, &allowRemoveDeps, &autoremove);
-    request.allowRemoveDeps = allowRemoveDeps;
-    request.autoremove = autoremove;
+    g_variant_get(params, "(t^a&s)", &request.flags, &package_ids);
+    request.allowRemoveDeps = pk_bitfield_contain(request.flags, PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS);
+    request.autoremove = pk_bitfield_contain(request.flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE);
 
     if (!apt_init_for_request(job, apt))
         return std::nullopt;
@@ -668,6 +666,7 @@ static std::optional<TransactionRequest> requestForUpdate(PkBackendJob *job, Apt
     g_autofree gchar **package_ids = nullptr;
     TransactionRequest request;
     g_variant_get(params, "(t^a&s)", &request.flags, &package_ids);
+    request.autoremove = pk_bitfield_contain(request.flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE);
 
     if (!apt_init_for_request(job, apt))
         return std::nullopt;

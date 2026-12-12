@@ -856,8 +856,9 @@ class PackageKitEopkgBackend(pkb.Backend):
             self.percentage(percentage)
 
     @privileged
-    def remove_packages(self, transaction_flags, package_ids, allowdep, autoremove):
+    def remove_packages(self, transaction_flags, package_ids):
         """Removes given package from system"""
+        autoremove = pkb.TRANSACTION_FLAG_AUTOREMOVE in transaction_flags
         self.allow_cancel(False)
         self.percentage(0)
         packages = list()

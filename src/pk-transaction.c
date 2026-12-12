@@ -123,7 +123,6 @@ struct _PkTransaction
 
 	/* cached */
 	gboolean cached_force;
-	gboolean cached_allow_deps;
 	gboolean cached_autoremove;
 	gboolean cached_enabled;
 	PkBitfield cached_transaction_flags;
@@ -2230,9 +2229,7 @@ pk_transaction_run (PkTransaction *transaction)
 		pk_backend_remove_packages (transaction->backend,
 					    transaction->job,
 					    transaction->cached_transaction_flags,
-					    transaction->cached_package_ids,
-					    transaction->cached_allow_deps,
-					    transaction->cached_autoremove);
+					    transaction->cached_package_ids);
 		break;
 	case PK_ROLE_ENUM_UPDATE_PACKAGES:
 		pk_backend_update_packages (transaction->backend,
@@ -3005,6 +3002,70 @@ pk_transaction_role_supports_only_download (PkRoleEnum role)
 	}
 }
 
+/*
+ * pk_transaction_check_flags_for_role:
+ * @role: the role of the transaction
+ * @transaction_flags: the flags the client passed
+ * @error: a #GError, or %NULL
+ *
+ * Refuse transaction flags that have no meaning for @role, so a client does
+ * not believe that they had any effect.
+ *
+ * Returns: %TRUE if all flags are valid for @role
+ */
+static gboolean
+pk_transaction_check_flags_for_role (PkRoleEnum role, PkBitfield transaction_flags, GError **error)
+{
+	/* ONLY_DOWNLOAD only makes sense for roles that may download packages.
+	 * Rejecting it elsewhere prevents the no-auth short-circuit for it from
+	 * being allowed on unexpected transactions. */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) &&
+	    !pk_transaction_role_supports_only_download (role)) {
+		g_set_error (error,
+			     PK_TRANSACTION_ERROR,
+			     PK_TRANSACTION_ERROR_INPUT_INVALID,
+			     "the only-download transaction flag is not valid for role %s",
+			     pk_role_enum_to_string (role));
+		return FALSE;
+	}
+
+	/* purging is a removal modifier, it makes no sense when installing */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_PURGE) &&
+	    (role == PK_ROLE_ENUM_INSTALL_FILES || role == PK_ROLE_ENUM_INSTALL_PACKAGES)) {
+		g_set_error (error,
+			     PK_TRANSACTION_ERROR,
+			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
+			     "the purge transaction flag is not valid for role %s",
+			     pk_role_enum_to_string (role));
+		return FALSE;
+	}
+
+	/* picks what else to remove when removing packages */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS) &&
+	    role != PK_ROLE_ENUM_REMOVE_PACKAGES) {
+		g_set_error (error,
+			     PK_TRANSACTION_ERROR,
+			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
+			     "the remove-dependents transaction flag is not valid for role %s",
+			     pk_role_enum_to_string (role));
+		return FALSE;
+	}
+
+	/* only makes sense where packages can become unneeded */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE) &&
+	    role != PK_ROLE_ENUM_REMOVE_PACKAGES && role != PK_ROLE_ENUM_UPDATE_PACKAGES &&
+	    role != PK_ROLE_ENUM_UPGRADE_SYSTEM) {
+		g_set_error (error,
+			     PK_TRANSACTION_ERROR,
+			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
+			     "the autoremove transaction flag is not valid for role %s",
+			     pk_role_enum_to_string (role));
+		return FALSE;
+	}
+
+	return TRUE;
+}
+
 /**
  * pk_transaction_obtain_authorization:
  *
@@ -3025,19 +3086,12 @@ pk_transaction_obtain_authorization (PkTransaction *transaction, PkRoleEnum role
 
 	g_return_val_if_fail (transaction->sender != NULL, FALSE);
 
-	/* ONLY_DOWNLOAD only makes sense for roles that may download packages.
-	 * Rejecting it elsewhere prevents the no-auth short-circuit below from
-	 * being allowed on unexpected transactions. */
-	if (pk_bitfield_contain (transaction->cached_transaction_flags,
-				 PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) &&
-	    !pk_transaction_role_supports_only_download (role)) {
-		g_set_error (error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_INPUT_INVALID,
-			     "the only-download transaction flag is not valid for role %s",
-			     pk_role_enum_to_string (role));
+	/* the flags have to make sense for the role, which we need to know before
+	 * the no-auth short-circuit below gets to look at them */
+	if (!pk_transaction_check_flags_for_role (role,
+						  transaction->cached_transaction_flags,
+						  error))
 		return FALSE;
-	}
 
 	/* we don't need to authenticate at all to just download
 	 * packages or if we're running unit tests */
@@ -4228,16 +4282,6 @@ pk_transaction_install_files (PkTransaction *transaction,
 		 g_variant_n_children (handles),
 		 transaction_flags_temp);
 
-	/* purging is a removal modifier, it makes no sense when installing */
-	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_PURGE)) {
-		g_set_error (&error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
-			     "The purge flag is not valid for InstallFiles");
-		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
-		goto out;
-	}
-
 	if (!pk_transaction_set_files (transaction,
 				       PK_ROLE_ENUM_INSTALL_FILES,
 				       handles,
@@ -4293,16 +4337,6 @@ pk_transaction_install_packages (PkTransaction *transaction,
 			     PK_TRANSACTION_ERROR,
 			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
 			     "InstallPackages not supported by backend");
-		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
-		goto out;
-	}
-
-	/* purging is a removal modifier, it makes no sense when installing */
-	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_PURGE)) {
-		g_set_error (&error,
-			     PK_TRANSACTION_ERROR,
-			     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
-			     "The purge flag is not valid for InstallPackages");
 		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
 		goto out;
 	}
@@ -4459,8 +4493,6 @@ pk_transaction_remove_packages (PkTransaction *transaction,
 				GDBusMethodInvocation *context)
 {
 	gboolean ret;
-	gboolean allow_deps;
-	gboolean autoremove;
 	PkBitfield transaction_flags;
 	g_autoptr(GError) error = NULL;
 	g_autofree gchar **package_ids = NULL;
@@ -4470,19 +4502,12 @@ pk_transaction_remove_packages (PkTransaction *transaction,
 	g_return_if_fail (PK_IS_TRANSACTION (transaction));
 	g_return_if_fail (transaction->tid != NULL);
 
-	g_variant_get (params,
-		       "(t^a&sbb)",
-		       &transaction_flags,
-		       &package_ids,
-		       &allow_deps,
-		       &autoremove);
+	g_variant_get (params, "(t^a&s)", &transaction_flags, &package_ids);
 
 	package_ids_temp = pk_package_ids_to_string (package_ids);
 	transaction_flags_temp = pk_transaction_flag_bitfield_to_string (transaction_flags);
-	g_debug ("RemovePackages method called: %s, %i, %i (transaction_flags: %s)",
+	g_debug ("RemovePackages method called: %s (transaction_flags: %s)",
 		 package_ids_temp,
-		 allow_deps,
-		 autoremove,
 		 transaction_flags_temp);
 
 	/* not implemented yet */
@@ -4510,8 +4535,6 @@ pk_transaction_remove_packages (PkTransaction *transaction,
 	/* save so we can run later */
 	transaction->cached_transaction_flags = transaction_flags;
 	transaction->cached_package_ids = g_strdupv (package_ids);
-	transaction->cached_allow_deps = allow_deps;
-	transaction->cached_autoremove = autoremove;
 	pk_transaction_set_role (transaction, PK_ROLE_ENUM_REMOVE_PACKAGES);
 
 	/* this changed */

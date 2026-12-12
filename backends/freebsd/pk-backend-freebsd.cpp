@@ -1084,12 +1084,11 @@ pk_backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer
 
     PkBitfield transaction_flags;
     gchar **package_ids = NULL;
-    gboolean allow_deps, autoremove;
-    g_variant_get (params, "(t^a&sbb)",
+    g_variant_get (params, "(t^a&s)",
             &transaction_flags,
-            &package_ids,
-            &allow_deps,
-            &autoremove);
+            &package_ids);
+    gboolean allow_deps = pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS);
+    gboolean autoremove = pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE);
 
     guint size = g_strv_length (package_ids);
     // TODO: What should happen when remove_packages() is called with an empty package_ids?

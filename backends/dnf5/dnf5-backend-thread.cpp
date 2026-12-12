@@ -445,15 +445,8 @@ dnf5_transaction_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
 		    || role == PK_ROLE_ENUM_REMOVE_PACKAGES) {
 			g_auto(GStrv) package_ids = NULL;
 			if (role == PK_ROLE_ENUM_REMOVE_PACKAGES) {
-				gboolean allow_deps, autoremove;
-				g_variant_get(
-					params,
-					"(t^asbb)",
-					&transaction_flags,
-					&package_ids,
-					&allow_deps,
-					&autoremove);
-				if (autoremove) {
+				g_variant_get(params, "(t^as)", &transaction_flags, &package_ids);
+				if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE)) {
 					priv->base->get_config().get_clean_requirements_on_remove_option().set(true);
 					base_config_dirty = true;
 				}

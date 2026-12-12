@@ -1744,7 +1744,7 @@ pk_test_spawn_module_func (void)
 			       G_LOG_LEVEL_WARNING,
 			       "*ignored SIGTERM, sending SIGKILL*");
 	job = pk_test_spawn_module_job_new (conf, backend);
-	pk_backend_remove_packages (backend, job, 0, (gchar **) package_ids, FALSE, FALSE);
+	pk_backend_remove_packages (backend, job, 0, (gchar **) package_ids);
 	pk_backend_cancel (backend, job);
 	pk_test_spawn_module_job_wait (backend, job, 15000);
 	g_assert_cmpint (sm_error, ==, PK_ERROR_ENUM_PROCESS_KILL);

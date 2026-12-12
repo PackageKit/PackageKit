@@ -45,7 +45,7 @@ ROLE_ARGS = {
     'install-packages': ('flags', 'package_ids'),
     'update-packages': ('flags', 'package_ids'),
     'install-files': ('flags', 'files'),
-    'remove-packages': ('flags', 'package_ids', 'allow_deps', 'autoremove'),
+    'remove-packages': ('flags', 'package_ids'),
     'install-signature': ('sig_type', 'key_id', 'package_id'),
     'refresh-cache': ('force',),
     'repo-enable': ('repo_id', 'enabled'),

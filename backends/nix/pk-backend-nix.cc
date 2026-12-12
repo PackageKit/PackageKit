@@ -506,8 +506,7 @@ static void nix_remove_thread(PkBackendJob *job, GVariant *params, gpointer p)
 {
     PkBitfield transaction_flags;
     gchar **package_ids;
-    gboolean allow_deps, autoremove;
-    g_variant_get(params, "(t^a&sbb)", &transaction_flags, &package_ids, &allow_deps, &autoremove);
+    g_variant_get(params, "(t^a&s)", &transaction_flags, &package_ids);
 
     auto profile = nix_get_user_profile(job);
 

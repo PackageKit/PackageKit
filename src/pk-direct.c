@@ -289,7 +289,7 @@ pk_direct_remove (PkDirectPrivate *priv, gchar **values, GError **error)
 		return FALSE;
 	}
 	pk_backend_start_job (priv->backend, priv->job);
-	pk_backend_remove_packages (priv->backend, priv->job, 0, values, FALSE, FALSE);
+	pk_backend_remove_packages (priv->backend, priv->job, 0, values);
 	g_main_loop_run (priv->loop);
 	pk_backend_stop_job (priv->backend, priv->job);
 	return TRUE;

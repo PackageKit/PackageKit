@@ -144,7 +144,6 @@ pk_backend_protocol_build_run (PkBackendJob *job, const gchar *job_id, GError **
 	guint64 bits = 0;
 	guint32 u = 0;
 	gboolean b1 = FALSE;
-	gboolean b2 = FALSE;
 
 	json_object_set_new (root, "op", json_string ("run"));
 	json_object_set_new (root, "job", json_string (job_id));
@@ -222,11 +221,9 @@ pk_backend_protocol_build_run (PkBackendJob *job, const gchar *job_id, GError **
 		STRV ("files", strv);
 		break;
 	case PK_ROLE_ENUM_REMOVE_PACKAGES:
-		g_variant_get (params, "(t^asbb)", &bits, &strv, &b1, &b2);
+		g_variant_get (params, "(t^as)", &bits, &strv);
 		FLAGS (bits);
 		STRV ("package_ids", strv);
-		json_object_set_new (root, "allow_deps", json_boolean (b1));
-		json_object_set_new (root, "autoremove", json_boolean (b2));
 		break;
 	case PK_ROLE_ENUM_INSTALL_SIGNATURE:
 		g_variant_get (params, "(u&s&s)", &u, &s1, &s2);

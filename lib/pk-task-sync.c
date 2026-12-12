@@ -59,8 +59,8 @@ pk_task_generic_finish_sync (PkTask *task, GAsyncResult *res, PkTaskHelper *help
  * pk_task_remove_packages_sync:
  * @task: a valid #PkTask instance
  * @package_ids: (array zero-terminated=1): a null terminated array of package_id structures such as "hal;0.0.1;i386;fedora;"
- * @allow_deps: if other dependent packages are allowed to be removed from the computer
- * @autoremove: if other packages installed at the same time should be tried to remove
+ * @allow_deps: if packages that depend on @package_ids may be removed as well
+ * @autoremove: if dependencies that nothing else needs anymore should be removed as well
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope call): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback

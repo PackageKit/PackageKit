@@ -513,10 +513,20 @@
       RemovePackages:
       @transaction_flags: If the transaction should be simulated or prepared.
       @package_ids: An array of package IDs.
-      @allow_deps: Either `true` or `false`. If `true` allow other packages to be removed with the package, but `false` should cause the script to abort if other packages are dependant on the package.
-      @autoremove: Either `true` or `false`. This option is only really interesting on embedded devices with a limited amount of flash storage. It suggests to the packagekit backend that dependencies installed at the same time as the package should also be removed if they are not required by anything else. For instance, if you install LibreOffice, it might download libneon as a dependency. When `auto_remove` is set to true, and you remove LibreOffice then libneon will also get removed automatically.
 
       This method removes packages from the local system.
+
+      Two transaction flags change what else is removed. `remove-dependents`
+      is only valid for this method, `autoremove` is also accepted by
+      `UpdatePackages` and `UpgradeSystem`:
+
+      - `remove-dependents`: Also remove the packages that depend on the
+        given ones. Without it, the transaction fails if anything still
+        depends on a package that is to be removed.
+      - `autoremove`: Also remove dependencies that were installed
+        automatically and are not required by anything else anymore. For
+        instance, if installing LibreOffice pulled in libneon as a dependency,
+        then removing LibreOffice with this flag removes libneon as well.
 
       This method typically emits `Progress`, `Status` and `Error` and
       `Packages`.
@@ -532,8 +542,6 @@
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
       <arg type="t" name="transaction_flags" direction="in"/>
       <arg type="as" name="package_ids" direction="in"/>
-      <arg type="b" name="allow_deps" direction="in"/>
-      <arg type="b" name="autoremove" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
@@ -575,10 +583,12 @@
       RepoRemove:
       @transaction_flags: If the transaction should be simulated.
       @repo_id: A repository identifier, e.g. `updates-testing`
-      @autoremove: Packages installed from the repo are automatically removed.
+      @remove_packages: If `true`, all packages that were installed from the repository are removed along with it.
 
       This method removes the repo and optionally removes all the packages
-      installed from the repo.
+      installed from the repo. As the latter may remove a large part of the
+      installed system, clients should only ever set `remove_packages` on an
+      explicit request of the user.
 
       Callers need org.freedesktop.packagekit.repo-change permission.
     -->
@@ -586,7 +596,7 @@
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
       <arg type="t" name="transaction_flags" direction="in"/>
       <arg type="s" name="repo_id" direction="in"/>
-      <arg type="b" name="autoremove" direction="in"/>
+      <arg type="b" name="remove_packages" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
@@ -775,6 +785,10 @@
       If this method is can only update trusted packages, and the packages are
       unsigned, then the backend will send a
       `ErrorCode(missing-gpg-signature)`.
+
+      With `autoremove`, packages that were installed as dependencies and are
+      no longer required by anything after the update are removed as well. A
+      backend that cannot do this ignores the flag.
     -->
     <method name="UpdatePackages">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
@@ -808,6 +822,7 @@
       UpgradeSystem:
       @transaction_flags: If this method can only install trusted packages, and the packages are unsigned, then the backend will send a `ErrorCode(missing-gpg-signature)`.
         With `only-download` the upgrade is only prepared, so that it can be applied offline later.
+        With `autoremove`, packages that were installed as dependencies and are no longer required by anything after the upgrade are removed as well; a backend that cannot do this ignores the flag.
       @upgrade_id: The ID of the upgrade to perform, as reported by `GetSystemUpgrades` in the `SystemUpgrade` signal, e.g. `fedora-42`.
 
       This method upgrades the operating system to a different release. It is

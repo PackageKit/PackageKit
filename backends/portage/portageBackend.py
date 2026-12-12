@@ -1868,10 +1868,10 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
         except Exception:
             self.error(pkb.ERROR_INTERNAL_ERROR, traceback.format_exc())
 
-    def remove_packages(self, transaction_flags, pkgs, allowdep, autoremove):
-        return self._remove_packages(transaction_flags, pkgs, allowdep, autoremove)
+    def remove_packages(self, transaction_flags, pkgs):
+        return self._remove_packages(transaction_flags, pkgs)
 
-    def _remove_packages(self, transaction_flags, pkgs, allowdep, autoremove):
+    def _remove_packages(self, transaction_flags, pkgs):
         """
         Remove packages using Portage's unmerge API.
         Mirrors what emerge --unmerge does

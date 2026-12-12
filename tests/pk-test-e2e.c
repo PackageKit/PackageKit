@@ -1080,16 +1080,39 @@ pk_test_client_purge_flag_func (void)
 	g_assert_null (results);
 	g_clear_error (&error);
 
+	/* the flags that pick what else gets removed make no sense when installing */
+	results = pk_client_install_packages (
+	    client,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS),
+	    package_ids,
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
+	g_assert_error (error, PK_CLIENT_ERROR, PK_CLIENT_ERROR_NOT_SUPPORTED);
+	g_assert_null (results);
+	g_clear_error (&error);
+	results = pk_client_install_packages (
+	    client,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE),
+	    package_ids,
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
+	g_assert_error (error, PK_CLIENT_ERROR, PK_CLIENT_ERROR_NOT_SUPPORTED);
+	g_assert_null (results);
+	g_clear_error (&error);
+
 	/* the dummy backend ignores the flag and fails its removal the usual way */
-	results = pk_client_remove_packages (client,
-					     purge,
-					     package_ids,
-					     TRUE,
-					     FALSE,
-					     NULL,
-					     NULL,
-					     NULL,
-					     &error);
+	results = pk_client_remove_packages (
+	    client,
+	    purge | pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS),
+	    package_ids,
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
 	g_assert_nonnull (error);
 	g_assert_nonnull (strstr (error->message, "No network"));
 }

@@ -114,7 +114,7 @@ class TestSpawnBackend(pkb.Backend):
             self.check_cancelled()
             time.sleep(0.05)
 
-    def remove_packages(self, flags, package_ids, allow_deps, autoremove):
+    def remove_packages(self, flags, package_ids):
         # ignores cancel and SIGTERM: only SIGKILL ends this job
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         time.sleep(60)

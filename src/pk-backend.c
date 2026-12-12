@@ -1214,9 +1214,7 @@ void
 pk_backend_remove_packages (PkBackend *backend,
 			    PkBackendJob *job,
 			    PkBitfield transaction_flags,
-			    gchar **package_ids,
-			    gboolean allow_deps,
-			    gboolean autoremove)
+			    gchar **package_ids)
 {
 	g_return_if_fail (PK_IS_BACKEND (backend));
 	g_return_if_fail (pk_is_thread_default ());
@@ -1226,9 +1224,8 @@ pk_backend_remove_packages (PkBackend *backend,
 
 	pk_backend_job_set_role (job, PK_ROLE_ENUM_REMOVE_PACKAGES);
 	pk_backend_job_set_transaction_flags (job, transaction_flags);
-	pk_backend_job_set_parameters (
-	    job,
-	    g_variant_new ("(t^asbb)", transaction_flags, package_ids, allow_deps, autoremove));
+	pk_backend_job_set_parameters (job,
+				       g_variant_new ("(t^as)", transaction_flags, package_ids));
 	backend->desc->run_job (backend, job);
 }
 

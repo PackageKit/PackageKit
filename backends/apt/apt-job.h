@@ -319,8 +319,8 @@ private:
 
     /**
      * Check that no packages are marked for deletion other than those the user
-     * explicitly asked to remove. Used when the caller did not pass allow_deps=true
-     * on RemovePackages.
+     * explicitly asked to remove. Used when the caller did not set the remove-dependents
+     * flag on RemovePackages.
      * @returns true if no implicit removals were detected; false (and emits
      * an error) otherwise.
      */

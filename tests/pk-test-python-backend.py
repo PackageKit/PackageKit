@@ -70,7 +70,7 @@ class TestBackend(Backend):
             time.sleep(0.01)
         raise AssertionError('not cancelled')
 
-    def remove_packages(self, flags, package_ids, allow_deps, autoremove):
+    def remove_packages(self, flags, package_ids):
         # only SIGTERM gets us out of here
         time.sleep(30)
 
@@ -220,8 +220,6 @@ class PythonBackendTest(unittest.TestCase):
             ctx={},
             flags=[],
             package_ids=[],
-            allow_deps=False,
-            autoremove=False,
         )
         time.sleep(0.2)
         self.proc.send_signal(signal.SIGTERM)

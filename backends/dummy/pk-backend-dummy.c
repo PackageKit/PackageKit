@@ -1088,9 +1088,7 @@ static void
 backend_remove_packages (PkBackend *backend,
 			 PkBackendJob *job,
 			 PkBitfield transaction_flags,
-			 gchar **package_ids,
-			 gboolean allow_deps,
-			 gboolean autoremove)
+			 gchar **package_ids)
 {
 	/* check if something else locked the "fake-db" */
 	if (priv->fake_db_locked) {
@@ -2040,21 +2038,9 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
 	case PK_ROLE_ENUM_REMOVE_PACKAGES: {
 		PkBitfield transaction_flags;
 		g_autofree gchar **package_ids = NULL;
-		gboolean allow_deps;
-		gboolean autoremove;
 
-		g_variant_get (params,
-			       "(t^a&sbb)",
-			       &transaction_flags,
-			       &package_ids,
-			       &allow_deps,
-			       &autoremove);
-		backend_remove_packages (backend,
-					 job,
-					 transaction_flags,
-					 package_ids,
-					 allow_deps,
-					 autoremove);
+		g_variant_get (params, "(t^a&s)", &transaction_flags, &package_ids);
+		backend_remove_packages (backend, job, transaction_flags, package_ids);
 		break;
 	}
 	case PK_ROLE_ENUM_SEARCH_DETAILS: {

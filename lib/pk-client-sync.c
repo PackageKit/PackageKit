@@ -1223,16 +1223,17 @@ pk_client_get_files (PkClient *client,
  * @client: a valid #PkClient instance
  * @transaction_flags: a transaction type bitfield
  * @package_ids: (array zero-terminated=1): a null terminated array of package_id structures such as "hal;0.0.1;i386;fedora;"
- * @allow_deps: if other dependent packages are allowed to be removed from the computer
- * @autoremove: if other packages installed at the same time should be tried to remove
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope call): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback
  * @error: the #GError to store any failure, or %NULL
  *
- * Remove a package (optionally with dependancies) from the system.
- * If @allow_deps is set to %FALSE, and other packages would have to be removed,
- * then the transaction would fail.
+ * Remove packages from the system.
+ *
+ * If other packages depend on the ones to remove, the transaction fails unless
+ * %PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS is set in @transaction_flags, in
+ * which case they are removed as well. With %PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE,
+ * dependencies that nothing else needs anymore are removed too.
  *
  * Warning: this function is synchronous, and may block. Do not use it in GUI
  * applications.
@@ -1245,8 +1246,6 @@ PkResults *
 pk_client_remove_packages (PkClient *client,
 			   PkBitfield transaction_flags,
 			   gchar **package_ids,
-			   gboolean allow_deps,
-			   gboolean autoremove,
 			   GCancellable *cancellable,
 			   PkProgressCallback progress_callback,
 			   gpointer progress_user_data,
@@ -1270,8 +1269,6 @@ pk_client_remove_packages (PkClient *client,
 	pk_client_remove_packages_async (client,
 					 transaction_flags,
 					 package_ids,
-					 allow_deps,
-					 autoremove,
 					 cancellable,
 					 progress_callback,
 					 progress_user_data,

@@ -139,7 +139,7 @@ Role-specific fields (package ids are `name;version;arch;origin;data`):
 | `download-packages`                                                                        | `package_ids`, `directory`                                             |
 | `install-packages`, `update-packages`                                                      | `flags`, `package_ids`                                                 |
 | `install-files`                                                                            | `flags`, `files`                                                       |
-| `remove-packages`                                                                          | `flags`, `package_ids`, `allow_deps` (boolean), `autoremove` (boolean) |
+| `remove-packages`                                                                          | `flags`, `package_ids`                                                 |
 | `install-signature`                                                                        | `sig_type` (`enum_sig_type`), `key_id`, `package_id`                   |
 | `refresh-cache`                                                                            | `force` (boolean)                                                      |
 | `repo-enable`                                                                              | `repo_id`, `enabled` (boolean)                                         |

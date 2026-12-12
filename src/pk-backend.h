@@ -158,9 +158,7 @@ void	     pk_backend_refresh_cache (PkBackend    *backend,
 void	     pk_backend_remove_packages (PkBackend    *backend,
 					 PkBackendJob *job,
 					 PkBitfield    transaction_flags,
-					 gchar	     **package_ids,
-					 gboolean      allow_deps,
-					 gboolean      autoremove);
+					 gchar	     **package_ids);
 void	     pk_backend_resolve (PkBackend    *backend,
 				 PkBackendJob *job,
 				 PkBitfield    filters,

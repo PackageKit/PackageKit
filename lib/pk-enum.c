@@ -367,9 +367,11 @@ static const PkEnumMatch enum_transaction_flag[] = {
 	{PK_TRANSACTION_FLAG_ENUM_SIMULATE,		"simulate"},
 	{PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED,		"only-trusted"},
 	{PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD,	"only-download"},
+	{PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS,	"remove-dependents"},
+	{PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE,		"autoremove"},
 	{PK_TRANSACTION_FLAG_ENUM_PURGE,		"purge"},
-	{PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL,	"allow-reinstall"},
 	{PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL,	"just-reinstall"},
+	{PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL,	"allow-reinstall"},
 	{PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE,	"allow-downgrade"},
 	{0, NULL}
 };
