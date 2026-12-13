@@ -1,5 +1,7 @@
 FROM silkeh/solus:devel
 
+ENV LANG=C.UTF-8
+
 RUN eopkg -y upgrade
 RUN eopkg -y install \
     packagekit-devel \
