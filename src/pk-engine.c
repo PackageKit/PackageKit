@@ -1462,9 +1462,14 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 {
 	PkEngineOfflineAsyncHelper *helper = (PkEngineOfflineAsyncHelper *) user_data;
 	PkOfflineAction action;
-	GVariant *prepared_upgrade;
+	PkOfflineAction old_action;
+	gboolean update_triggered;
+	gboolean old_update_triggered;
+	gboolean upgrade_triggered;
+	gboolean old_upgrade_triggered;
 	gboolean ret;
-	g_autofree gchar *link = NULL;
+	g_autoptr(GVariant) prepared_upgrade = NULL;
+	g_autoptr(GVariant) old_prepared_upgrade = NULL;
 	g_autofree gchar *name = NULL;
 	g_autofree gchar *version = NULL;
 	g_autoptr(GError) error = NULL;
@@ -1509,6 +1514,17 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		return;
 	}
 
+	/* remember the current state, so that only the properties that
+	 * actually change are signalled; a second Trigger() for a trigger
+	 * that is already armed must not repeat every PropertiesChanged */
+	old_action = pk_offline_get_action (NULL);
+	old_update_triggered = pk_engine_offline_is_triggered (pk_offline_get_prepared_filename ());
+	old_upgrade_triggered = pk_engine_offline_is_triggered (
+	    pk_offline_get_prepared_upgrade_filename ());
+	old_prepared_upgrade = pk_engine_offline_get_prepared_upgrade_property (NULL);
+	if (old_prepared_upgrade != NULL)
+		g_variant_ref_sink (old_prepared_upgrade);
+
 	switch (helper->role) {
 	case PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS:
 		ret = pk_offline_auth_clear_results (&error);
@@ -1536,26 +1552,33 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 
 	/* refresh cached dbus properties */
 	action = pk_offline_get_action (NULL);
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "TriggerAction",
-	    g_variant_new_string (pk_offline_action_to_string (action)));
+	if (action != old_action)
+		pk_engine_emit_offline_property_changed (
+		    helper->engine,
+		    "TriggerAction",
+		    g_variant_new_string (pk_offline_action_to_string (action)));
 
-	link = g_file_read_link (pk_offline_get_trigger_filename (), NULL);
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "UpdateTriggered",
-	    g_variant_new_boolean (g_strcmp0 (link, pk_offline_get_prepared_filename ()) == 0));
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "UpgradeTriggered",
-	    g_variant_new_boolean (g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) ==
-				   0));
+	update_triggered = pk_engine_offline_is_triggered (pk_offline_get_prepared_filename ());
+	if (update_triggered != old_update_triggered)
+		pk_engine_emit_offline_property_changed (helper->engine,
+							 "UpdateTriggered",
+							 g_variant_new_boolean (update_triggered));
+	upgrade_triggered = pk_engine_offline_is_triggered (
+	    pk_offline_get_prepared_upgrade_filename ());
+	if (upgrade_triggered != old_upgrade_triggered)
+		pk_engine_emit_offline_property_changed (helper->engine,
+							 "UpgradeTriggered",
+							 g_variant_new_boolean (upgrade_triggered));
 
 	prepared_upgrade = pk_engine_offline_get_prepared_upgrade_property (NULL);
-	pk_engine_emit_offline_property_changed (helper->engine,
-						 "PreparedUpgrade",
-						 prepared_upgrade);
+	if (prepared_upgrade != NULL)
+		g_variant_ref_sink (prepared_upgrade);
+	if (prepared_upgrade == NULL || old_prepared_upgrade == NULL
+		? prepared_upgrade != old_prepared_upgrade
+		: !g_variant_equal (prepared_upgrade, old_prepared_upgrade))
+		pk_engine_emit_offline_property_changed (helper->engine,
+							 "PreparedUpgrade",
+							 prepared_upgrade);
 
 	g_dbus_method_invocation_return_value (helper->invocation, NULL);
 	pk_engine_offline_helper_free (helper);
@@ -1652,6 +1675,7 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 		if (pk_engine_offline_is_triggered (
 			is_upgrade ? pk_offline_get_prepared_upgrade_filename ()
 				   : pk_offline_get_prepared_filename ())) {
+			PkOfflineAction old_action = pk_offline_get_action (NULL);
 			if (!pk_offline_auth_set_action (action, &error)) {
 				g_autoptr(GError) error_engine = NULL;
 
@@ -1659,10 +1683,11 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 				g_dbus_method_invocation_return_gerror (invocation, error_engine);
 				return;
 			}
-			pk_engine_emit_offline_property_changed (
-			    engine,
-			    "TriggerAction",
-			    g_variant_new_string (pk_offline_action_to_string (action)));
+			if (action != old_action)
+				pk_engine_emit_offline_property_changed (
+				    engine,
+				    "TriggerAction",
+				    g_variant_new_string (pk_offline_action_to_string (action)));
 			g_dbus_method_invocation_return_value (invocation, NULL);
 			return;
 		}
