@@ -43,13 +43,6 @@
 #include "PKJobFinisher.hpp"
 #include "Jobs.hpp"
 
-class PKJobCanceller;
-
-typedef struct {
-    GCancellable* cancellable;
-    PKJobCanceller* canceller;
-} PkBackendFreeBSDJobData;
-
 #include "PKJobCanceller.hpp"
 
 // TODO: Research pkg-audit
@@ -507,16 +500,6 @@ pk_backend_get_mime_types (PkBackend *backend)
                 "application/x-xar",
                 NULL };
     return g_strdupv ((gchar **) mime_types);
-}
-
-void
-pk_backend_cancel (PkBackend *backend, PkBackendJob *job)
-{
-    PkBackendFreeBSDJobData* job_data = reinterpret_cast<PkBackendFreeBSDJobData*> (pk_backend_job_get_user_data (job));
-
-    if (job_data) {
-        g_cancellable_cancel (job_data->cancellable);
-    }
 }
 
 static void
@@ -1465,19 +1448,6 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
 void
 pk_backend_start_job (PkBackend *backend, PkBackendJob *job)
 {
-}
-
-void
-pk_backend_stop_job (PkBackend *backend, PkBackendJob *job)
-{
-    PkBackendFreeBSDJobData *job_data = reinterpret_cast<PkBackendFreeBSDJobData*> (pk_backend_job_get_user_data (job));
-
-    // only cancellable jobs allocate job_data
-    if (job_data) {
-        reinterpret_cast<PKJobCanceller*>(job_data->canceller)->abort();
-        g_object_unref (job_data->cancellable);
-        g_free (job_data);
-    }
 }
 
 gboolean
