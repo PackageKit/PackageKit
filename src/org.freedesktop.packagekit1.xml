@@ -366,11 +366,26 @@
 
     <!--*********************************************************************-->
     <!--
-      UpdatePrepared:
+      PreparedUpdate:
 
-      If an update has been prepared and is ready to be triggered.
+      The offline update that has been prepared and is ready to be triggered.
+      The dictionary is empty if no update is prepared.
+
+      An update is prepared by a successful `UpdatePackages` transaction that
+      ran with the `only-download` flag. PackageKit drops it again once it is
+      known to be out of date, for example after the package caches have been
+      refreshed.
+
+      Currently recognized keys are:
+
+      - `package-ids` (`as`): The package IDs of the updates that will be
+        installed.
+
+      More keys may be added in future, unknown keys should be ignored.
     -->
-    <property name="UpdatePrepared" type="b" access="read"/>
+    <property name="PreparedUpdate" type="a{sv}" access="read">
+      <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
+    </property>
 
     <!--*********************************************************************-->
     <!--
@@ -379,14 +394,6 @@
       If an update has been triggered.
     -->
     <property name="UpdateTriggered" type="b" access="read"/>
-
-    <!--*********************************************************************-->
-    <!--
-      UpgradePrepared:
-
-      If a system upgrade has been prepared and is ready to be triggered.
-    -->
-    <property name="UpgradePrepared" type="b" access="read"/>
 
     <!--*********************************************************************-->
     <!--
@@ -400,8 +407,20 @@
     <!--
       PreparedUpgrade:
 
-      Details about a prepared system upgrade. Currently recognized keys are
-      `"name"` and `"version"`.
+      The offline system upgrade that has been prepared and is ready to be
+      triggered. The dictionary is empty if no system upgrade is prepared.
+
+      A system upgrade is prepared by a successful `UpgradeSystem` transaction
+      that ran with the `only-download` flag.
+
+      Currently recognized keys are:
+
+      - `name` (`s`): The name of the operating system the upgrade was
+        prepared on, as in `NAME` of os-release.
+      - `version` (`s`): The ID of the prepared system upgrade, as it was
+        passed to `UpgradeSystem`, e.g. `fedora-42`.
+
+      More keys may be added in future, unknown keys should be ignored.
     -->
     <property name="PreparedUpgrade" type="a{sv}" access="read">
       <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
@@ -494,20 +513,6 @@
       triggering it did.
     -->
     <method name="Cancel"/>
-
-    <!--*********************************************************************-->
-    <!--
-      GetPrepared:
-
-      Returns the list of prepared updates.
-
-      Returns:
-
-      - `package_ids`: An array of package IDs.
-    -->
-    <method name="GetPrepared">
-      <arg type="as" name="package_ids" direction="out"/>
-    </method>
 
   </interface>
 

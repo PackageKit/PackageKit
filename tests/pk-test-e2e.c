@@ -26,6 +26,7 @@
 #include <gio/gunixsocketaddress.h>
 
 #include "pk-client.h"
+#include "pk-common.h"
 #include "pk-client-helper-private.h"
 #include "pk-control.h"
 #include "pk-console-private.h"
@@ -125,6 +126,40 @@ pk_test_offline_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 	_g_test_loop_quit ();
 }
 
+/*
+ * pk_test_offline_get_property:
+ *
+ * Returns: (transfer full): the value of a property of the Offline interface,
+ * read from the daemon.
+ */
+static GVariant *
+pk_test_offline_get_property (const gchar *property_name)
+{
+	g_autoptr(GDBusConnection) connection = NULL;
+	g_autoptr(GError) error = NULL;
+	g_autoptr(GVariant) reply = NULL;
+	GVariant *value = NULL;
+
+	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+	g_assert_no_error (error);
+	reply = g_dbus_connection_call_sync (
+	    connection,
+	    PK_DBUS_SERVICE,
+	    PK_DBUS_PATH,
+	    "org.freedesktop.DBus.Properties",
+	    "Get",
+	    g_variant_new ("(ss)", PK_DBUS_INTERFACE_OFFLINE, property_name),
+	    G_VARIANT_TYPE ("(v)"),
+	    G_DBUS_CALL_FLAGS_NONE,
+	    -1,
+	    NULL,
+	    &error);
+	g_assert_no_error (error);
+	g_assert_nonnull (reply);
+	g_variant_get (reply, "(v)", &value);
+	return value;
+}
+
 static void
 pk_test_offline_func (void)
 {
@@ -133,6 +168,18 @@ pk_test_offline_func (void)
 	g_autoptr(PkClient) client = NULL;
 	g_auto(GStrv) package_ids = NULL;
 	g_auto(GStrv) prepared_ids = NULL;
+	g_auto(GStrv) prepared_ids_dbus = NULL;
+	g_autoptr(GVariant) prepared = NULL;
+	g_autoptr(GVariant) prepared_upgrade = NULL;
+
+	/* nothing is prepared yet, which is no error */
+	prepared = pk_test_offline_get_property ("PreparedUpdate");
+	g_assert_true (g_variant_is_of_type (prepared, G_VARIANT_TYPE_VARDICT));
+	g_assert_cmpuint (g_variant_n_children (prepared), ==, 0);
+	g_clear_pointer (&prepared, g_variant_unref);
+	prepared_upgrade = pk_test_offline_get_property ("PreparedUpgrade");
+	g_assert_true (g_variant_is_of_type (prepared_upgrade, G_VARIANT_TYPE_VARDICT));
+	g_assert_cmpuint (g_variant_n_children (prepared_upgrade), ==, 0);
 
 	/* set up an offline update */
 	client = pk_client_new ();
@@ -156,6 +203,13 @@ pk_test_offline_func (void)
 	g_assert_nonnull (prepared_ids);
 	g_assert_cmpuint (g_strv_length (prepared_ids), ==, 1);
 	g_assert_cmpstr (prepared_ids[0], ==, "powertop;1.8-1.fc8;i386;fedora;");
+
+	/* the daemon tells the same */
+	prepared = pk_test_offline_get_property ("PreparedUpdate");
+	g_assert_true (g_variant_lookup (prepared, "package-ids", "^as", &prepared_ids_dbus));
+	g_assert_cmpuint (g_strv_length (prepared_ids_dbus), ==, 1);
+	g_assert_cmpstr (prepared_ids_dbus[0], ==, "powertop;1.8-1.fc8;i386;fedora;");
+	g_clear_pointer (&prepared, g_variant_unref);
 
 	/* "unset" is not a way to arm (or later disarm) the trigger */
 	ret = pk_offline_trigger (PK_OFFLINE_ACTION_UNSET,
@@ -228,6 +282,8 @@ pk_test_offline_func (void)
 	g_assert (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
 	g_assert (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
 	g_assert (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
+	prepared = pk_test_offline_get_property ("PreparedUpdate");
+	g_assert_cmpuint (g_variant_n_children (prepared), ==, 0);
 }
 
 /*

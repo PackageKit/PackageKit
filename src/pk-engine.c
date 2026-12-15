@@ -95,7 +95,9 @@ struct _PkEngine
 	const gchar *backend_description;
 	const gchar *backend_author;
 	gchar *os_id;
-	gchar **reboot_package_ids; /* NULL if no system restart is pending */
+	gchar **reboot_package_ids;	    /* NULL if no system restart is pending */
+	GVariant *offline_prepared_update;  /* a{sv}, empty if nothing is prepared */
+	GVariant *offline_prepared_upgrade; /* a{sv}, empty if nothing is prepared */
 	guint timeout_priority_id;
 	guint timeout_normal_id;
 	PolkitAuthority *authority;
@@ -852,22 +854,6 @@ pk_engine_binary_file_changed_cb (GFileMonitor *file_monitor,
 	engine->notify_clients_of_upgrade = TRUE;
 }
 
-static void
-pk_engine_offline_file_changed_cb (GFileMonitor *file_monitor,
-				   GFile *file,
-				   GFile *other_file,
-				   GFileMonitorEvent event_type,
-				   PkEngine *engine)
-{
-	gboolean ret;
-	g_return_if_fail (PK_IS_ENGINE (engine));
-
-	ret = g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS);
-	pk_engine_emit_offline_property_changed (engine,
-						 "UpdatePrepared",
-						 g_variant_new_boolean (ret));
-}
-
 /*
  * pk_engine_set_error_from_offline:
  *
@@ -894,45 +880,120 @@ pk_engine_set_error_from_offline (GError **error, const GError *error_offline)
 	    error_offline->message);
 }
 
+/*
+ * pk_engine_offline_read_prepared_update:
+ *
+ * Returns: (transfer full): the value of the PreparedUpdate property as it
+ * is on disk, an empty dictionary if no update is prepared.
+ */
 static GVariant *
-pk_engine_offline_get_prepared_upgrade_property (GError **error)
+pk_engine_offline_read_prepared_update (void)
+{
+	GVariantBuilder builder;
+	GVariantBuilder ids_builder;
+	g_auto(GStrv) package_ids = NULL;
+	g_autoptr(GError) error = NULL;
+
+	g_variant_builder_init (&builder, G_VARIANT_TYPE_VARDICT);
+	package_ids = pk_offline_get_prepared_ids (&error);
+	if (package_ids == NULL) {
+		if (error != NULL &&
+		    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
+			g_debug ("ignoring the prepared offline update: %s", error->message);
+		return g_variant_ref_sink (g_variant_builder_end (&builder));
+	}
+
+	/* the file may be damaged, and anything that is no package ID must not
+	 * end up on the bus */
+	g_variant_builder_init (&ids_builder, G_VARIANT_TYPE_STRING_ARRAY);
+	for (guint i = 0; package_ids[i] != NULL; i++) {
+		if (package_ids[i][0] == '\0')
+			continue;
+		if (!pk_package_id_check (package_ids[i])) {
+			g_debug ("ignoring the prepared offline update: invalid package ID");
+			g_variant_builder_clear (&ids_builder);
+			return g_variant_ref_sink (g_variant_builder_end (&builder));
+		}
+		g_variant_builder_add (&ids_builder, "s", package_ids[i]);
+	}
+	g_variant_builder_add (&builder,
+			       "{sv}",
+			       "package-ids",
+			       g_variant_builder_end (&ids_builder));
+	return g_variant_ref_sink (g_variant_builder_end (&builder));
+}
+
+/*
+ * pk_engine_offline_read_prepared_upgrade:
+ *
+ * Returns: (transfer full): the value of the PreparedUpgrade property as it
+ * is on disk, an empty dictionary if no system upgrade is prepared.
+ */
+static GVariant *
+pk_engine_offline_read_prepared_upgrade (void)
 {
 	GVariantBuilder builder;
 	g_autofree gchar *name = NULL;
 	g_autofree gchar *version = NULL;
-	g_autoptr(GError) error_local = NULL;
+	g_autoptr(GError) error = NULL;
 
-	if (!pk_offline_get_prepared_upgrade (&name, &version, &error_local)) {
-		pk_engine_set_error_from_offline (error, error_local);
-		return NULL;
+	g_variant_builder_init (&builder, G_VARIANT_TYPE_VARDICT);
+	if (pk_offline_get_prepared_upgrade (&name, &version, &error)) {
+		if (name != NULL)
+			g_variant_builder_add (&builder,
+					       "{sv}",
+					       "name",
+					       g_variant_new_string (name));
+		if (version != NULL)
+			g_variant_builder_add (&builder,
+					       "{sv}",
+					       "version",
+					       g_variant_new_string (version));
+	} else if (!g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
+		g_debug ("ignoring the prepared offline system upgrade: %s", error->message);
 	}
+	return g_variant_ref_sink (g_variant_builder_end (&builder));
+}
 
-	g_variant_builder_init (&builder, G_VARIANT_TYPE ("a{sv}"));
-	if (name != NULL)
-		g_variant_builder_add (&builder, "{sv}", "name", g_variant_new ("s", name));
-	if (version != NULL)
-		g_variant_builder_add (&builder, "{sv}", "version", g_variant_new ("s", version));
-	return g_variant_builder_end (&builder);
+/*
+ * pk_engine_offline_refresh_prepared:
+ *
+ * Reads what is prepared for an offline update and a system upgrade again,
+ * and tells the clients if any of it changed.
+ */
+static void
+pk_engine_offline_refresh_prepared (PkEngine *engine)
+{
+	g_autoptr(GVariant) update = pk_engine_offline_read_prepared_update ();
+	g_autoptr(GVariant) upgrade = pk_engine_offline_read_prepared_upgrade ();
+
+	if (engine->offline_prepared_update == NULL ||
+	    !g_variant_equal (update, engine->offline_prepared_update)) {
+		g_clear_pointer (&engine->offline_prepared_update, g_variant_unref);
+		engine->offline_prepared_update = g_steal_pointer (&update);
+		pk_engine_emit_offline_property_changed (engine,
+							 "PreparedUpdate",
+							 engine->offline_prepared_update);
+	}
+	if (engine->offline_prepared_upgrade == NULL ||
+	    !g_variant_equal (upgrade, engine->offline_prepared_upgrade)) {
+		g_clear_pointer (&engine->offline_prepared_upgrade, g_variant_unref);
+		engine->offline_prepared_upgrade = g_steal_pointer (&upgrade);
+		pk_engine_emit_offline_property_changed (engine,
+							 "PreparedUpgrade",
+							 engine->offline_prepared_upgrade);
+	}
 }
 
 static void
-pk_engine_offline_upgrade_file_changed_cb (GFileMonitor *file_monitor,
-					   GFile *file,
-					   GFile *other_file,
-					   GFileMonitorEvent event_type,
-					   PkEngine *engine)
+pk_engine_offline_prepared_file_changed_cb (GFileMonitor *file_monitor,
+					    GFile *file,
+					    GFile *other_file,
+					    GFileMonitorEvent event_type,
+					    PkEngine *engine)
 {
-	GVariant *prepared_upgrade;
-	gboolean ret;
 	g_return_if_fail (PK_IS_ENGINE (engine));
-
-	ret = g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS);
-	pk_engine_emit_offline_property_changed (engine,
-						 "UpgradePrepared",
-						 g_variant_new_boolean (ret));
-
-	prepared_upgrade = pk_engine_offline_get_prepared_upgrade_property (NULL);
-	pk_engine_emit_offline_property_changed (engine, "PreparedUpgrade", prepared_upgrade);
+	pk_engine_offline_refresh_prepared (engine);
 }
 
 static void
@@ -983,7 +1044,7 @@ pk_engine_setup_file_monitors (PkEngine *engine)
 	}
 	g_signal_connect (engine->monitor_offline,
 			  "changed",
-			  G_CALLBACK (pk_engine_offline_file_changed_cb),
+			  G_CALLBACK (pk_engine_offline_prepared_file_changed_cb),
 			  engine);
 
 	/* set up the prepared system upgrade monitor */
@@ -996,7 +1057,7 @@ pk_engine_setup_file_monitors (PkEngine *engine)
 	}
 	g_signal_connect (engine->monitor_offline_upgrade,
 			  "changed",
-			  G_CALLBACK (pk_engine_offline_upgrade_file_changed_cb),
+			  G_CALLBACK (pk_engine_offline_prepared_file_changed_cb),
 			  engine);
 }
 
@@ -1061,18 +1122,15 @@ pk_engine_offline_get_property (GDBusConnection *connection_,
 		return g_variant_new_string (pk_offline_action_to_string (action));
 	}
 
-	/* stat the file */
-	if (g_strcmp0 (property_name, "UpdatePrepared") == 0) {
-		gboolean ret;
-		ret = g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS);
-		return g_variant_new_boolean (ret);
+	/* the file monitors are not instant, so make sure we answer with what
+	 * is on disk right now */
+	if (g_strcmp0 (property_name, "PreparedUpdate") == 0) {
+		pk_engine_offline_refresh_prepared (engine);
+		return g_variant_ref (engine->offline_prepared_update);
 	}
-
-	/* stat the file */
-	if (g_strcmp0 (property_name, "UpgradePrepared") == 0) {
-		gboolean ret;
-		ret = g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS);
-		return g_variant_new_boolean (ret);
+	if (g_strcmp0 (property_name, "PreparedUpgrade") == 0) {
+		pk_engine_offline_refresh_prepared (engine);
+		return g_variant_ref (engine->offline_prepared_upgrade);
 	}
 
 	if (g_strcmp0 (property_name, "UpdateTriggered") == 0) {
@@ -1083,10 +1141,6 @@ pk_engine_offline_get_property (GDBusConnection *connection_,
 	if (g_strcmp0 (property_name, "UpgradeTriggered") == 0) {
 		return g_variant_new_boolean (
 		    pk_engine_offline_is_triggered (pk_offline_get_prepared_upgrade_filename ()));
-	}
-
-	if (g_strcmp0 (property_name, "PreparedUpgrade") == 0) {
-		return pk_engine_offline_get_prepared_upgrade_property (error);
 	}
 
 	/* return an error */
@@ -1462,7 +1516,6 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 {
 	PkEngineOfflineAsyncHelper *helper = (PkEngineOfflineAsyncHelper *) user_data;
 	PkOfflineAction action;
-	GVariant *prepared_upgrade;
 	gboolean ret;
 	g_autofree gchar *link = NULL;
 	g_autofree gchar *name = NULL;
@@ -1552,10 +1605,7 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 	    g_variant_new_boolean (g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) ==
 				   0));
 
-	prepared_upgrade = pk_engine_offline_get_prepared_upgrade_property (NULL);
-	pk_engine_emit_offline_property_changed (helper->engine,
-						 "PreparedUpgrade",
-						 prepared_upgrade);
+	pk_engine_offline_refresh_prepared (helper->engine);
 
 	g_dbus_method_invocation_return_value (helper->invocation, NULL);
 	pk_engine_offline_helper_free (helper);
@@ -1682,29 +1732,6 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 		    NULL,
 		    pk_engine_offline_helper_cb,
 		    helper);
-		return;
-	}
-	if (g_strcmp0 (method_name, "GetPrepared") == 0) {
-		g_auto(GStrv) package_ids = NULL;
-		GVariant *value = NULL;
-
-		/* nothing being prepared is no error here, we return an empty list */
-		package_ids = pk_offline_get_prepared_ids (&error);
-		if (package_ids == NULL && error != NULL &&
-		    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
-			g_autoptr(GError) error_engine = NULL;
-
-			pk_engine_set_error_from_offline (&error_engine, error);
-			g_dbus_method_invocation_return_gerror (invocation, error_engine);
-			return;
-		}
-
-		if (package_ids != NULL) {
-			value = g_variant_new ("(^as)", package_ids);
-		} else {
-			value = g_variant_new ("(as)", NULL);
-		}
-		g_dbus_method_invocation_return_value (invocation, value);
 		return;
 	}
 	if (g_strcmp0 (method_name, "GetResults") == 0) {
@@ -1944,6 +1971,8 @@ pk_engine_finalize (GObject *object)
 	g_object_unref (engine->dbus);
 	g_strfreev (engine->mime_types);
 	g_strfreev (engine->reboot_package_ids);
+	g_clear_pointer (&engine->offline_prepared_update, g_variant_unref);
+	g_clear_pointer (&engine->offline_prepared_upgrade, g_variant_unref);
 	g_free (engine->os_id);
 
 	G_OBJECT_CLASS (pk_engine_parent_class)->finalize (object);
@@ -1960,6 +1989,8 @@ pk_engine_new (GKeyFile *conf)
 	engine = g_object_new (PK_TYPE_ENGINE, NULL);
 	engine->conf = g_key_file_ref (conf);
 	engine->reboot_package_ids = pk_util_reboot_state_load (conf);
+	engine->offline_prepared_update = pk_engine_offline_read_prepared_update ();
+	engine->offline_prepared_upgrade = pk_engine_offline_read_prepared_upgrade ();
 
 	/* clear the download cache */
 	cache_dir = pk_util_get_cache_dir (conf);
