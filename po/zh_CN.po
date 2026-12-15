@@ -23,7 +23,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-10-22 10:19+0200\n"
+"POT-Creation-Date: 2026-12-12 08:28+0100\n"
 "PO-Revision-Date: 2026-12-04 09:51+0000\n"
 "Last-Translator: xiezhihai <xiezhihai@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/projects/packagekit/translations/zh_Hans/>\n"
@@ -306,79 +306,82 @@ msgstr "离线更新已取消"
 msgid "Unknown offline-update request: %s"
 msgstr "未知的离线更新请求：%s"
 
-#. TRANSLATORS: Description for pkgcli install-sig
+#. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
-msgid "Install a package signature for GPG verification."
-msgstr "为 GPG 验证安装软件包签名。"
+msgid "Trust the signing key with the given ID for verifying packages."
+msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1020
+#: client/pkgc-manage.c:1019
 msgid "Attempt to repair the package management system."
 msgstr "尝试修复包管理系统。"
 
-#: client/pkgc-manage.c:1036
+#: client/pkgc-manage.c:1035
 msgid "System repaired successfully"
 msgstr "包管理系统修复成功"
 
-#. TRANSLATORS: Description for pkgcli quit
-#: client/pkgc-manage.c:1058
-msgid "Safely terminate the PackageKit daemon."
-msgstr "安全地终止 PackageKit 服务。"
+#. TRANSLATORS: Description for pkgcli yield
+#: client/pkgc-manage.c:1057
+msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
+msgstr ""
 
-#: client/pkgc-manage.c:1064
-#, c-format
-msgid "Failed to send daemon quit request: %s"
-msgstr "无法发送守护进程退出请求：%s"
+#: client/pkgc-manage.c:1067
+#, fuzzy, c-format
+#| msgid "Failed to load the backend: %s"
+msgid "Failed to make the daemon yield: %s"
+msgstr "无法加载后端：%s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1084
+#: client/pkgc-manage.c:1087
 msgid "Refresh package metadata"
 msgstr "刷新软件包元数据"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1091
+#: client/pkgc-manage.c:1094
 msgid "Install packages"
 msgstr "安装软件包"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1098
+#: client/pkgc-manage.c:1101
 msgid "Remove packages"
 msgstr "移除软件包"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1105
+#: client/pkgc-manage.c:1108
 msgid "Update packages"
 msgstr "更新软件包"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1112
+#: client/pkgc-manage.c:1115
 msgid "Upgrade the operating system to a new release"
 msgstr "将操作系统升级到新版本"
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1119
+#: client/pkgc-manage.c:1122
 msgid "Download packages"
 msgstr "下载软件包"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1126
+#: client/pkgc-manage.c:1129
 msgid "Manage offline system updates"
 msgstr "管理离线系统更新"
 
-#. TRANSLATORS: Description for install-sig command in pkgcli help
-#: client/pkgc-manage.c:1133
-msgid "Install package signature"
+#. TRANSLATORS: Description for trust-key command in pkgcli help
+#: client/pkgc-manage.c:1136
+#, fuzzy
+#| msgid "Install package signature"
+msgid "Trust a package signing key"
 msgstr "安装软件包签名"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1140
+#: client/pkgc-manage.c:1143
 msgid "Repair package system"
 msgstr "修复包管理系统"
 
-#. TRANSLATORS: Description for quit command in pkgcli help
-#: client/pkgc-manage.c:1147
-msgid "Safely stop the PackageKit daemon"
-msgstr "安全地停止 PackageKit 服务进程"
+#. TRANSLATORS: Description for yield command in pkgcli help
+#: client/pkgc-manage.c:1150
+msgid "Stop all pending tasks and quit the daemon"
+msgstr ""
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1204,27 +1207,29 @@ msgid "User aborted selection"
 msgstr "用户已终止选择"
 
 #. SECURITY:
-#. - Normal users are allowed to cancel their own task without
-#. authentication, but a different user id needs the admin password
-#. to cancel another users task.
-#: data/policy/org.freedesktop.packagekit.policy.in:22
-msgid "Cancel foreign task"
-msgstr "取消其他用户的任务"
+#. - Used by native package managers that need the package database
+#. for themselves. It stops the waiting and background tasks of all
+#. users and refuses new ones until the daemon has quit. If this
+#. action were available without authentication, any user could keep
+#. the system from ever being updated.
+#: data/policy/org.freedesktop.packagekit.policy.in:25
+msgid "Stop all software tasks and quit"
+msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:23
-msgid "Authentication is required to cancel a task that was not started by yourself"
-msgstr "取消一项不是由您启动的任务需要认证"
+#: data/policy/org.freedesktop.packagekit.policy.in:26
+msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
+msgstr ""
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
 #. from signed repositories, because otherwise the system is
 #. only as secure as the least-secure package available in the
 #. repositories.
-#: data/policy/org.freedesktop.packagekit.policy.in:39
+#: data/policy/org.freedesktop.packagekit.policy.in:42
 msgid "Install signed package"
 msgstr "安装已签名软件包"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:40
+#: data/policy/org.freedesktop.packagekit.policy.in:43
 msgid "Authentication is required to install software"
 msgstr "安装软件需要认证"
 
@@ -1233,11 +1238,11 @@ msgstr "安装软件需要认证"
 #. unrecognised packages, as allowing users to do this without a
 #. password would be a massive security hole.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:56
+#: data/policy/org.freedesktop.packagekit.policy.in:59
 msgid "Install untrusted local file"
 msgstr "安装未受信任的本地文件"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:57
+#: data/policy/org.freedesktop.packagekit.policy.in:60
 msgid "Authentication is required to install untrusted software"
 msgstr "安装未受信任的软件需要认证"
 
@@ -1247,11 +1252,11 @@ msgstr "安装未受信任的软件需要认证"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:75
+#: data/policy/org.freedesktop.packagekit.policy.in:78
 msgid "Install already installed package again"
 msgstr "重新安装已安装的软件包"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:76
+#: data/policy/org.freedesktop.packagekit.policy.in:79
 msgid "Authentication is required to reinstall software"
 msgstr "重新安装软件需要认证"
 
@@ -1261,11 +1266,11 @@ msgstr "重新安装软件需要认证"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:93
+#: data/policy/org.freedesktop.packagekit.policy.in:96
 msgid "Install older version of installed package"
 msgstr "安装已安装软件包的较旧版本"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:94
+#: data/policy/org.freedesktop.packagekit.policy.in:97
 msgid "Authentication is required to downgrade software"
 msgstr "降级软件需要认证"
 
@@ -1274,11 +1279,11 @@ msgstr "降级软件需要认证"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:111
+#: data/policy/org.freedesktop.packagekit.policy.in:114
 msgid "Trust a key used for signing software"
 msgstr "信任签名软件所用的密钥"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:112
+#: data/policy/org.freedesktop.packagekit.policy.in:115
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "信任软件包签名所用的密钥需要认证"
 
@@ -1287,11 +1292,11 @@ msgstr "信任软件包签名所用的密钥需要认证"
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:128
+#: data/policy/org.freedesktop.packagekit.policy.in:131
 msgid "Accept EULA"
 msgstr "接受最终用户许可协议（EULA）"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:129
+#: data/policy/org.freedesktop.packagekit.policy.in:132
 msgid "Authentication is required to accept a EULA"
 msgstr "接受最终用户许可协议（EULA）需要认证"
 
@@ -1308,11 +1313,11 @@ msgstr "接受最终用户许可协议（EULA）需要认证"
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:152 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
 msgid "Remove package"
 msgstr "移除软件包"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:153
+#: data/policy/org.freedesktop.packagekit.policy.in:156
 msgid "Authentication is required to remove software"
 msgstr "移除软件需要认证"
 
@@ -1322,11 +1327,11 @@ msgstr "移除软件需要认证"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:171
+#: data/policy/org.freedesktop.packagekit.policy.in:174
 msgid "Update software"
 msgstr "更新软件"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:172
+#: data/policy/org.freedesktop.packagekit.policy.in:175
 msgid "Authentication is required to update software"
 msgstr "更新软件需要认证"
 
@@ -1334,33 +1339,33 @@ msgstr "更新软件需要认证"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:187
+#: data/policy/org.freedesktop.packagekit.policy.in:190
 msgid "Change software repository parameters"
 msgstr "更改软件仓库参数"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:188
+#: data/policy/org.freedesktop.packagekit.policy.in:191
 msgid "Authentication is required to change software repository parameters"
 msgstr "更改软件仓库参数需要认证"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:202
+#: data/policy/org.freedesktop.packagekit.policy.in:205
 msgid "Refresh system repositories"
 msgstr "刷新系统仓库"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:203
+#: data/policy/org.freedesktop.packagekit.policy.in:206
 msgid "Authentication is required to refresh the system repositories"
 msgstr "刷新系统仓库需要认证"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:217
+#: data/policy/org.freedesktop.packagekit.policy.in:220
 msgid "Set network proxy"
 msgstr "设置网络代理"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:218
+#: data/policy/org.freedesktop.packagekit.policy.in:221
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "设置下载软件所用的代理服务器需要认证"
 
@@ -1368,11 +1373,11 @@ msgstr "设置下载软件所用的代理服务器需要认证"
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:233
+#: data/policy/org.freedesktop.packagekit.policy.in:236
 msgid "Upgrade the operating system"
 msgstr "升级操作系统"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:234
+#: data/policy/org.freedesktop.packagekit.policy.in:237
 msgid "Authentication is required to upgrade the operating system"
 msgstr "升级操作系统需要认证"
 
@@ -1380,11 +1385,11 @@ msgstr "升级操作系统需要认证"
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:249
+#: data/policy/org.freedesktop.packagekit.policy.in:252
 msgid "Repair System"
 msgstr "修复系统"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:250
+#: data/policy/org.freedesktop.packagekit.policy.in:253
 msgid "Authentication is required to repair the installed software"
 msgstr "修复已安装软件需要认证"
 
@@ -1395,24 +1400,24 @@ msgstr "修复已安装软件需要认证"
 #. - Normal users require admin authentication to upgrade the system
 #. to a new distribution since this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:264
-#: data/policy/org.freedesktop.packagekit.policy.in:280
+#: data/policy/org.freedesktop.packagekit.policy.in:267
+#: data/policy/org.freedesktop.packagekit.policy.in:283
 msgid "Trigger offline updates"
 msgstr "触发离线更新"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:265
-#: data/policy/org.freedesktop.packagekit.policy.in:281
+#: data/policy/org.freedesktop.packagekit.policy.in:268
+#: data/policy/org.freedesktop.packagekit.policy.in:284
 msgid "Authentication is required to trigger offline updates"
 msgstr "触发离线更新需要认证"
 
 #. SECURITY:
 #. - Normal users are able to clear the updates message that is
 #. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:295
+#: data/policy/org.freedesktop.packagekit.policy.in:298
 msgid "Clear offline update message"
 msgstr "清除离线更新消息"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:296
+#: data/policy/org.freedesktop.packagekit.policy.in:299
 msgid "Authentication is required to clear the offline updates message"
 msgstr "清除离线更新消息需要认证"
 
@@ -1492,7 +1497,7 @@ msgstr "正在移除软件包"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1277
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
 msgid "Downloading packages"
 msgstr "正在下载软件包"
 
@@ -1625,267 +1630,267 @@ msgid "Show debugging options"
 msgstr "显示调试选项"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:1008
+#: lib/pk-enum.c:935
 msgid "Blocked"
 msgstr "已阻止"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1130
+#: lib/pk-enum.c:939 lib/pk-enum.c:1057
 msgid "Installed"
 msgstr "已安装"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:943
 msgid "Available"
 msgstr "可用"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:947
 msgid "Install"
 msgstr "安装"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:951
 msgid "Remove"
 msgstr "移除"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:1028
+#: lib/pk-enum.c:955
 msgid "Reinstall"
 msgstr "重装"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:1032
+#: lib/pk-enum.c:959
 msgid "Obsolete"
 msgstr "废弃"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:1036
+#: lib/pk-enum.c:963
 msgid "Downgrade"
 msgstr "降级"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:1040
+#: lib/pk-enum.c:967
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "更新"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:1044
+#: lib/pk-enum.c:971
 msgid "Security update"
 msgstr "安全更新"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:1048
+#: lib/pk-enum.c:975
 msgid "Enhancement update"
 msgstr "增强更新"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1000
 msgid "Downloading"
 msgstr "正在下载"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1077
+#: lib/pk-enum.c:1004
 msgid "Updating"
 msgstr "正在更新"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1081 lib/pk-enum.c:1216
+#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
 msgid "Installing"
 msgstr "正在安装"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1085 lib/pk-enum.c:1212
+#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
 msgid "Removing"
 msgstr "正在移除"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1089
+#: lib/pk-enum.c:1016
 msgid "Cleaning up"
 msgstr "正在清理"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1093
+#: lib/pk-enum.c:1020
 msgid "Obsoleting"
 msgstr "正在废弃"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1097
+#: lib/pk-enum.c:1024
 msgid "Reinstalling"
 msgstr "正在重新安装"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1122
+#: lib/pk-enum.c:1049
 msgid "Downloaded"
 msgstr "已下载"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1126
+#: lib/pk-enum.c:1053
 msgid "Updated"
 msgstr "更新日期"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1134
+#: lib/pk-enum.c:1061
 msgid "Removed"
 msgstr "已移除"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1138
+#: lib/pk-enum.c:1065
 msgid "Cleaned up"
 msgstr "已清理"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1142
+#: lib/pk-enum.c:1069
 msgid "Obsoleted"
 msgstr "已废弃"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1146
+#: lib/pk-enum.c:1073
 msgid "Reinstalled"
 msgstr "已重装"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1098
 msgid "Unknown role type"
 msgstr "未知角色类型"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1102
 msgid "Getting dependencies"
 msgstr "正在获取依赖关系"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1106
 msgid "Getting update details"
 msgstr "正在获取更新详情"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1111
 msgid "Getting details"
 msgstr "正在获取详细信息"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1115
 msgid "Getting dependents"
 msgstr "正在获取依赖信息"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1119
 msgid "Getting updates"
 msgstr "正在获取更新"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1123
 msgid "Searching by details"
 msgstr "正在按详细信息搜索"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1127
 msgid "Searching by file"
 msgstr "正在按文件搜索"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1204
+#: lib/pk-enum.c:1131
 msgid "Searching groups"
 msgstr "正在搜索分组"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1135
 msgid "Searching by name"
 msgstr "正在按名称搜索"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1147
 msgid "Installing files"
 msgstr "正在安装文件"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1224
+#: lib/pk-enum.c:1151
 msgid "Refreshing cache"
 msgstr "正在刷新缓存"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1228
+#: lib/pk-enum.c:1155
 msgid "Updating packages"
 msgstr "正在更新软件包"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1232
+#: lib/pk-enum.c:1159
 msgid "Canceling"
 msgstr "正在取消"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1236
+#: lib/pk-enum.c:1163
 msgid "Getting repositories"
 msgstr "正在获取仓库"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1240
+#: lib/pk-enum.c:1167
 msgid "Modifying repository"
 msgstr "正在修改仓库"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1244
+#: lib/pk-enum.c:1171
 msgid "Setting data"
 msgstr "正在设置数据"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1248
+#: lib/pk-enum.c:1175
 msgid "Removing repository"
 msgstr "正在移除仓库"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1252
+#: lib/pk-enum.c:1179
 msgid "Resolving"
 msgstr "正在解析"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1257
+#: lib/pk-enum.c:1184
 msgid "Getting file list"
 msgstr "正在获取文件列表"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1261
+#: lib/pk-enum.c:1188
 msgid "Getting provides"
 msgstr "正在获取提供描述"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1265
-msgid "Installing signature"
-msgstr "正在安装签名"
+#: lib/pk-enum.c:1192
+msgid "Trusting signing key"
+msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1269
+#: lib/pk-enum.c:1196
 msgid "Getting packages"
 msgstr "正在获取软件包"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1273
+#: lib/pk-enum.c:1200
 msgid "Accepting EULA"
 msgstr "正在接受最终用户许可协议（EULA）"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1281
+#: lib/pk-enum.c:1208
 msgid "Getting system upgrades"
 msgstr "正在获取系统升级"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1285
+#: lib/pk-enum.c:1212
 msgid "Getting transaction history"
 msgstr "正在获取事务历史"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1289
+#: lib/pk-enum.c:1216
 msgid "Upgrading the system"
 msgstr "正在升级操作系统"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1293
+#: lib/pk-enum.c:1220
 msgid "Repairing system"
 msgstr "正在修复包管理系统"
 
@@ -1906,167 +1911,169 @@ msgstr "需要指定软件源签名"
 
 #. TRANSLATORS: the package that is not signed by a known key
 #. TRANSLATORS: the package name that was trying to be installed
-#: lib/pk-task-text.c:113 lib/pk-task-text.c:184
+#: lib/pk-task-text.c:116 lib/pk-task-text.c:194
 msgid "Package"
 msgstr "软件包"
 
-#. TRANSLATORS: the package repository name
-#: lib/pk-task-text.c:116
-msgid "Software source name"
+#. TRANSLATORS: the ID of the package repository
+#: lib/pk-task-text.c:120
+#, fuzzy
+#| msgid "Software source name"
+msgid "Software source ID"
 msgstr "软件源名"
 
 #. TRANSLATORS: the key URL
-#: lib/pk-task-text.c:119
+#: lib/pk-task-text.c:124
 msgid "Key URL"
 msgstr "密钥网址"
 
 #. TRANSLATORS: the username of the key
-#: lib/pk-task-text.c:122
+#: lib/pk-task-text.c:128
 msgid "Key user"
 msgstr "密钥用户"
 
 #. TRANSLATORS: the key ID, usually a few hex digits
-#: lib/pk-task-text.c:125
+#: lib/pk-task-text.c:132
 msgid "Key ID"
 msgstr "密钥标识"
 
 #. TRANSLATORS: the key fingerprint, again, yet more hex
-#: lib/pk-task-text.c:128
+#: lib/pk-task-text.c:136
 msgid "Key fingerprint"
 msgstr "密钥指纹"
 
 #. TRANSLATORS: the timestamp (a bit like a machine readable time)
-#: lib/pk-task-text.c:131
+#: lib/pk-task-text.c:140
 msgid "Key Timestamp"
 msgstr "密钥时间戳"
 
 #. TRANSLATORS: ask the user if they want to import
-#: lib/pk-task-text.c:144
+#: lib/pk-task-text.c:154
 msgid "Do you accept this signature?"
 msgstr "您接受此签名吗？"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:149
+#: lib/pk-task-text.c:159
 msgid "The signature was not accepted."
 msgstr "签名未被接受。"
 
 #. TRANSLATORS: this is another name for a software licence that has to be read before installing
-#: lib/pk-task-text.c:181
+#: lib/pk-task-text.c:191
 msgid "End user licence agreement required"
 msgstr "需要接受最终用户许可协议"
 
 #. TRANSLATORS: the vendor (e.g. vmware) that is providing the EULA
-#: lib/pk-task-text.c:187
+#: lib/pk-task-text.c:197
 msgid "Vendor"
 msgstr "厂商"
 
 #. TRANSLATORS: the EULA text itself (long and boring)
-#: lib/pk-task-text.c:191
+#: lib/pk-task-text.c:201
 msgid "Agreement"
 msgstr "协议"
 
 #. TRANSLATORS: ask the user if they've read and accepted the EULA
-#: lib/pk-task-text.c:195
+#: lib/pk-task-text.c:205
 msgid "Do you accept this agreement?"
 msgstr "您是否接受此协议？"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:200
+#: lib/pk-task-text.c:210
 msgid "The agreement was not accepted."
 msgstr "此协议未被接受。"
 
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
-#: lib/pk-task-text.c:216
+#: lib/pk-task-text.c:226
 msgid "The following packages have to be removed, including their configuration files and data:"
 msgstr "必须删除以下软件包，包括它们的配置文件和数据："
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
-#: lib/pk-task-text.c:219
+#: lib/pk-task-text.c:229
 msgid "The following packages have to be removed:"
 msgstr "下列软件包必须移除："
 
 #. TRANSLATORS: When processing, we might have to install other dependencies
-#: lib/pk-task-text.c:224
+#: lib/pk-task-text.c:234
 msgid "The following packages have to be installed:"
 msgstr "下列软件包必须安装："
 
 #. TRANSLATORS: When processing, we might have to update other dependencies
-#: lib/pk-task-text.c:229
+#: lib/pk-task-text.c:239
 msgid "The following packages have to be updated:"
 msgstr "下列软件包必须更新："
 
 #. TRANSLATORS: When processing, we might have to reinstall other dependencies
-#: lib/pk-task-text.c:234
+#: lib/pk-task-text.c:244
 msgid "The following packages have to be reinstalled:"
 msgstr "下列软件包必须重新安装："
 
 #. TRANSLATORS: When processing, we might have to downgrade other dependencies
-#: lib/pk-task-text.c:239
+#: lib/pk-task-text.c:249
 msgid "The following packages have to be downgraded:"
 msgstr "下列软件包必须降级："
 
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
-#: lib/pk-task-text.c:245
+#: lib/pk-task-text.c:255
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
 msgstr "以下软件包必须被废弃，包括它们的配置文件和数据："
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
-#: lib/pk-task-text.c:248
+#: lib/pk-task-text.c:258
 msgid "The following packages have to be obsoleted:"
 msgstr "如下软件包必须废弃："
 
 #. TRANSLATORS: When processing, untrusted and non-verified packages may be encountered
-#: lib/pk-task-text.c:253
+#: lib/pk-task-text.c:263
 msgid "The following packages are untrusted:"
 msgstr "以下是未信任软件包："
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:301
+#: lib/pk-task-text.c:311
 #, c-format
 msgid "%u to install"
 msgid_plural "%u to install"
 msgstr[0] "%u 安装"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:305
+#: lib/pk-task-text.c:315
 #, c-format
 msgid "%u to update"
 msgid_plural "%u to update"
 msgstr[0] "%u 更新"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:309
+#: lib/pk-task-text.c:319
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
 msgstr[0] "%u 删除"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
-#: lib/pk-task-text.c:314
+#: lib/pk-task-text.c:324
 #, c-format
 msgid "%u to downgrade"
 msgid_plural "%u to downgrade"
 msgstr[0] "%u 降级"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are reinstalled
-#: lib/pk-task-text.c:321
+#: lib/pk-task-text.c:331
 #, c-format
 msgid "%u to reinstall"
 msgid_plural "%u to reinstall"
 msgstr[0] "%u to 重装"
 
 #. TRANSLATORS: separator between the parts of the transaction summary
-#: lib/pk-task-text.c:327
+#: lib/pk-task-text.c:337
 msgid ", "
 msgstr ", "
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
-#: lib/pk-task-text.c:439
+#: lib/pk-task-text.c:449
 msgid "Proceed with changes?"
 msgstr "继续更改？"
 
 #. TRANSLATORS: tell the user we didn't do anything
-#: lib/pk-task-text.c:444
+#: lib/pk-task-text.c:454
 msgid "The transaction did not proceed."
 msgstr "事务未继续。"
 
@@ -2192,37 +2199,59 @@ msgstr "无法加载配置文件：%s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:237
+#: src/pk-main.c:240
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "无法解析 auto：%s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:256
+#: src/pk-main.c:259
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "无法加载后端：%s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2588
+#: src/pk-transaction.c:2839
 msgid "The software is not from a trusted source."
 msgstr "此软件不是来自受信任源。"
 
-#: src/pk-transaction.c:2596
+#: src/pk-transaction.c:2847
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "不要更新这个软件包，除非您确信这么做是安全的。"
 
-#: src/pk-transaction.c:2598
+#: src/pk-transaction.c:2849
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "不要更新这些软件包，除非您确信这么做是安全的。"
 
-#: src/pk-transaction.c:2609
+#: src/pk-transaction.c:2860
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "不要安装这个软件包，除非您确信这么做是安全的。"
 
-#: src/pk-transaction.c:2611
+#: src/pk-transaction.c:2862
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "不要安装这些软件包，除非您确信这么做是安全的。"
+
+#~ msgid "Install a package signature for GPG verification."
+#~ msgstr "为 GPG 验证安装软件包签名。"
+
+#~ msgid "Safely terminate the PackageKit daemon."
+#~ msgstr "安全地终止 PackageKit 服务。"
+
+#, c-format
+#~ msgid "Failed to send daemon quit request: %s"
+#~ msgstr "无法发送守护进程退出请求：%s"
+
+#~ msgid "Safely stop the PackageKit daemon"
+#~ msgstr "安全地停止 PackageKit 服务进程"
+
+#~ msgid "Cancel foreign task"
+#~ msgstr "取消其他用户的任务"
+
+#~ msgid "Authentication is required to cancel a task that was not started by yourself"
+#~ msgstr "取消一项不是由您启动的任务需要认证"
+
+#~ msgid "Installing signature"
+#~ msgstr "正在安装签名"
 
 #~ msgid ""
 #~ "Upgrade all packages or perform a distribution upgrade.\n"

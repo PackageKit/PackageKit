@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-10-22 10:19+0200\n"
+"POT-Creation-Date: 2026-12-12 08:28+0100\n"
 "PO-Revision-Date: 2026-04-11 20:09+0000\n"
 "Last-Translator: \"Марко М. Костић\" <marko.m.kostic@gmail.com>\n"
 "Language-Team: Serbian (Latin script) <https://hosted.weblate.org/projects/packagekit/translations/sr_Latn/>\n"
@@ -295,79 +295,82 @@ msgstr "Ažuriranje van mreže je otkazano"
 msgid "Unknown offline-update request: %s"
 msgstr "Nepoznat zahtev za ažuriranje van mreže: %s"
 
-#. TRANSLATORS: Description for pkgcli install-sig
+#. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
-msgid "Install a package signature for GPG verification."
-msgstr "Instalirajte potpis paketa za GPG proveru."
+msgid "Trust the signing key with the given ID for verifying packages."
+msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1020
+#: client/pkgc-manage.c:1019
 msgid "Attempt to repair the package management system."
 msgstr "Pokušaj popravke sistema za upravljanje paketima."
 
-#: client/pkgc-manage.c:1036
+#: client/pkgc-manage.c:1035
 msgid "System repaired successfully"
 msgstr "Sistem je uspešno popravljen"
 
-#. TRANSLATORS: Description for pkgcli quit
-#: client/pkgc-manage.c:1058
-msgid "Safely terminate the PackageKit daemon."
-msgstr "Bezbedno okončajte uslužnika Paketskog pribora."
+#. TRANSLATORS: Description for pkgcli yield
+#: client/pkgc-manage.c:1057
+msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
+msgstr ""
 
-#: client/pkgc-manage.c:1064
-#, c-format
-msgid "Failed to send daemon quit request: %s"
-msgstr "Nisam uspeo da pošaljem zahtev za izlazak uslužnika: %s"
+#: client/pkgc-manage.c:1067
+#, fuzzy, c-format
+#| msgid "Failed to load the backend: %s"
+msgid "Failed to make the daemon yield: %s"
+msgstr "Nisam uspeo da učitam pozadinca: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1084
+#: client/pkgc-manage.c:1087
 msgid "Refresh package metadata"
 msgstr "Osveži metapodatke paketa"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1091
+#: client/pkgc-manage.c:1094
 msgid "Install packages"
 msgstr "Instaliraj pakete"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1098
+#: client/pkgc-manage.c:1101
 msgid "Remove packages"
 msgstr "Ukloni pakete"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1105
+#: client/pkgc-manage.c:1108
 msgid "Update packages"
 msgstr "Ažuriraj pakete"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1112
+#: client/pkgc-manage.c:1115
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1119
+#: client/pkgc-manage.c:1122
 msgid "Download packages"
 msgstr "Preuzmi pakete"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1126
+#: client/pkgc-manage.c:1129
 msgid "Manage offline system updates"
 msgstr "Upravljaj ažuriranjima sistema van mreže"
 
-#. TRANSLATORS: Description for install-sig command in pkgcli help
-#: client/pkgc-manage.c:1133
-msgid "Install package signature"
+#. TRANSLATORS: Description for trust-key command in pkgcli help
+#: client/pkgc-manage.c:1136
+#, fuzzy
+#| msgid "Install package signature"
+msgid "Trust a package signing key"
 msgstr "Instaliraj potpis paketa"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1140
+#: client/pkgc-manage.c:1143
 msgid "Repair package system"
 msgstr "Popravi sistem paketa"
 
-#. TRANSLATORS: Description for quit command in pkgcli help
-#: client/pkgc-manage.c:1147
-msgid "Safely stop the PackageKit daemon"
-msgstr "Bezbedno zaustavi uslužnika Paketskog pribora"
+#. TRANSLATORS: Description for yield command in pkgcli help
+#: client/pkgc-manage.c:1150
+msgid "Stop all pending tasks and quit the daemon"
+msgstr ""
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1218,27 +1221,29 @@ msgid "User aborted selection"
 msgstr "Korisnik je prekinuo izbor"
 
 #. SECURITY:
-#. - Normal users are allowed to cancel their own task without
-#. authentication, but a different user id needs the admin password
-#. to cancel another users task.
-#: data/policy/org.freedesktop.packagekit.policy.in:22
-msgid "Cancel foreign task"
-msgstr "Otkaži strani posao"
+#. - Used by native package managers that need the package database
+#. for themselves. It stops the waiting and background tasks of all
+#. users and refuses new ones until the daemon has quit. If this
+#. action were available without authentication, any user could keep
+#. the system from ever being updated.
+#: data/policy/org.freedesktop.packagekit.policy.in:25
+msgid "Stop all software tasks and quit"
+msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:23
-msgid "Authentication is required to cancel a task that was not started by yourself"
-msgstr "Potrebno je potvrđivanje identiteta za otkazivanje posla koji niste vi pokrenuli"
+#: data/policy/org.freedesktop.packagekit.policy.in:26
+msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
+msgstr ""
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
 #. from signed repositories, because otherwise the system is
 #. only as secure as the least-secure package available in the
 #. repositories.
-#: data/policy/org.freedesktop.packagekit.policy.in:39
+#: data/policy/org.freedesktop.packagekit.policy.in:42
 msgid "Install signed package"
 msgstr "Instaliraj potpisani paket"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:40
+#: data/policy/org.freedesktop.packagekit.policy.in:43
 msgid "Authentication is required to install software"
 msgstr "Potrebno je potvrđivanje identiteta za instaliranje softvera"
 
@@ -1247,11 +1252,11 @@ msgstr "Potrebno je potvrđivanje identiteta za instaliranje softvera"
 #. unrecognised packages, as allowing users to do this without a
 #. password would be a massive security hole.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:56
+#: data/policy/org.freedesktop.packagekit.policy.in:59
 msgid "Install untrusted local file"
 msgstr "Instaliraj nepoverljivu mesnu datoteku"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:57
+#: data/policy/org.freedesktop.packagekit.policy.in:60
 msgid "Authentication is required to install untrusted software"
 msgstr "Potrebno je potvrđivanje identiteta za nepoverljivog softvera"
 
@@ -1261,11 +1266,11 @@ msgstr "Potrebno je potvrđivanje identiteta za nepoverljivog softvera"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:75
+#: data/policy/org.freedesktop.packagekit.policy.in:78
 msgid "Install already installed package again"
 msgstr "Ponovo instaliraj već instalirani paket"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:76
+#: data/policy/org.freedesktop.packagekit.policy.in:79
 msgid "Authentication is required to reinstall software"
 msgstr "Potrebno je potvrđivanje identiteta za ponovno instaliranje softvera"
 
@@ -1275,11 +1280,11 @@ msgstr "Potrebno je potvrđivanje identiteta za ponovno instaliranje softvera"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:93
+#: data/policy/org.freedesktop.packagekit.policy.in:96
 msgid "Install older version of installed package"
 msgstr "Instaliraj starije izdanje instaliranog paketa"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:94
+#: data/policy/org.freedesktop.packagekit.policy.in:97
 msgid "Authentication is required to downgrade software"
 msgstr "Potrebno je potvrđivanje identiteta za razgrađivanje softvera"
 
@@ -1288,11 +1293,11 @@ msgstr "Potrebno je potvrđivanje identiteta za razgrađivanje softvera"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:111
+#: data/policy/org.freedesktop.packagekit.policy.in:114
 msgid "Trust a key used for signing software"
 msgstr "Veruj ključu korišćenom za potpisivanje softvera"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:112
+#: data/policy/org.freedesktop.packagekit.policy.in:115
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "Potrebno je potvrđivanje identiteta za smatranje ključa korišćenog za potpisivanje softvera kao poverljivim"
 
@@ -1301,11 +1306,11 @@ msgstr "Potrebno je potvrđivanje identiteta za smatranje ključa korišćenog z
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:128
+#: data/policy/org.freedesktop.packagekit.policy.in:131
 msgid "Accept EULA"
 msgstr "Prihvati dogovor o korišćenju"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:129
+#: data/policy/org.freedesktop.packagekit.policy.in:132
 msgid "Authentication is required to accept a EULA"
 msgstr "Potrebno je potvrđivanje identiteta za prihvatanje dogovora o korišćenju"
 
@@ -1322,11 +1327,11 @@ msgstr "Potrebno je potvrđivanje identiteta za prihvatanje dogovora o korišće
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:152 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
 msgid "Remove package"
 msgstr "Ukloni paket"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:153
+#: data/policy/org.freedesktop.packagekit.policy.in:156
 msgid "Authentication is required to remove software"
 msgstr "Potrebno je potvrđivanje identiteta za uklanjanje softvera"
 
@@ -1336,11 +1341,11 @@ msgstr "Potrebno je potvrđivanje identiteta za uklanjanje softvera"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:171
+#: data/policy/org.freedesktop.packagekit.policy.in:174
 msgid "Update software"
 msgstr "Ažuriraj softver"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:172
+#: data/policy/org.freedesktop.packagekit.policy.in:175
 msgid "Authentication is required to update software"
 msgstr "Potrebno je potvrđivanje identiteta za ažuriranje softvera"
 
@@ -1348,33 +1353,33 @@ msgstr "Potrebno je potvrđivanje identiteta za ažuriranje softvera"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:187
+#: data/policy/org.freedesktop.packagekit.policy.in:190
 msgid "Change software repository parameters"
 msgstr "Izmeni parametre riznice softvera"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:188
+#: data/policy/org.freedesktop.packagekit.policy.in:191
 msgid "Authentication is required to change software repository parameters"
 msgstr "Potrebno je potvrđivanje identiteta za izmenu parametara riznica softvera"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:202
+#: data/policy/org.freedesktop.packagekit.policy.in:205
 msgid "Refresh system repositories"
 msgstr "Osveži sistemske riznice"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:203
+#: data/policy/org.freedesktop.packagekit.policy.in:206
 msgid "Authentication is required to refresh the system repositories"
 msgstr "Potrebno je potvrđivanje identiteta za osvežavanje sistemskih riznica"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:217
+#: data/policy/org.freedesktop.packagekit.policy.in:220
 msgid "Set network proxy"
 msgstr "Postavi mrežnog posrednika"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:218
+#: data/policy/org.freedesktop.packagekit.policy.in:221
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "Potrebno je potvrđivanje identiteta za podešavanje mrežnog posrednika korišćenog za preuzimanje softvera"
 
@@ -1382,13 +1387,13 @@ msgstr "Potrebno je potvrđivanje identiteta za podešavanje mrežnog posrednika
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:233
+#: data/policy/org.freedesktop.packagekit.policy.in:236
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrade the operating system"
 msgstr "Nadogradi sistem"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:234
+#: data/policy/org.freedesktop.packagekit.policy.in:237
 msgid "Authentication is required to upgrade the operating system"
 msgstr "Potrebno je potvrđivanje identiteta za nadogradnju sistema"
 
@@ -1396,11 +1401,11 @@ msgstr "Potrebno je potvrđivanje identiteta za nadogradnju sistema"
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:249
+#: data/policy/org.freedesktop.packagekit.policy.in:252
 msgid "Repair System"
 msgstr "Popravi sistem"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:250
+#: data/policy/org.freedesktop.packagekit.policy.in:253
 msgid "Authentication is required to repair the installed software"
 msgstr "Potrebno je potvrđivanje identiteta za popravku instaliranog softvera"
 
@@ -1411,24 +1416,24 @@ msgstr "Potrebno je potvrđivanje identiteta za popravku instaliranog softvera"
 #. - Normal users require admin authentication to upgrade the system
 #. to a new distribution since this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:264
-#: data/policy/org.freedesktop.packagekit.policy.in:280
+#: data/policy/org.freedesktop.packagekit.policy.in:267
+#: data/policy/org.freedesktop.packagekit.policy.in:283
 msgid "Trigger offline updates"
 msgstr "Okini vanmrežna ažuriranja"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:265
-#: data/policy/org.freedesktop.packagekit.policy.in:281
+#: data/policy/org.freedesktop.packagekit.policy.in:268
+#: data/policy/org.freedesktop.packagekit.policy.in:284
 msgid "Authentication is required to trigger offline updates"
 msgstr "Potrebno je potvrđivanje identiteta za okidanje vanmrežnih ažuriranja"
 
 #. SECURITY:
 #. - Normal users are able to clear the updates message that is
 #. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:295
+#: data/policy/org.freedesktop.packagekit.policy.in:298
 msgid "Clear offline update message"
 msgstr "Očisti poruku vanmrežnog ažuriranja"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:296
+#: data/policy/org.freedesktop.packagekit.policy.in:299
 msgid "Authentication is required to clear the offline updates message"
 msgstr "Potrebno je potvrđivanje identiteta za čišćenje poruke vanmrežnih ažuriranja"
 
@@ -1508,7 +1513,7 @@ msgstr "Uklanjam pakete"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1277
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
 msgid "Downloading packages"
 msgstr "Preuzimam pakete"
 
@@ -1641,279 +1646,279 @@ msgid "Show debugging options"
 msgstr "Prikaži opcije pročišćavanja"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:1008
+#: lib/pk-enum.c:935
 msgid "Blocked"
 msgstr "Blokirano"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1130
+#: lib/pk-enum.c:939 lib/pk-enum.c:1057
 msgid "Installed"
 msgstr "Instaliran"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:943
 msgid "Available"
 msgstr "Dostupan"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:947
 msgid "Install"
 msgstr "Instaliraj"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:951
 msgid "Remove"
 msgstr "Ukloni"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:1028
+#: lib/pk-enum.c:955
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "Ponovo instaliran"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:1032
+#: lib/pk-enum.c:959
 msgid "Obsolete"
 msgstr "Zastarelo"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:1036
+#: lib/pk-enum.c:963
 msgid "Downgrade"
 msgstr "Razgradi"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:1040
+#: lib/pk-enum.c:967
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "Ažurira"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:1044
+#: lib/pk-enum.c:971
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "Bezbednosno"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:1048
+#: lib/pk-enum.c:975
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "Poboljšanje"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1000
 msgid "Downloading"
 msgstr "Preuzimam"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1077
+#: lib/pk-enum.c:1004
 msgid "Updating"
 msgstr "Ažuriram"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1081 lib/pk-enum.c:1216
+#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
 msgid "Installing"
 msgstr "Instaliram"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1085 lib/pk-enum.c:1212
+#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
 msgid "Removing"
 msgstr "Uklanjam"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1089
+#: lib/pk-enum.c:1016
 msgid "Cleaning up"
 msgstr "Čistim"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1093
+#: lib/pk-enum.c:1020
 msgid "Obsoleting"
 msgstr "Prevazilazim"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1097
+#: lib/pk-enum.c:1024
 msgid "Reinstalling"
 msgstr "Ponovo instaliram"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1122
+#: lib/pk-enum.c:1049
 msgid "Downloaded"
 msgstr "Preuzet"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1126
+#: lib/pk-enum.c:1053
 msgid "Updated"
 msgstr "Datum ažuriranja"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1134
+#: lib/pk-enum.c:1061
 msgid "Removed"
 msgstr "Uklonjen"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1138
+#: lib/pk-enum.c:1065
 msgid "Cleaned up"
 msgstr "Očišćen"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1142
+#: lib/pk-enum.c:1069
 msgid "Obsoleted"
 msgstr "Prevaziđen"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1146
+#: lib/pk-enum.c:1073
 msgid "Reinstalled"
 msgstr "Ponovo instaliran"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1098
 msgid "Unknown role type"
 msgstr "Nepoznata vrsta radnje"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1102
 msgid "Getting dependencies"
 msgstr "Dobavljam zavisnosti"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1106
 msgid "Getting update details"
 msgstr "Dobavljam pojedinosti o ažuriranju"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1111
 msgid "Getting details"
 msgstr "Dobavljam pojedinosti"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1115
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "Dobavljam zavisnosti"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1119
 msgid "Getting updates"
 msgstr "Dobavljam ažuriranja"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1123
 msgid "Searching by details"
 msgstr "Tražim po pojedinostima"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1127
 msgid "Searching by file"
 msgstr "Tražim po datotekama"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1204
+#: lib/pk-enum.c:1131
 msgid "Searching groups"
 msgstr "Tražim po grupama"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1135
 msgid "Searching by name"
 msgstr "Tražim po nazivu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1147
 msgid "Installing files"
 msgstr "Instaliram datoteke"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1224
+#: lib/pk-enum.c:1151
 msgid "Refreshing cache"
 msgstr "Osvežavam ostavu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1228
+#: lib/pk-enum.c:1155
 msgid "Updating packages"
 msgstr "Ažuriram pakete"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1232
+#: lib/pk-enum.c:1159
 msgid "Canceling"
 msgstr "Otkazujem"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1236
+#: lib/pk-enum.c:1163
 msgid "Getting repositories"
 msgstr "Dobavljam riznice"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1240
+#: lib/pk-enum.c:1167
 msgid "Modifying repository"
 msgstr "Menjam riznicu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1244
+#: lib/pk-enum.c:1171
 msgid "Setting data"
 msgstr "Podešavam podatke"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1248
+#: lib/pk-enum.c:1175
 msgid "Removing repository"
 msgstr "Uklanjam riznice"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1252
+#: lib/pk-enum.c:1179
 msgid "Resolving"
 msgstr "Rešavam"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1257
+#: lib/pk-enum.c:1184
 msgid "Getting file list"
 msgstr "Dobavljam spisak datoteka"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1261
+#: lib/pk-enum.c:1188
 msgid "Getting provides"
 msgstr "Dobavljam obezbeđivanja"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1265
-msgid "Installing signature"
-msgstr "Instaliram potpis"
+#: lib/pk-enum.c:1192
+msgid "Trusting signing key"
+msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1269
+#: lib/pk-enum.c:1196
 msgid "Getting packages"
 msgstr "Dobavljam pakete"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1273
+#: lib/pk-enum.c:1200
 msgid "Accepting EULA"
 msgstr "Prihvatam dozvolu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1281
+#: lib/pk-enum.c:1208
 msgid "Getting system upgrades"
 msgstr "Dobavljam nadogradnje sistema"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1285
+#: lib/pk-enum.c:1212
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "Dobavljam izvršenja"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1289
+#: lib/pk-enum.c:1216
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrading the system"
 msgstr "Nadogradi sistem"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1293
+#: lib/pk-enum.c:1220
 msgid "Repairing system"
 msgstr "Popravljam sistem"
 
@@ -1934,126 +1939,128 @@ msgstr "Neophodan je potpis izvora softvera"
 
 #. TRANSLATORS: the package that is not signed by a known key
 #. TRANSLATORS: the package name that was trying to be installed
-#: lib/pk-task-text.c:113 lib/pk-task-text.c:184
+#: lib/pk-task-text.c:116 lib/pk-task-text.c:194
 msgid "Package"
 msgstr "Paket"
 
-#. TRANSLATORS: the package repository name
-#: lib/pk-task-text.c:116
-msgid "Software source name"
+#. TRANSLATORS: the ID of the package repository
+#: lib/pk-task-text.c:120
+#, fuzzy
+#| msgid "Software source name"
+msgid "Software source ID"
 msgstr "Naziv izvora softvera"
 
 #. TRANSLATORS: the key URL
-#: lib/pk-task-text.c:119
+#: lib/pk-task-text.c:124
 msgid "Key URL"
 msgstr "Adresa ključa"
 
 #. TRANSLATORS: the username of the key
-#: lib/pk-task-text.c:122
+#: lib/pk-task-text.c:128
 msgid "Key user"
 msgstr "Korisnik ključa"
 
 #. TRANSLATORS: the key ID, usually a few hex digits
-#: lib/pk-task-text.c:125
+#: lib/pk-task-text.c:132
 msgid "Key ID"
 msgstr "ID ključa"
 
 #. TRANSLATORS: the key fingerprint, again, yet more hex
-#: lib/pk-task-text.c:128
+#: lib/pk-task-text.c:136
 msgid "Key fingerprint"
 msgstr "Otisak ključa"
 
 #. TRANSLATORS: the timestamp (a bit like a machine readable time)
-#: lib/pk-task-text.c:131
+#: lib/pk-task-text.c:140
 msgid "Key Timestamp"
 msgstr "Vremenska oznaka ključa"
 
 #. TRANSLATORS: ask the user if they want to import
-#: lib/pk-task-text.c:144
+#: lib/pk-task-text.c:154
 msgid "Do you accept this signature?"
 msgstr "Prihvatate li ovaj potpis?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:149
+#: lib/pk-task-text.c:159
 msgid "The signature was not accepted."
 msgstr "Ovaj potpis nije prihvaćen."
 
 #. TRANSLATORS: this is another name for a software licence that has to be read before installing
-#: lib/pk-task-text.c:181
+#: lib/pk-task-text.c:191
 msgid "End user licence agreement required"
 msgstr "Potrebno je da krajnji korisnik prihvati dozvolu"
 
 #. TRANSLATORS: the vendor (e.g. vmware) that is providing the EULA
-#: lib/pk-task-text.c:187
+#: lib/pk-task-text.c:197
 msgid "Vendor"
 msgstr "Izdavač"
 
 #. TRANSLATORS: the EULA text itself (long and boring)
-#: lib/pk-task-text.c:191
+#: lib/pk-task-text.c:201
 msgid "Agreement"
 msgstr "Sporazum"
 
 #. TRANSLATORS: ask the user if they've read and accepted the EULA
-#: lib/pk-task-text.c:195
+#: lib/pk-task-text.c:205
 msgid "Do you accept this agreement?"
 msgstr "Prihvatate li ovaj sporazum?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:200
+#: lib/pk-task-text.c:210
 msgid "The agreement was not accepted."
 msgstr "Sporazum nije prihvaćen."
 
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
-#: lib/pk-task-text.c:216
+#: lib/pk-task-text.c:226
 #, fuzzy
 #| msgid "The following packages have to be reinstalled:"
 msgid "The following packages have to be removed, including their configuration files and data:"
 msgstr "Sledeći paketi biće ponovo instalirani:"
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
-#: lib/pk-task-text.c:219
+#: lib/pk-task-text.c:229
 msgid "The following packages have to be removed:"
 msgstr "Sledeći paketi biće uklonjeni:"
 
 #. TRANSLATORS: When processing, we might have to install other dependencies
-#: lib/pk-task-text.c:224
+#: lib/pk-task-text.c:234
 msgid "The following packages have to be installed:"
 msgstr "Sledeći paketi biće instalirani:"
 
 #. TRANSLATORS: When processing, we might have to update other dependencies
-#: lib/pk-task-text.c:229
+#: lib/pk-task-text.c:239
 msgid "The following packages have to be updated:"
 msgstr "Sledeći paketi biće ažurirani:"
 
 #. TRANSLATORS: When processing, we might have to reinstall other dependencies
-#: lib/pk-task-text.c:234
+#: lib/pk-task-text.c:244
 msgid "The following packages have to be reinstalled:"
 msgstr "Sledeći paketi biće ponovo instalirani:"
 
 #. TRANSLATORS: When processing, we might have to downgrade other dependencies
-#: lib/pk-task-text.c:239
+#: lib/pk-task-text.c:249
 msgid "The following packages have to be downgraded:"
 msgstr "Sledeći paketi biće razgrađeni:"
 
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
-#: lib/pk-task-text.c:245
+#: lib/pk-task-text.c:255
 #, fuzzy
 #| msgid "The following packages have to be obsoleted:"
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
 msgstr "Sledeći paketi biće zastareli:"
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
-#: lib/pk-task-text.c:248
+#: lib/pk-task-text.c:258
 msgid "The following packages have to be obsoleted:"
 msgstr "Sledeći paketi biće zastareli:"
 
 #. TRANSLATORS: When processing, untrusted and non-verified packages may be encountered
-#: lib/pk-task-text.c:253
+#: lib/pk-task-text.c:263
 msgid "The following packages are untrusted:"
 msgstr "Sledeći paketi su nepoverljivi:"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:301
+#: lib/pk-task-text.c:311
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to install"
@@ -2063,7 +2070,7 @@ msgstr[1] "Ponovo instaliran"
 msgstr[2] "Ponovo instaliran"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:305
+#: lib/pk-task-text.c:315
 #, fuzzy, c-format
 #| msgid "Security"
 msgid "%u to update"
@@ -2073,7 +2080,7 @@ msgstr[1] "Bezbednosno"
 msgstr[2] "Bezbednosno"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:309
+#: lib/pk-task-text.c:319
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
@@ -2082,7 +2089,7 @@ msgstr[1] ""
 msgstr[2] ""
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
-#: lib/pk-task-text.c:314
+#: lib/pk-task-text.c:324
 #, fuzzy, c-format
 #| msgid "Downgrade"
 msgid "%u to downgrade"
@@ -2092,7 +2099,7 @@ msgstr[1] "Razgradi"
 msgstr[2] "Razgradi"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are reinstalled
-#: lib/pk-task-text.c:321
+#: lib/pk-task-text.c:331
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to reinstall"
@@ -2102,17 +2109,17 @@ msgstr[1] "Ponovo instaliran"
 msgstr[2] "Ponovo instaliran"
 
 #. TRANSLATORS: separator between the parts of the transaction summary
-#: lib/pk-task-text.c:327
+#: lib/pk-task-text.c:337
 msgid ", "
 msgstr ""
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
-#: lib/pk-task-text.c:439
+#: lib/pk-task-text.c:449
 msgid "Proceed with changes?"
 msgstr "Da nastavim sa izmenama?"
 
 #. TRANSLATORS: tell the user we didn't do anything
-#: lib/pk-task-text.c:444
+#: lib/pk-task-text.c:454
 msgid "The transaction did not proceed."
 msgstr "Izvršavanje nije nastavljeno."
 
@@ -2238,37 +2245,59 @@ msgstr "Nisam uspeo da učitam datoteku podešavanja: %s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:237
+#: src/pk-main.c:240
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "Nisam uspeo da razrešim auto: %s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:256
+#: src/pk-main.c:259
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "Nisam uspeo da učitam pozadinca: %s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2588
+#: src/pk-transaction.c:2839
 msgid "The software is not from a trusted source."
 msgstr "Ovaj softver nije sa poverljivog izvora."
 
-#: src/pk-transaction.c:2596
+#: src/pk-transaction.c:2847
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "Nemojte ažurirati ovaj paket osim ako niste sigurni da je bezbedno."
 
-#: src/pk-transaction.c:2598
+#: src/pk-transaction.c:2849
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "Nemojte ažurirati ove pakete osim ako niste sigurni da je bezbedno."
 
-#: src/pk-transaction.c:2609
+#: src/pk-transaction.c:2860
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "Nemojte instalirati ovaj paket osim ako niste sigurni da je bezbedno."
 
-#: src/pk-transaction.c:2611
+#: src/pk-transaction.c:2862
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "Nemojte instalirati ove pakete osim ako niste sigurni da je bezbedno."
+
+#~ msgid "Install a package signature for GPG verification."
+#~ msgstr "Instalirajte potpis paketa za GPG proveru."
+
+#~ msgid "Safely terminate the PackageKit daemon."
+#~ msgstr "Bezbedno okončajte uslužnika Paketskog pribora."
+
+#, c-format
+#~ msgid "Failed to send daemon quit request: %s"
+#~ msgstr "Nisam uspeo da pošaljem zahtev za izlazak uslužnika: %s"
+
+#~ msgid "Safely stop the PackageKit daemon"
+#~ msgstr "Bezbedno zaustavi uslužnika Paketskog pribora"
+
+#~ msgid "Cancel foreign task"
+#~ msgstr "Otkaži strani posao"
+
+#~ msgid "Authentication is required to cancel a task that was not started by yourself"
+#~ msgstr "Potrebno je potvrđivanje identiteta za otkazivanje posla koji niste vi pokrenuli"
+
+#~ msgid "Installing signature"
+#~ msgstr "Instaliram potpis"
 
 #~ msgid ""
 #~ "Upgrade all packages or perform a distribution upgrade.\n"

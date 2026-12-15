@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-10-22 10:19+0200\n"
+"POT-Creation-Date: 2026-12-12 08:28+0100\n"
 "PO-Revision-Date: 2026-01-29 19:01+0000\n"
 "Last-Translator: Yaron Shahrabani <sh.yaron@gmail.com>\n"
 "Language-Team: Hebrew <https://hosted.weblate.org/projects/packagekit/translations/he/>\n"
@@ -296,79 +296,82 @@ msgstr "עדכון בלתי מקוון בוטל"
 msgid "Unknown offline-update request: %s"
 msgstr "בקשת עדכון בלתי מקוון לא ידועה: %s"
 
-#. TRANSLATORS: Description for pkgcli install-sig
+#. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
-msgid "Install a package signature for GPG verification."
-msgstr "התקנת חתימת חבילה לאימות GPG."
+msgid "Trust the signing key with the given ID for verifying packages."
+msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1020
+#: client/pkgc-manage.c:1019
 msgid "Attempt to repair the package management system."
 msgstr "לנסות לתקן את מערכת ניהול החבילות."
 
-#: client/pkgc-manage.c:1036
+#: client/pkgc-manage.c:1035
 msgid "System repaired successfully"
 msgstr "המערכת תוקנה בהצלחה"
 
-#. TRANSLATORS: Description for pkgcli quit
-#: client/pkgc-manage.c:1058
-msgid "Safely terminate the PackageKit daemon."
-msgstr "חיסול סוכן PackageKit בבטחה."
+#. TRANSLATORS: Description for pkgcli yield
+#: client/pkgc-manage.c:1057
+msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
+msgstr ""
 
-#: client/pkgc-manage.c:1064
-#, c-format
-msgid "Failed to send daemon quit request: %s"
-msgstr "שליחת בקשת יציאה לסוכן נכשלה: %s"
+#: client/pkgc-manage.c:1067
+#, fuzzy, c-format
+#| msgid "Failed to load the backend: %s"
+msgid "Failed to make the daemon yield: %s"
+msgstr "טעינת המנגנון נכשלה: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1084
+#: client/pkgc-manage.c:1087
 msgid "Refresh package metadata"
 msgstr "ריענון נתוני על של חבילה"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1091
+#: client/pkgc-manage.c:1094
 msgid "Install packages"
 msgstr "התקנת חבילות"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1098
+#: client/pkgc-manage.c:1101
 msgid "Remove packages"
 msgstr "הסרת חבילות"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1105
+#: client/pkgc-manage.c:1108
 msgid "Update packages"
 msgstr "עדכון חבילות"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1112
+#: client/pkgc-manage.c:1115
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1119
+#: client/pkgc-manage.c:1122
 msgid "Download packages"
 msgstr "הורדת חבילות"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1126
+#: client/pkgc-manage.c:1129
 msgid "Manage offline system updates"
 msgstr "ניהול עדכוני מערכת בלתי מקוונים"
 
-#. TRANSLATORS: Description for install-sig command in pkgcli help
-#: client/pkgc-manage.c:1133
-msgid "Install package signature"
+#. TRANSLATORS: Description for trust-key command in pkgcli help
+#: client/pkgc-manage.c:1136
+#, fuzzy
+#| msgid "Install package signature"
+msgid "Trust a package signing key"
 msgstr "התקנת חתימת חבילה"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1140
+#: client/pkgc-manage.c:1143
 msgid "Repair package system"
 msgstr "תיקון מערכת חבילות"
 
-#. TRANSLATORS: Description for quit command in pkgcli help
-#: client/pkgc-manage.c:1147
-msgid "Safely stop the PackageKit daemon"
-msgstr "עצירת סוכן PackageKit בבטחה"
+#. TRANSLATORS: Description for yield command in pkgcli help
+#: client/pkgc-manage.c:1150
+msgid "Stop all pending tasks and quit the daemon"
+msgstr ""
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1219,27 +1222,29 @@ msgid "User aborted selection"
 msgstr "המשתמש ביטל את הבחירה"
 
 #. SECURITY:
-#. - Normal users are allowed to cancel their own task without
-#. authentication, but a different user id needs the admin password
-#. to cancel another users task.
-#: data/policy/org.freedesktop.packagekit.policy.in:22
-msgid "Cancel foreign task"
-msgstr "ביטול משימה זרה"
+#. - Used by native package managers that need the package database
+#. for themselves. It stops the waiting and background tasks of all
+#. users and refuses new ones until the daemon has quit. If this
+#. action were available without authentication, any user could keep
+#. the system from ever being updated.
+#: data/policy/org.freedesktop.packagekit.policy.in:25
+msgid "Stop all software tasks and quit"
+msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:23
-msgid "Authentication is required to cancel a task that was not started by yourself"
-msgstr "נדרש אימות כדי לבטל משימה שלא התחלת בעצמך"
+#: data/policy/org.freedesktop.packagekit.policy.in:26
+msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
+msgstr ""
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
 #. from signed repositories, because otherwise the system is
 #. only as secure as the least-secure package available in the
 #. repositories.
-#: data/policy/org.freedesktop.packagekit.policy.in:39
+#: data/policy/org.freedesktop.packagekit.policy.in:42
 msgid "Install signed package"
 msgstr "התקנת חבילה חתומה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:40
+#: data/policy/org.freedesktop.packagekit.policy.in:43
 msgid "Authentication is required to install software"
 msgstr "נדרש אימות כדי להתקין תכנה"
 
@@ -1248,11 +1253,11 @@ msgstr "נדרש אימות כדי להתקין תכנה"
 #. unrecognised packages, as allowing users to do this without a
 #. password would be a massive security hole.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:56
+#: data/policy/org.freedesktop.packagekit.policy.in:59
 msgid "Install untrusted local file"
 msgstr "התקנת קובץ מקומי לא מהימן"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:57
+#: data/policy/org.freedesktop.packagekit.policy.in:60
 msgid "Authentication is required to install untrusted software"
 msgstr "נדרש אימות כדי להתקין תכנה בלתי מהימנה"
 
@@ -1262,11 +1267,11 @@ msgstr "נדרש אימות כדי להתקין תכנה בלתי מהימנה"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:75
+#: data/policy/org.freedesktop.packagekit.policy.in:78
 msgid "Install already installed package again"
 msgstr "התקנת חבילה שכבר הותקנה בעבר"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:76
+#: data/policy/org.freedesktop.packagekit.policy.in:79
 msgid "Authentication is required to reinstall software"
 msgstr "נדרש אימות כדי להתקין תכנה מחדש"
 
@@ -1276,11 +1281,11 @@ msgstr "נדרש אימות כדי להתקין תכנה מחדש"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:93
+#: data/policy/org.freedesktop.packagekit.policy.in:96
 msgid "Install older version of installed package"
 msgstr "התקנת גרסה ישנה יותר של חבילה שכבר הותקנה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:94
+#: data/policy/org.freedesktop.packagekit.policy.in:97
 msgid "Authentication is required to downgrade software"
 msgstr "נדרש אימות כדי לשנמך תכנה"
 
@@ -1289,11 +1294,11 @@ msgstr "נדרש אימות כדי לשנמך תכנה"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:111
+#: data/policy/org.freedesktop.packagekit.policy.in:114
 msgid "Trust a key used for signing software"
 msgstr "לתת אמון במפתח שמשמש לחתימת תכנה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:112
+#: data/policy/org.freedesktop.packagekit.policy.in:115
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "נדרש אימות כדי להתייחס למפתח שמשמש לחתימה על תכנה כמהימן"
 
@@ -1302,11 +1307,11 @@ msgstr "נדרש אימות כדי להתייחס למפתח שמשמש לחתי
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:128
+#: data/policy/org.freedesktop.packagekit.policy.in:131
 msgid "Accept EULA"
 msgstr "הסכמה לרישיון משתמש הקצה (EULA)"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:129
+#: data/policy/org.freedesktop.packagekit.policy.in:132
 msgid "Authentication is required to accept a EULA"
 msgstr "נדרש אימות כדי להסכים לרישיון משתמש הקצה (EULA)"
 
@@ -1323,11 +1328,11 @@ msgstr "נדרש אימות כדי להסכים לרישיון משתמש הקצ
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:152 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
 msgid "Remove package"
 msgstr "הסרת חבילה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:153
+#: data/policy/org.freedesktop.packagekit.policy.in:156
 msgid "Authentication is required to remove software"
 msgstr "נדרש אימות להסרת תכנה"
 
@@ -1337,11 +1342,11 @@ msgstr "נדרש אימות להסרת תכנה"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:171
+#: data/policy/org.freedesktop.packagekit.policy.in:174
 msgid "Update software"
 msgstr "עדכון תכנה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:172
+#: data/policy/org.freedesktop.packagekit.policy.in:175
 msgid "Authentication is required to update software"
 msgstr "נדרש אימות לעדכון תכנה"
 
@@ -1349,33 +1354,33 @@ msgstr "נדרש אימות לעדכון תכנה"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:187
+#: data/policy/org.freedesktop.packagekit.policy.in:190
 msgid "Change software repository parameters"
 msgstr "החלפת משתני מאגר תכנה"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:188
+#: data/policy/org.freedesktop.packagekit.policy.in:191
 msgid "Authentication is required to change software repository parameters"
 msgstr "נדרש אימות כדי לשנות את משתני מאגר התכנה"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:202
+#: data/policy/org.freedesktop.packagekit.policy.in:205
 msgid "Refresh system repositories"
 msgstr "רענון מאגרי המערכת"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:203
+#: data/policy/org.freedesktop.packagekit.policy.in:206
 msgid "Authentication is required to refresh the system repositories"
 msgstr "נדרש אימות כדי לרענן את מאגרי המערכת"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:217
+#: data/policy/org.freedesktop.packagekit.policy.in:220
 msgid "Set network proxy"
 msgstr "הגדרת מתווך לרשת"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:218
+#: data/policy/org.freedesktop.packagekit.policy.in:221
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "נדרש אימות כדי להגדיר את מתווך הרשת לטובת הורדת תכנה"
 
@@ -1383,13 +1388,13 @@ msgstr "נדרש אימות כדי להגדיר את מתווך הרשת לטו�
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:233
+#: data/policy/org.freedesktop.packagekit.policy.in:236
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrade the operating system"
 msgstr "לשדרג את המערכת"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:234
+#: data/policy/org.freedesktop.packagekit.policy.in:237
 msgid "Authentication is required to upgrade the operating system"
 msgstr "נדרש אימות כדי לשדרג את מערכת ההפעלה"
 
@@ -1397,11 +1402,11 @@ msgstr "נדרש אימות כדי לשדרג את מערכת ההפעלה"
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:249
+#: data/policy/org.freedesktop.packagekit.policy.in:252
 msgid "Repair System"
 msgstr "תיקון המערכת"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:250
+#: data/policy/org.freedesktop.packagekit.policy.in:253
 msgid "Authentication is required to repair the installed software"
 msgstr "נדרש אימות כדי לתקן את התכניות המותקנות"
 
@@ -1412,24 +1417,24 @@ msgstr "נדרש אימות כדי לתקן את התכניות המותקנות
 #. - Normal users require admin authentication to upgrade the system
 #. to a new distribution since this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:264
-#: data/policy/org.freedesktop.packagekit.policy.in:280
+#: data/policy/org.freedesktop.packagekit.policy.in:267
+#: data/policy/org.freedesktop.packagekit.policy.in:283
 msgid "Trigger offline updates"
 msgstr "הקפצת עדכונים בלתי מקוונים"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:265
-#: data/policy/org.freedesktop.packagekit.policy.in:281
+#: data/policy/org.freedesktop.packagekit.policy.in:268
+#: data/policy/org.freedesktop.packagekit.policy.in:284
 msgid "Authentication is required to trigger offline updates"
 msgstr "נדרש אימות כדי להקפיץ עדכונים בלתי מקוונים"
 
 #. SECURITY:
 #. - Normal users are able to clear the updates message that is
 #. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:295
+#: data/policy/org.freedesktop.packagekit.policy.in:298
 msgid "Clear offline update message"
 msgstr "פינוי הודעת עדכון בלתי מקוון"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:296
+#: data/policy/org.freedesktop.packagekit.policy.in:299
 msgid "Authentication is required to clear the offline updates message"
 msgstr "נדרש אימות כדי לפנות את הודעת העדכונים הבלתי מקוונים"
 
@@ -1509,7 +1514,7 @@ msgstr "מסיר חבילות"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1277
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
 msgid "Downloading packages"
 msgstr "מוריד חבילות"
 
@@ -1642,279 +1647,279 @@ msgid "Show debugging options"
 msgstr "הצגת אפשרויות ניפוי שגיאות"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:1008
+#: lib/pk-enum.c:935
 msgid "Blocked"
 msgstr "חסום"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1130
+#: lib/pk-enum.c:939 lib/pk-enum.c:1057
 msgid "Installed"
 msgstr "הותקן"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:943
 msgid "Available"
 msgstr "זמין"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:947
 msgid "Install"
 msgstr "התקנה"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:951
 msgid "Remove"
 msgstr "הסרה"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:1028
+#: lib/pk-enum.c:955
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "הותקן מחדש"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:1032
+#: lib/pk-enum.c:959
 msgid "Obsolete"
 msgstr "מיושן"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:1036
+#: lib/pk-enum.c:963
 msgid "Downgrade"
 msgstr "שנמוך"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:1040
+#: lib/pk-enum.c:967
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "עדכונים"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:1044
+#: lib/pk-enum.c:971
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "אבטחה"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:1048
+#: lib/pk-enum.c:975
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "שיפור"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1000
 msgid "Downloading"
 msgstr "יורדת מהאינטרנט"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1077
+#: lib/pk-enum.c:1004
 msgid "Updating"
 msgstr "מעדכן"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1081 lib/pk-enum.c:1216
+#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
 msgid "Installing"
 msgstr "מתקין"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1085 lib/pk-enum.c:1212
+#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
 msgid "Removing"
 msgstr "מסיר"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1089
+#: lib/pk-enum.c:1016
 msgid "Cleaning up"
 msgstr "מנקה"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1093
+#: lib/pk-enum.c:1020
 msgid "Obsoleting"
 msgstr "מיישן"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1097
+#: lib/pk-enum.c:1024
 msgid "Reinstalling"
 msgstr "מתקין מחדש"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1122
+#: lib/pk-enum.c:1049
 msgid "Downloaded"
 msgstr "ירד"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1126
+#: lib/pk-enum.c:1053
 msgid "Updated"
 msgstr "עודכן"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1134
+#: lib/pk-enum.c:1061
 msgid "Removed"
 msgstr "הוסר"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1138
+#: lib/pk-enum.c:1065
 msgid "Cleaned up"
 msgstr "נוקה"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1142
+#: lib/pk-enum.c:1069
 msgid "Obsoleted"
 msgstr "יושן"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1146
+#: lib/pk-enum.c:1073
 msgid "Reinstalled"
 msgstr "הותקן מחדש"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1098
 msgid "Unknown role type"
 msgstr "סוג תפקיד לא ידוע"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1102
 msgid "Getting dependencies"
 msgstr "מקבל תלויות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1106
 msgid "Getting update details"
 msgstr "פרטי העדכון מתקבלים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1111
 msgid "Getting details"
 msgstr "פרטים מתקבלים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1115
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "מקבל תלויות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1119
 msgid "Getting updates"
 msgstr "עדכונים מתקבלים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1123
 msgid "Searching by details"
 msgstr "מתבצע חיפוש לפי פרטים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1127
 msgid "Searching by file"
 msgstr "מתבצע חיפוש לפי קובץ"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1204
+#: lib/pk-enum.c:1131
 msgid "Searching groups"
 msgstr "מתבצע חיפוש אחר קבוצות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1135
 msgid "Searching by name"
 msgstr "מתבצע חיפוש לפי שם"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1147
 msgid "Installing files"
 msgstr "קבצים מותקנים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1224
+#: lib/pk-enum.c:1151
 msgid "Refreshing cache"
 msgstr "המטמון מתעדכן"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1228
+#: lib/pk-enum.c:1155
 msgid "Updating packages"
 msgstr "חבילות מתעדכנות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1232
+#: lib/pk-enum.c:1159
 msgid "Canceling"
 msgstr "מבטל"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1236
+#: lib/pk-enum.c:1163
 msgid "Getting repositories"
 msgstr "מאגרים מתקבלים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1240
+#: lib/pk-enum.c:1167
 msgid "Modifying repository"
 msgstr "מאגר משתנה"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1244
+#: lib/pk-enum.c:1171
 msgid "Setting data"
 msgstr "נתונים מוגדרים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1248
+#: lib/pk-enum.c:1175
 msgid "Removing repository"
 msgstr "מאגר נמחק"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1252
+#: lib/pk-enum.c:1179
 msgid "Resolving"
 msgstr "פותר"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1257
+#: lib/pk-enum.c:1184
 msgid "Getting file list"
 msgstr "מקבל רשימת קבצים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1261
+#: lib/pk-enum.c:1188
 msgid "Getting provides"
 msgstr "מקבל 'מה מספק'"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1265
-msgid "Installing signature"
-msgstr "מתקין חתימה"
+#: lib/pk-enum.c:1192
+msgid "Trusting signing key"
+msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1269
+#: lib/pk-enum.c:1196
 msgid "Getting packages"
 msgstr "מקבל חבילות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1273
+#: lib/pk-enum.c:1200
 msgid "Accepting EULA"
 msgstr "מאשר רשיון משתמש הקצה (EULA)"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1281
+#: lib/pk-enum.c:1208
 msgid "Getting system upgrades"
 msgstr "שדרוגי המערכת מתקבלים"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1285
+#: lib/pk-enum.c:1212
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "מקבל פעולות ישנות"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1289
+#: lib/pk-enum.c:1216
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrading the system"
 msgstr "לשדרג את המערכת"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1293
+#: lib/pk-enum.c:1220
 msgid "Repairing system"
 msgstr "המערכת עוברת תיקון"
 
@@ -1935,126 +1940,128 @@ msgstr "נדרשת חתימה של מאגר התכנה"
 
 #. TRANSLATORS: the package that is not signed by a known key
 #. TRANSLATORS: the package name that was trying to be installed
-#: lib/pk-task-text.c:113 lib/pk-task-text.c:184
+#: lib/pk-task-text.c:116 lib/pk-task-text.c:194
 msgid "Package"
 msgstr "חבילה"
 
-#. TRANSLATORS: the package repository name
-#: lib/pk-task-text.c:116
-msgid "Software source name"
+#. TRANSLATORS: the ID of the package repository
+#: lib/pk-task-text.c:120
+#, fuzzy
+#| msgid "Software source name"
+msgid "Software source ID"
 msgstr "שם מקור התכנה"
 
 #. TRANSLATORS: the key URL
-#: lib/pk-task-text.c:119
+#: lib/pk-task-text.c:124
 msgid "Key URL"
 msgstr "כתובת מפתח"
 
 #. TRANSLATORS: the username of the key
-#: lib/pk-task-text.c:122
+#: lib/pk-task-text.c:128
 msgid "Key user"
 msgstr "שם משתמש של מפתח"
 
 #. TRANSLATORS: the key ID, usually a few hex digits
-#: lib/pk-task-text.c:125
+#: lib/pk-task-text.c:132
 msgid "Key ID"
 msgstr "זיהוי מפתח"
 
 #. TRANSLATORS: the key fingerprint, again, yet more hex
-#: lib/pk-task-text.c:128
+#: lib/pk-task-text.c:136
 msgid "Key fingerprint"
 msgstr "טביעת האצבע של המפתח"
 
 #. TRANSLATORS: the timestamp (a bit like a machine readable time)
-#: lib/pk-task-text.c:131
+#: lib/pk-task-text.c:140
 msgid "Key Timestamp"
 msgstr "חותמת הזמן של המפתח"
 
 #. TRANSLATORS: ask the user if they want to import
-#: lib/pk-task-text.c:144
+#: lib/pk-task-text.c:154
 msgid "Do you accept this signature?"
 msgstr "האם לתת אמון בחתימה זו?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:149
+#: lib/pk-task-text.c:159
 msgid "The signature was not accepted."
 msgstr "החתימה נדחתה."
 
 #. TRANSLATORS: this is another name for a software licence that has to be read before installing
-#: lib/pk-task-text.c:181
+#: lib/pk-task-text.c:191
 msgid "End user licence agreement required"
 msgstr "נדרש הסכם רישיון משתמש קצה (EULA)"
 
 #. TRANSLATORS: the vendor (e.g. vmware) that is providing the EULA
-#: lib/pk-task-text.c:187
+#: lib/pk-task-text.c:197
 msgid "Vendor"
 msgstr "ספק"
 
 #. TRANSLATORS: the EULA text itself (long and boring)
-#: lib/pk-task-text.c:191
+#: lib/pk-task-text.c:201
 msgid "Agreement"
 msgstr "הסכם"
 
 #. TRANSLATORS: ask the user if they've read and accepted the EULA
-#: lib/pk-task-text.c:195
+#: lib/pk-task-text.c:205
 msgid "Do you accept this agreement?"
 msgstr "הסכם זה מקובל עליך?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:200
+#: lib/pk-task-text.c:210
 msgid "The agreement was not accepted."
 msgstr "ההסכם לא אושר."
 
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
-#: lib/pk-task-text.c:216
+#: lib/pk-task-text.c:226
 #, fuzzy
 #| msgid "The following packages have to be reinstalled:"
 msgid "The following packages have to be removed, including their configuration files and data:"
 msgstr "יש להתקיןו מחדש את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
-#: lib/pk-task-text.c:219
+#: lib/pk-task-text.c:229
 msgid "The following packages have to be removed:"
 msgstr "יש להסיר את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to install other dependencies
-#: lib/pk-task-text.c:224
+#: lib/pk-task-text.c:234
 msgid "The following packages have to be installed:"
 msgstr "יש להתקין את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to update other dependencies
-#: lib/pk-task-text.c:229
+#: lib/pk-task-text.c:239
 msgid "The following packages have to be updated:"
 msgstr "יש לעדכן את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to reinstall other dependencies
-#: lib/pk-task-text.c:234
+#: lib/pk-task-text.c:244
 msgid "The following packages have to be reinstalled:"
 msgstr "יש להתקיןו מחדש את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to downgrade other dependencies
-#: lib/pk-task-text.c:239
+#: lib/pk-task-text.c:249
 msgid "The following packages have to be downgraded:"
 msgstr "יש לשנמך (לשדרג לאחור) את החבילות הבאות:"
 
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
-#: lib/pk-task-text.c:245
+#: lib/pk-task-text.c:255
 #, fuzzy
 #| msgid "The following packages have to be obsoleted:"
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
 msgstr "יש ליישן את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
-#: lib/pk-task-text.c:248
+#: lib/pk-task-text.c:258
 msgid "The following packages have to be obsoleted:"
 msgstr "יש ליישן את החבילות הבאות:"
 
 #. TRANSLATORS: When processing, untrusted and non-verified packages may be encountered
-#: lib/pk-task-text.c:253
+#: lib/pk-task-text.c:263
 msgid "The following packages are untrusted:"
 msgstr "החבילות הבאות אינן מהימנות:"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:301
+#: lib/pk-task-text.c:311
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to install"
@@ -2064,7 +2071,7 @@ msgstr[1] "הותקן מחדש"
 msgstr[2] "הותקן מחדש"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:305
+#: lib/pk-task-text.c:315
 #, fuzzy, c-format
 #| msgid "Security"
 msgid "%u to update"
@@ -2074,7 +2081,7 @@ msgstr[1] "אבטחה"
 msgstr[2] "אבטחה"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:309
+#: lib/pk-task-text.c:319
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
@@ -2083,7 +2090,7 @@ msgstr[1] ""
 msgstr[2] ""
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
-#: lib/pk-task-text.c:314
+#: lib/pk-task-text.c:324
 #, fuzzy, c-format
 #| msgid "Downgrade"
 msgid "%u to downgrade"
@@ -2093,7 +2100,7 @@ msgstr[1] "שנמוך"
 msgstr[2] "שנמוך"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are reinstalled
-#: lib/pk-task-text.c:321
+#: lib/pk-task-text.c:331
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to reinstall"
@@ -2103,17 +2110,17 @@ msgstr[1] "הותקן מחדש"
 msgstr[2] "הותקן מחדש"
 
 #. TRANSLATORS: separator between the parts of the transaction summary
-#: lib/pk-task-text.c:327
+#: lib/pk-task-text.c:337
 msgid ", "
 msgstr ""
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
-#: lib/pk-task-text.c:439
+#: lib/pk-task-text.c:449
 msgid "Proceed with changes?"
 msgstr "להמשיך עם השינויים?"
 
 #. TRANSLATORS: tell the user we didn't do anything
-#: lib/pk-task-text.c:444
+#: lib/pk-task-text.c:454
 msgid "The transaction did not proceed."
 msgstr "הפעולה לא המשיכה."
 
@@ -2239,37 +2246,59 @@ msgstr "טעינת קובץ ההגדרות נכשלה: %s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:237
+#: src/pk-main.c:240
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "פענוח הביטוי ‚auto’ (אוטומטית) נכשל: %s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:256
+#: src/pk-main.c:259
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "טעינת המנגנון נכשלה: %s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2588
+#: src/pk-transaction.c:2839
 msgid "The software is not from a trusted source."
 msgstr "התכנה הזאת לא הגיעה ממקור אמין."
 
-#: src/pk-transaction.c:2596
+#: src/pk-transaction.c:2847
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "אין לעדכן את החבילה הזאת אלמלא השתכנעת שבטוח לעשות זאת."
 
-#: src/pk-transaction.c:2598
+#: src/pk-transaction.c:2849
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "אין לעדכן את החבילות האלו אלמלא השתכנעת שבטוח לעשות זאת."
 
-#: src/pk-transaction.c:2609
+#: src/pk-transaction.c:2860
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "אין להתקין את החבילה הזאת אלמלא השתכנעת שבטוח לעשות זאת."
 
-#: src/pk-transaction.c:2611
+#: src/pk-transaction.c:2862
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "אין להתקין את החבילות האלו אלמלא השתכנעת שבטוח לעשות זאת."
+
+#~ msgid "Install a package signature for GPG verification."
+#~ msgstr "התקנת חתימת חבילה לאימות GPG."
+
+#~ msgid "Safely terminate the PackageKit daemon."
+#~ msgstr "חיסול סוכן PackageKit בבטחה."
+
+#, c-format
+#~ msgid "Failed to send daemon quit request: %s"
+#~ msgstr "שליחת בקשת יציאה לסוכן נכשלה: %s"
+
+#~ msgid "Safely stop the PackageKit daemon"
+#~ msgstr "עצירת סוכן PackageKit בבטחה"
+
+#~ msgid "Cancel foreign task"
+#~ msgstr "ביטול משימה זרה"
+
+#~ msgid "Authentication is required to cancel a task that was not started by yourself"
+#~ msgstr "נדרש אימות כדי לבטל משימה שלא התחלת בעצמך"
+
+#~ msgid "Installing signature"
+#~ msgstr "מתקין חתימה"
 
 #~ msgid ""
 #~ "Upgrade all packages or perform a distribution upgrade.\n"

@@ -10,8 +10,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-10-22 10:19+0200\n"
-"Language-Team: Hindi (http://app.transifex.com/freedesktop/packagekit/language/hi/)\n"
+"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"Language-Team: Hindi <https://hosted.weblate.org/projects/packagekit/translations/hi/>\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -302,86 +302,86 @@ msgstr "ऑफ़लाइन अद्यतन संदेश साफ़ �
 msgid "Unknown offline-update request: %s"
 msgstr "ऑफ़लाइन अद्यतन संदेश साफ़ करें"
 
-#. TRANSLATORS: Description for pkgcli install-sig
+#. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
-#, fuzzy
-msgid "Install a package signature for GPG verification."
-msgstr "पुष्टिकरण मांगे बिना पैकेज स्थापित करें"
+msgid "Trust the signing key with the given ID for verifying packages."
+msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1020
+#: client/pkgc-manage.c:1019
 msgid "Attempt to repair the package management system."
 msgstr ""
 
-#: client/pkgc-manage.c:1036
+#: client/pkgc-manage.c:1035
 msgid "System repaired successfully"
 msgstr ""
 
-#. TRANSLATORS: Description for pkgcli quit
-#: client/pkgc-manage.c:1058
-msgid "Safely terminate the PackageKit daemon."
+#. TRANSLATORS: Description for pkgcli yield
+#: client/pkgc-manage.c:1057
+msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1064
+#: client/pkgc-manage.c:1067
 #, fuzzy, c-format
-msgid "Failed to send daemon quit request: %s"
-msgstr "डेमॉन स्थिति प्राप्त करने में विफल"
+#| msgid "Failed to load the backend: %s"
+msgid "Failed to make the daemon yield: %s"
+msgstr "बैकेंड लोड करने में विफल: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1084
+#: client/pkgc-manage.c:1087
 msgid "Refresh package metadata"
 msgstr ""
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1091
+#: client/pkgc-manage.c:1094
 #, fuzzy
 msgid "Install packages"
 msgstr "पैकेज स्थापित करे"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1098
+#: client/pkgc-manage.c:1101
 #, fuzzy
 msgid "Remove packages"
 msgstr "पैकेज हटाएं"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1105
+#: client/pkgc-manage.c:1108
 #, fuzzy
 msgid "Update packages"
 msgstr "पैकेज अद्यतन कर रहे हैं"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1112
+#: client/pkgc-manage.c:1115
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1119
+#: client/pkgc-manage.c:1122
 #, fuzzy
 msgid "Download packages"
 msgstr "पैकेज डाउनलोड कर रहे हैं"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1126
+#: client/pkgc-manage.c:1129
 #, fuzzy
 msgid "Manage offline system updates"
 msgstr "अद्यतन करने के लिए कोई पैकेज नहीं हैं।"
 
-#. TRANSLATORS: Description for install-sig command in pkgcli help
-#: client/pkgc-manage.c:1133
+#. TRANSLATORS: Description for trust-key command in pkgcli help
+#: client/pkgc-manage.c:1136
 #, fuzzy
-msgid "Install package signature"
+msgid "Trust a package signing key"
 msgstr "हस्ताक्षर स्थापित कर रहे हैं"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1140
+#: client/pkgc-manage.c:1143
 #, fuzzy
 msgid "Repair package system"
 msgstr "सिस्टम सुधारें"
 
-#. TRANSLATORS: Description for quit command in pkgcli help
-#: client/pkgc-manage.c:1147
-msgid "Safely stop the PackageKit daemon"
+#. TRANSLATORS: Description for yield command in pkgcli help
+#: client/pkgc-manage.c:1150
+msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
 #: client/pkgc-monitor.c:384
@@ -1263,27 +1263,29 @@ msgid "User aborted selection"
 msgstr "उपयोक्ता ने चयन निरस्त कर दिया"
 
 #. SECURITY:
-#. - Normal users are allowed to cancel their own task without
-#. authentication, but a different user id needs the admin password
-#. to cancel another users task.
-#: data/policy/org.freedesktop.packagekit.policy.in:22
-msgid "Cancel foreign task"
-msgstr "बाहरी कार्य रद्द करें"
+#. - Used by native package managers that need the package database
+#. for themselves. It stops the waiting and background tasks of all
+#. users and refuses new ones until the daemon has quit. If this
+#. action were available without authentication, any user could keep
+#. the system from ever being updated.
+#: data/policy/org.freedesktop.packagekit.policy.in:25
+msgid "Stop all software tasks and quit"
+msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:23
-msgid "Authentication is required to cancel a task that was not started by yourself"
-msgstr "किसी ऐसे कार्य को रद्द करने के लिए प्रमाणीकरण की आवश्यकता होती है जो स्वयं द्वारा शुरू नहीं किया गया था"
+#: data/policy/org.freedesktop.packagekit.policy.in:26
+msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
+msgstr ""
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
 #. from signed repositories, because otherwise the system is
 #. only as secure as the least-secure package available in the
 #. repositories.
-#: data/policy/org.freedesktop.packagekit.policy.in:39
+#: data/policy/org.freedesktop.packagekit.policy.in:42
 msgid "Install signed package"
 msgstr "हस्ताक्षरित पैकेज स्थापित करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:40
+#: data/policy/org.freedesktop.packagekit.policy.in:43
 msgid "Authentication is required to install software"
 msgstr "सॉफ़्टवेयर स्थापित करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1292,11 +1294,11 @@ msgstr "सॉफ़्टवेयर स्थापित करने के
 #. unrecognised packages, as allowing users to do this without a
 #. password would be a massive security hole.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:56
+#: data/policy/org.freedesktop.packagekit.policy.in:59
 msgid "Install untrusted local file"
 msgstr "अविश्वसनीय स्थानीय फाइल स्थापित करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:57
+#: data/policy/org.freedesktop.packagekit.policy.in:60
 msgid "Authentication is required to install untrusted software"
 msgstr "अविश्वसनीय सॉफ़्टवेयर स्थापित करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1306,11 +1308,11 @@ msgstr "अविश्वसनीय सॉफ़्टवेयर स्थ�
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:75
+#: data/policy/org.freedesktop.packagekit.policy.in:78
 msgid "Install already installed package again"
 msgstr "पहले से स्थापित पैकेज को दोबारा स्थापित करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:76
+#: data/policy/org.freedesktop.packagekit.policy.in:79
 msgid "Authentication is required to reinstall software"
 msgstr "सॉफ़्टवेयर को पुनः स्थापित करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1320,11 +1322,11 @@ msgstr "सॉफ़्टवेयर को पुनः स्थापित
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:93
+#: data/policy/org.freedesktop.packagekit.policy.in:96
 msgid "Install older version of installed package"
 msgstr "स्थापित पैकेज का पुराना संस्करण स्थापित करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:94
+#: data/policy/org.freedesktop.packagekit.policy.in:97
 msgid "Authentication is required to downgrade software"
 msgstr "सॉफ़्टवेयर को डाउनग्रेड करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1333,11 +1335,11 @@ msgstr "सॉफ़्टवेयर को डाउनग्रेड कर
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:111
+#: data/policy/org.freedesktop.packagekit.policy.in:114
 msgid "Trust a key used for signing software"
 msgstr "सॉफ़्टवेयर पर हस्ताक्षर करने के लिए उपयोग की जाने वाली कुंजी पर विश्वास करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:112
+#: data/policy/org.freedesktop.packagekit.policy.in:115
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "सॉफ़्टवेयर पर हस्ताक्षर करने के लिए प्रयुक्त कुंजी को विश्वसनीय मानने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1346,11 +1348,11 @@ msgstr "सॉफ़्टवेयर पर हस्ताक्षर कर
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:128
+#: data/policy/org.freedesktop.packagekit.policy.in:131
 msgid "Accept EULA"
 msgstr "EULA स्वीकारें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:129
+#: data/policy/org.freedesktop.packagekit.policy.in:132
 msgid "Authentication is required to accept a EULA"
 msgstr "EULA को स्वीकार करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1367,11 +1369,11 @@ msgstr "EULA को स्वीकार करने के लिए प्�
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:152 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
 msgid "Remove package"
 msgstr "पैकेज हटाएं"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:153
+#: data/policy/org.freedesktop.packagekit.policy.in:156
 msgid "Authentication is required to remove software"
 msgstr "सॉफ़्टवेयर को हटाने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1381,11 +1383,11 @@ msgstr "सॉफ़्टवेयर को हटाने के लिए �
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:171
+#: data/policy/org.freedesktop.packagekit.policy.in:174
 msgid "Update software"
 msgstr "सॉफ्टवेयर अद्यतन करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:172
+#: data/policy/org.freedesktop.packagekit.policy.in:175
 msgid "Authentication is required to update software"
 msgstr "सॉफ़्टवेयर अद्यतन करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1393,33 +1395,33 @@ msgstr "सॉफ़्टवेयर अद्यतन करने के �
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:187
+#: data/policy/org.freedesktop.packagekit.policy.in:190
 msgid "Change software repository parameters"
 msgstr "सॉफ़्टवेयर रिपॉजिटरी पैरामीटर बदलें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:188
+#: data/policy/org.freedesktop.packagekit.policy.in:191
 msgid "Authentication is required to change software repository parameters"
 msgstr "सॉफ़्टवेयर रिपॉजिटरी पैरामीटर बदलने के लिए प्रमाणीकरण आवश्यक है"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:202
+#: data/policy/org.freedesktop.packagekit.policy.in:205
 msgid "Refresh system repositories"
 msgstr "सिस्टम रिपॉजिटरी को ताजा करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:203
+#: data/policy/org.freedesktop.packagekit.policy.in:206
 msgid "Authentication is required to refresh the system repositories"
 msgstr "सिस्टम रिपॉजिटरी को ताजा करने के लिए प्रमाणीकरण आवश्यक है"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:217
+#: data/policy/org.freedesktop.packagekit.policy.in:220
 msgid "Set network proxy"
 msgstr "नेटवर्क प्रॉक्सी निर्धारित करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:218
+#: data/policy/org.freedesktop.packagekit.policy.in:221
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "सॉफ़्टवेयर डाउनलोड करने के लिए प्रयुक्त नेटवर्क प्रॉक्सी निर्धारित करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1427,12 +1429,12 @@ msgstr "सॉफ़्टवेयर डाउनलोड करने के
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:233
+#: data/policy/org.freedesktop.packagekit.policy.in:236
 #, fuzzy
 msgid "Upgrade the operating system"
 msgstr "सिस्टम अपग्रेड करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:234
+#: data/policy/org.freedesktop.packagekit.policy.in:237
 msgid "Authentication is required to upgrade the operating system"
 msgstr "ऑपरेटिंग सिस्टम को अपग्रेड करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1440,11 +1442,11 @@ msgstr "ऑपरेटिंग सिस्टम को अपग्रेड
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:249
+#: data/policy/org.freedesktop.packagekit.policy.in:252
 msgid "Repair System"
 msgstr "सिस्टम सुधारें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:250
+#: data/policy/org.freedesktop.packagekit.policy.in:253
 msgid "Authentication is required to repair the installed software"
 msgstr "स्थापित सॉफ़्टवेयर को सुधारने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1455,24 +1457,24 @@ msgstr "स्थापित सॉफ़्टवेयर को सुधा
 #. - Normal users require admin authentication to upgrade the system
 #. to a new distribution since this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:264
-#: data/policy/org.freedesktop.packagekit.policy.in:280
+#: data/policy/org.freedesktop.packagekit.policy.in:267
+#: data/policy/org.freedesktop.packagekit.policy.in:283
 msgid "Trigger offline updates"
 msgstr "ऑफ़लाइन अद्यतन ट्रिगर करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:265
-#: data/policy/org.freedesktop.packagekit.policy.in:281
+#: data/policy/org.freedesktop.packagekit.policy.in:268
+#: data/policy/org.freedesktop.packagekit.policy.in:284
 msgid "Authentication is required to trigger offline updates"
 msgstr "ऑफ़लाइन अद्यतन ट्रिगर करने के लिए प्रमाणीकरण आवश्यक है"
 
 #. SECURITY:
 #. - Normal users are able to clear the updates message that is
 #. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:295
+#: data/policy/org.freedesktop.packagekit.policy.in:298
 msgid "Clear offline update message"
 msgstr "ऑफ़लाइन अद्यतन संदेश साफ़ करें"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:296
+#: data/policy/org.freedesktop.packagekit.policy.in:299
 msgid "Authentication is required to clear the offline updates message"
 msgstr "ऑफ़लाइन अद्यतन संदेश साफ़ करने के लिए प्रमाणीकरण आवश्यक है"
 
@@ -1552,7 +1554,7 @@ msgstr "पैकेज हटा रहे हैं"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1277
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
 msgid "Downloading packages"
 msgstr "पैकेज डाउनलोड कर रहे हैं"
 
@@ -1685,282 +1687,282 @@ msgid "Show debugging options"
 msgstr "डिबगिंग विकल्प दिखाएं"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:1008
+#: lib/pk-enum.c:935
 msgid "Blocked"
 msgstr "अवरुद्ध"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1130
+#: lib/pk-enum.c:939 lib/pk-enum.c:1057
 msgid "Installed"
 msgstr "स्थापित"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:943
 msgid "Available"
 msgstr "उपलब्ध"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:947
 #, fuzzy
 msgid "Install"
 msgstr "स्थापित"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:951
 #, fuzzy
 msgid "Remove"
 msgstr "हटाया गया"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:1028
+#: lib/pk-enum.c:955
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "पुनर्स्थापित"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:1032
+#: lib/pk-enum.c:959
 #, fuzzy
 msgid "Obsolete"
 msgstr "अप्रचलित"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:1036
+#: lib/pk-enum.c:963
 #, fuzzy
 msgid "Downgrade"
 msgstr "डाउनलोड किया गया"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:1040
+#: lib/pk-enum.c:967
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "अद्यतन"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:1044
+#: lib/pk-enum.c:971
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "सुरक्षा"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:1048
+#: lib/pk-enum.c:975
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "संवर्द्धन"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1000
 msgid "Downloading"
 msgstr "डाउनलोड किया जा रहा है"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1077
+#: lib/pk-enum.c:1004
 msgid "Updating"
 msgstr "अद्यतन कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1081 lib/pk-enum.c:1216
+#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
 msgid "Installing"
 msgstr "स्थापित कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1085 lib/pk-enum.c:1212
+#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
 msgid "Removing"
 msgstr "हटा कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1089
+#: lib/pk-enum.c:1016
 msgid "Cleaning up"
 msgstr "साफ कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1093
+#: lib/pk-enum.c:1020
 msgid "Obsoleting"
 msgstr "अप्रचलित कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1097
+#: lib/pk-enum.c:1024
 msgid "Reinstalling"
 msgstr "पुनः स्थापित कर रहे हैं"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1122
+#: lib/pk-enum.c:1049
 msgid "Downloaded"
 msgstr "डाउनलोड किया गया"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1126
+#: lib/pk-enum.c:1053
 msgid "Updated"
 msgstr "अद्यतित"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1134
+#: lib/pk-enum.c:1061
 msgid "Removed"
 msgstr "हटाया गया"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1138
+#: lib/pk-enum.c:1065
 msgid "Cleaned up"
 msgstr "साफ किया गया"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1142
+#: lib/pk-enum.c:1069
 msgid "Obsoleted"
 msgstr "अप्रचलित"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1146
+#: lib/pk-enum.c:1073
 msgid "Reinstalled"
 msgstr "पुनर्स्थापित"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1098
 msgid "Unknown role type"
 msgstr "अज्ञात भूमिका प्रकार"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1102
 msgid "Getting dependencies"
 msgstr "निर्भरताएं प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1106
 msgid "Getting update details"
 msgstr "अद्यतन विवरण प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1111
 msgid "Getting details"
 msgstr "विवरण प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1115
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "निर्भरताएं प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1119
 msgid "Getting updates"
 msgstr "अद्यतन प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1123
 msgid "Searching by details"
 msgstr "विवरण द्वारा खोज रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1127
 msgid "Searching by file"
 msgstr "फाइल द्वारा खोज रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1204
+#: lib/pk-enum.c:1131
 msgid "Searching groups"
 msgstr "समूह खोज रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1135
 msgid "Searching by name"
 msgstr "नाम द्वारा खोज रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1147
 msgid "Installing files"
 msgstr "फाइलें स्थापित कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1224
+#: lib/pk-enum.c:1151
 msgid "Refreshing cache"
 msgstr "कैशे ताजा कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1228
+#: lib/pk-enum.c:1155
 msgid "Updating packages"
 msgstr "पैकेज अद्यतन कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1232
+#: lib/pk-enum.c:1159
 msgid "Canceling"
 msgstr "रद्द कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1236
+#: lib/pk-enum.c:1163
 msgid "Getting repositories"
 msgstr "रिपॉजिटरी प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1240
+#: lib/pk-enum.c:1167
 msgid "Modifying repository"
 msgstr "रिपॉजिटरी को संशोधित कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1244
+#: lib/pk-enum.c:1171
 msgid "Setting data"
 msgstr "डेटा निर्धारित कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1248
+#: lib/pk-enum.c:1175
 msgid "Removing repository"
 msgstr "रिपोजिटरी हटा रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1252
+#: lib/pk-enum.c:1179
 msgid "Resolving"
 msgstr "समाधान कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1257
+#: lib/pk-enum.c:1184
 msgid "Getting file list"
 msgstr "फाइल सूची प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1261
+#: lib/pk-enum.c:1188
 msgid "Getting provides"
 msgstr "प्रदान प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1265
-msgid "Installing signature"
-msgstr "हस्ताक्षर स्थापित कर रहे हैं"
+#: lib/pk-enum.c:1192
+msgid "Trusting signing key"
+msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1269
+#: lib/pk-enum.c:1196
 msgid "Getting packages"
 msgstr "पैकेज प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1273
+#: lib/pk-enum.c:1200
 msgid "Accepting EULA"
 msgstr "EULA स्वीकार कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1281
+#: lib/pk-enum.c:1208
 msgid "Getting system upgrades"
 msgstr "सिस्टम अपग्रेड प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1285
+#: lib/pk-enum.c:1212
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "लेनदेन प्राप्त कर रहे हैं"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1289
+#: lib/pk-enum.c:1216
 #, fuzzy
 msgid "Upgrading the system"
 msgstr "सिस्टम अपग्रेड करें"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1293
+#: lib/pk-enum.c:1220
 #, fuzzy
 msgid "Repairing system"
 msgstr "सिस्टम सुधारें"
@@ -1982,126 +1984,128 @@ msgstr "सॉफ़्टवेयर स्रोत हस्ताक्ष�
 
 #. TRANSLATORS: the package that is not signed by a known key
 #. TRANSLATORS: the package name that was trying to be installed
-#: lib/pk-task-text.c:113 lib/pk-task-text.c:184
+#: lib/pk-task-text.c:116 lib/pk-task-text.c:194
 msgid "Package"
 msgstr "पैकेज"
 
-#. TRANSLATORS: the package repository name
-#: lib/pk-task-text.c:116
-msgid "Software source name"
+#. TRANSLATORS: the ID of the package repository
+#: lib/pk-task-text.c:120
+#, fuzzy
+#| msgid "Software source name"
+msgid "Software source ID"
 msgstr "सॉफ़्टवेयर स्रोत का नाम"
 
 #. TRANSLATORS: the key URL
-#: lib/pk-task-text.c:119
+#: lib/pk-task-text.c:124
 msgid "Key URL"
 msgstr "कुंजी URL"
 
 #. TRANSLATORS: the username of the key
-#: lib/pk-task-text.c:122
+#: lib/pk-task-text.c:128
 msgid "Key user"
 msgstr "कुंजी उपयोक्ता"
 
 #. TRANSLATORS: the key ID, usually a few hex digits
-#: lib/pk-task-text.c:125
+#: lib/pk-task-text.c:132
 msgid "Key ID"
 msgstr "कुंजी ID"
 
 #. TRANSLATORS: the key fingerprint, again, yet more hex
-#: lib/pk-task-text.c:128
+#: lib/pk-task-text.c:136
 msgid "Key fingerprint"
 msgstr "कुंजी फिंगरप्रिंट"
 
 #. TRANSLATORS: the timestamp (a bit like a machine readable time)
-#: lib/pk-task-text.c:131
+#: lib/pk-task-text.c:140
 msgid "Key Timestamp"
 msgstr "कुंजी टाइमस्टैंप"
 
 #. TRANSLATORS: ask the user if they want to import
-#: lib/pk-task-text.c:144
+#: lib/pk-task-text.c:154
 msgid "Do you accept this signature?"
 msgstr "क्या आप इस हस्ताक्षर को स्वीकार करते हैं?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:149
+#: lib/pk-task-text.c:159
 msgid "The signature was not accepted."
 msgstr "हस्ताक्षर स्वीकार नहीं किये गये।"
 
 #. TRANSLATORS: this is another name for a software licence that has to be read before installing
-#: lib/pk-task-text.c:181
+#: lib/pk-task-text.c:191
 msgid "End user licence agreement required"
 msgstr "अंतिम उपयोक्ता लाइसेंस समझौता आवश्यक है"
 
 #. TRANSLATORS: the vendor (e.g. vmware) that is providing the EULA
-#: lib/pk-task-text.c:187
+#: lib/pk-task-text.c:197
 msgid "Vendor"
 msgstr "विक्रेता"
 
 #. TRANSLATORS: the EULA text itself (long and boring)
-#: lib/pk-task-text.c:191
+#: lib/pk-task-text.c:201
 msgid "Agreement"
 msgstr "समझौता"
 
 #. TRANSLATORS: ask the user if they've read and accepted the EULA
-#: lib/pk-task-text.c:195
+#: lib/pk-task-text.c:205
 msgid "Do you accept this agreement?"
 msgstr "क्या आप इस समझौते को स्वीकार करते हैं?"
 
 #. TRANSLATORS: tell the user we've not done anything
-#: lib/pk-task-text.c:200
+#: lib/pk-task-text.c:210
 msgid "The agreement was not accepted."
 msgstr "समझौता स्वीकार नहीं किया गया।"
 
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
-#: lib/pk-task-text.c:216
+#: lib/pk-task-text.c:226
 #, fuzzy
 #| msgid "The following packages have to be reinstalled:"
 msgid "The following packages have to be removed, including their configuration files and data:"
 msgstr "निम्नलिखित पैकेजों को पुनः स्थापित करना होगा:"
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
-#: lib/pk-task-text.c:219
+#: lib/pk-task-text.c:229
 msgid "The following packages have to be removed:"
 msgstr "निम्नलिखित पैकेजों को हटाना होगा:"
 
 #. TRANSLATORS: When processing, we might have to install other dependencies
-#: lib/pk-task-text.c:224
+#: lib/pk-task-text.c:234
 msgid "The following packages have to be installed:"
 msgstr "निम्नलिखित पैकेजों को स्थापित करना होगा:"
 
 #. TRANSLATORS: When processing, we might have to update other dependencies
-#: lib/pk-task-text.c:229
+#: lib/pk-task-text.c:239
 msgid "The following packages have to be updated:"
 msgstr "निम्नलिखित पैकेजों को अद्यतन करना होगा:"
 
 #. TRANSLATORS: When processing, we might have to reinstall other dependencies
-#: lib/pk-task-text.c:234
+#: lib/pk-task-text.c:244
 msgid "The following packages have to be reinstalled:"
 msgstr "निम्नलिखित पैकेजों को पुनः स्थापित करना होगा:"
 
 #. TRANSLATORS: When processing, we might have to downgrade other dependencies
-#: lib/pk-task-text.c:239
+#: lib/pk-task-text.c:249
 msgid "The following packages have to be downgraded:"
 msgstr "निम्नलिखित पैकेजों को डाउनग्रेड करना होगा:"
 
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
-#: lib/pk-task-text.c:245
+#: lib/pk-task-text.c:255
 #, fuzzy
 #| msgid "The following packages have to be obsoleted:"
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
 msgstr "निम्नलिखित पैकेजों को अप्रचलित किया जाना चाहिए:"
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
-#: lib/pk-task-text.c:248
+#: lib/pk-task-text.c:258
 msgid "The following packages have to be obsoleted:"
 msgstr "निम्नलिखित पैकेजों को अप्रचलित किया जाना चाहिए:"
 
 #. TRANSLATORS: When processing, untrusted and non-verified packages may be encountered
-#: lib/pk-task-text.c:253
+#: lib/pk-task-text.c:263
 msgid "The following packages are untrusted:"
 msgstr "निम्नलिखित पैकेज अविश्वसनीय हैं:"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:301
+#: lib/pk-task-text.c:311
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to install"
@@ -2110,7 +2114,7 @@ msgstr[0] "पुनर्स्थापित"
 msgstr[1] "पुनर्स्थापित"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:305
+#: lib/pk-task-text.c:315
 #, fuzzy, c-format
 #| msgid "Security"
 msgid "%u to update"
@@ -2119,7 +2123,7 @@ msgstr[0] "सुरक्षा"
 msgstr[1] "सुरक्षा"
 
 #. TRANSLATORS: part of the transaction summary, e.g. "2 to install, 1 to update, 0 to remove"
-#: lib/pk-task-text.c:309
+#: lib/pk-task-text.c:319
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
@@ -2127,7 +2131,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
-#: lib/pk-task-text.c:314
+#: lib/pk-task-text.c:324
 #, fuzzy, c-format
 msgid "%u to downgrade"
 msgid_plural "%u to downgrade"
@@ -2135,7 +2139,7 @@ msgstr[0] "डाउनलोड किया गया"
 msgstr[1] "डाउनलोड किया गया"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are reinstalled
-#: lib/pk-task-text.c:321
+#: lib/pk-task-text.c:331
 #, fuzzy, c-format
 #| msgid "Reinstalled"
 msgid "%u to reinstall"
@@ -2144,17 +2148,17 @@ msgstr[0] "पुनर्स्थापित"
 msgstr[1] "पुनर्स्थापित"
 
 #. TRANSLATORS: separator between the parts of the transaction summary
-#: lib/pk-task-text.c:327
+#: lib/pk-task-text.c:337
 msgid ", "
 msgstr ""
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
-#: lib/pk-task-text.c:439
+#: lib/pk-task-text.c:449
 msgid "Proceed with changes?"
 msgstr "परिवर्तन के साथ आगे बढ़ें?"
 
 #. TRANSLATORS: tell the user we didn't do anything
-#: lib/pk-task-text.c:444
+#: lib/pk-task-text.c:454
 msgid "The transaction did not proceed."
 msgstr "लेनदेन नहीं आगे बढ़ा।"
 
@@ -2280,37 +2284,54 @@ msgstr "विन्यास फाइल लोड करने में व�
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:237
+#: src/pk-main.c:240
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "auto समाधान नहीं किया जा सका: %s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:256
+#: src/pk-main.c:259
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "बैकेंड लोड करने में विफल: %s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2588
+#: src/pk-transaction.c:2839
 msgid "The software is not from a trusted source."
 msgstr "सॉफ़्टवेयर किसी विश्वसनीय स्रोत से नहीं है।"
 
-#: src/pk-transaction.c:2596
+#: src/pk-transaction.c:2847
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "इस पैकेज को तब तक अद्यतन न करें जब तक आप आश्वस्त न हों कि ऐसा करना सुरक्षित है।"
 
-#: src/pk-transaction.c:2598
+#: src/pk-transaction.c:2849
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "इन पैकेजों को तब तक अद्यतन न करें जब तक आप आश्वस्त न हों कि ऐसा करना सुरक्षित है।"
 
-#: src/pk-transaction.c:2609
+#: src/pk-transaction.c:2860
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "इस पैकेज को तब तक स्थापित न करें जब तक कि आप सुनिश्चित न हों कि ऐसा करना सुरक्षित है।"
 
-#: src/pk-transaction.c:2611
+#: src/pk-transaction.c:2862
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "इन पैकेजों को तब तक स्थापित न करें जब तक आप आश्वस्त न हों कि ऐसा करना सुरक्षित है।"
+
+#, fuzzy
+#~ msgid "Install a package signature for GPG verification."
+#~ msgstr "पुष्टिकरण मांगे बिना पैकेज स्थापित करें"
+
+#, fuzzy, c-format
+#~ msgid "Failed to send daemon quit request: %s"
+#~ msgstr "डेमॉन स्थिति प्राप्त करने में विफल"
+
+#~ msgid "Cancel foreign task"
+#~ msgstr "बाहरी कार्य रद्द करें"
+
+#~ msgid "Authentication is required to cancel a task that was not started by yourself"
+#~ msgstr "किसी ऐसे कार्य को रद्द करने के लिए प्रमाणीकरण की आवश्यकता होती है जो स्वयं द्वारा शुरू नहीं किया गया था"
+
+#~ msgid "Installing signature"
+#~ msgstr "हस्ताक्षर स्थापित कर रहे हैं"
 
 #~ msgid "Getting upgrades"
 #~ msgstr "अपग्रेड प्राप्त कर रहे हैं"
