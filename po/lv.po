@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-10-22 10:19+0200\n"
-"PO-Revision-Date: 2026-12-11 16:54+0000\n"
+"PO-Revision-Date: 2026-12-15 09:51+0000\n"
 "Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <https://hosted.weblate.org/projects/packagekit/translations/lv/>\n"
 "Language: lv\n"
@@ -21,7 +21,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : 2;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:166
@@ -162,7 +162,7 @@ msgstr "Neizdevās atrast instalētās pakotnes: %s"
 #. TRANSLATORS: Description for pkgcli download
 #: client/pkgc-manage.c:542
 msgid "Download packages to the specified directory without installing."
-msgstr "Lejupielādēt pakotnes norādītajā mapē, tās neinstalējot."
+msgstr "Lejupielādēt pakotnes norādītajā direktorijā, tās neinstalējot."
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
@@ -174,7 +174,7 @@ msgstr "Neizdevās atrast pakotnes: %s"
 #: client/pkgc-manage.c:563
 #, c-format
 msgid "Directory does not exist: %s"
-msgstr "Mape neeksistē: %s"
+msgstr "Direktorija neeksistē: %s"
 
 #. TRANSLATORS: Description for pkgcli update
 #: client/pkgc-manage.c:607
@@ -2168,7 +2168,7 @@ msgstr "Iziet pēc dzinēja ielādes"
 #. TRANSLATORS: don't unset environment variables, used for debugging
 #: src/pk-main.c:138
 msgid "Don't clear environment on startup"
-msgstr "Startējoties neattīrīt vidi"
+msgstr "Startējoties nenotīrīt vidi"
 
 #. TRANSLATORS: describing the service that is running
 #: src/pk-main.c:163
