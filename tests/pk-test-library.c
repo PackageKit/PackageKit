@@ -34,8 +34,7 @@
 #include "pk-control.h"
 #include "pk-debug.h"
 #include "pk-enum.h"
-#include "pk-offline.h"
-#include "pk-offline-private.h"
+#include "pk-offline-update.h"
 #include "pk-package.h"
 #include "pk-package-id.h"
 #include "pk-package-ids.h"
@@ -782,340 +781,27 @@ pk_test_package_compare_func (void)
 	g_assert_true (g_ptr_array_index (array, 4) == foo_110_i386);
 }
 
-/* where the offline tests keep their state files instead of /var/lib/packagekit */
-#define PK_TEST_OFFLINE_ROOT "/tmp/pk-test-ou-root"
-
-/*
- * pk_test_offline_reset_root:
- *
- * Start the offline tests from an empty fake root with the state directory
- * in place, as on an installed system.
- */
 static void
-pk_test_offline_reset_root (void)
+pk_test_offline_enums_func (void)
 {
-	gboolean ret;
-	g_autoptr(GError) error = NULL;
-	g_autofree gchar *state_dir = NULL;
+	g_assert_cmpint (pk_offline_kind_from_string ("update"), ==, PK_OFFLINE_KIND_UPDATE);
+	g_assert_cmpint (pk_offline_kind_from_string ("upgrade"), ==, PK_OFFLINE_KIND_UPGRADE);
+	g_assert_cmpint (pk_offline_kind_from_string ("XXX"), ==, PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_cmpint (pk_offline_kind_from_string (NULL), ==, PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_cmpstr (pk_offline_kind_to_string (PK_OFFLINE_KIND_UPDATE), ==, "update");
+	g_assert_cmpstr (pk_offline_kind_to_string (PK_OFFLINE_KIND_UPGRADE), ==, "upgrade");
+	g_assert_null (pk_offline_kind_to_string (PK_OFFLINE_KIND_UNKNOWN));
 
-	if (g_file_test (PK_TEST_OFFLINE_ROOT, G_FILE_TEST_EXISTS)) {
-		ret = g_spawn_command_line_sync ("rm -rf " PK_TEST_OFFLINE_ROOT,
-						 NULL,
-						 NULL,
-						 NULL,
-						 &error);
-		g_assert_no_error (error);
-		g_assert_true (ret);
-	}
-	state_dir = g_build_filename (PK_TEST_OFFLINE_ROOT, "var", "lib", "packagekit", NULL);
-	g_assert_cmpint (g_mkdir_with_parents (state_dir, 0755), ==, 0);
-}
-
-static void
-pk_test_offline_func (void)
-{
-	const gchar *package_ids[] = { "powertop;0.1.3;i386;fedora;", NULL };
-	gboolean ret;
-	gchar **package_ids_tmp = NULL;
-	gchar *tmp;
-	guint64 mtime;
-	PkOfflineAction action;
-	PkPackage *pkg;
-	g_autoptr(GError) error = NULL;
-	g_autoptr(GFileMonitor) monitor = NULL;
-	g_autoptr(PkError) pk_error = NULL;
-	g_autoptr(PkPackageSack) sack = NULL;
-	g_autoptr(PkResults) results = NULL;
-	g_autoptr(GPtrArray) packages = NULL;
-	const gchar *results_failed = "[PackageKit Offline Update Results]\n"
-				      "Success=false\n"
-				      "ErrorCode=missing-gpg-signature\n"
-				      "ErrorDetails=signature is not installed\n";
-	const gchar *results_success = "[PackageKit Offline Update Results]\n"
-				       "Success=true\n"
-				       "Packages=upower;0.9.16-1.fc17;x86_64;updates;,"
-				       "zif;0.3.0-1.fc17;x86_64;updates;\n";
-
-	/* cleanup */
-	pk_test_offline_reset_root ();
-
-	/* test enums */
-	g_assert_cmpint (pk_offline_action_from_string ("unknown"), ==, PK_OFFLINE_ACTION_UNKNOWN);
 	g_assert_cmpint (pk_offline_action_from_string ("reboot"), ==, PK_OFFLINE_ACTION_REBOOT);
 	g_assert_cmpint (pk_offline_action_from_string ("power-off"),
 			 ==,
 			 PK_OFFLINE_ACTION_POWER_OFF);
-	g_assert_cmpint (pk_offline_action_from_string ("unset"), ==, PK_OFFLINE_ACTION_UNSET);
 	g_assert_cmpint (pk_offline_action_from_string ("XXX"), ==, PK_OFFLINE_ACTION_UNKNOWN);
-
-	g_assert_cmpstr (pk_offline_action_to_string (PK_OFFLINE_ACTION_UNKNOWN), ==, "unknown");
 	g_assert_cmpstr (pk_offline_action_to_string (PK_OFFLINE_ACTION_REBOOT), ==, "reboot");
 	g_assert_cmpstr (pk_offline_action_to_string (PK_OFFLINE_ACTION_POWER_OFF),
 			 ==,
 			 "power-off");
-	g_assert_cmpstr (pk_offline_action_to_string (PK_OFFLINE_ACTION_UNSET), ==, "unset");
-	g_assert_cmpstr (pk_offline_action_to_string (999), ==, NULL);
-
-	/* test no action set */
-	action = pk_offline_get_action (&error);
-	g_assert_no_error (error);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_UNSET);
-
-	/* try to trigger without the fake updates set */
-	ret = pk_offline_auth_trigger (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_clear_error (&error);
-	g_assert_true (!ret);
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* get empty sack */
-	sack = pk_offline_get_prepared_sack (&error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_true (sack == NULL);
-	g_clear_error (&error);
-
-	/* set up some fake updates */
-	ret = pk_offline_auth_set_prepared_ids ((gchar **) package_ids, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	package_ids_tmp = pk_offline_get_prepared_ids (&error);
-	g_assert_no_error (error);
-	g_assert_cmpint (g_strv_length (package_ids_tmp), ==, 1);
-	g_assert_cmpstr (package_ids_tmp[0], ==, "powertop;0.1.3;i386;fedora;");
-	g_strfreev (package_ids_tmp);
-	ret = g_file_get_contents (pk_offline_get_prepared_filename (), &tmp, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (tmp,
-			 ==,
-			 "[update]\n"
-			 "prepared_ids=powertop;0.1.3;i386;fedora;,\n");
-	g_free (tmp);
-	sack = pk_offline_get_prepared_sack (&error);
-	g_assert_no_error (error);
-	g_assert_true (sack != NULL);
-	g_assert_cmpint (pk_package_sack_get_size (sack), ==, 1);
-
-	/* check monitor */
-	monitor = pk_offline_get_prepared_monitor (NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (monitor != NULL);
-
-	/* trigger with the fake updates set */
-	ret = pk_offline_auth_trigger (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* test actions */
-	action = pk_offline_get_action (&error);
-	g_assert_no_error (error);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_REBOOT);
-	ret = g_file_get_contents (pk_offline_get_action_filename (), &tmp, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (tmp, ==, "reboot");
-	g_free (tmp);
-
-	/* cancel the trigger */
-	ret = pk_offline_auth_cancel (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* invalidate the update set */
-	ret = pk_offline_auth_trigger (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_auth_invalidate (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* no results yet */
-	ret = pk_offline_auth_clear_results (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	results = pk_offline_get_results (&error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_true (results == NULL);
-	g_clear_error (&error);
-	mtime = pk_offline_get_results_mtime (&error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_true (mtime == 0);
-	g_clear_error (&error);
-
-	/* save some dummy success results */
-	ret = g_file_set_contents (pk_offline_get_results_filename (), results_success, -1, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-
-	/* check the results */
-	results = pk_offline_get_results (&error);
-	g_assert_no_error (error);
-	g_assert_true (results != NULL);
-	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_SUCCESS);
-	pk_error = pk_results_get_error_code (results);
-	g_assert_true (pk_error == NULL);
-	packages = pk_results_get_package_array (results);
-	g_assert_true (packages != NULL);
-	g_assert_cmpint (packages->len, ==, 2);
-	pkg = g_ptr_array_index (packages, 0);
-	g_assert_cmpstr (pk_package_get_id (pkg), ==, "upower;0.9.16-1.fc17;x86_64;updates;");
-	pkg = g_ptr_array_index (packages, 1);
-	g_assert_cmpstr (pk_package_get_id (pkg), ==, "zif;0.3.0-1.fc17;x86_64;updates;");
-	g_object_unref (results);
-
-	/* save some dummy failed results */
-	ret = g_file_set_contents (pk_offline_get_results_filename (), results_failed, -1, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-
-	/* check the results */
-	results = pk_offline_get_results (&error);
-	g_assert_no_error (error);
-	g_assert_true (results != NULL);
-	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_FAILED);
-	pk_error = pk_results_get_error_code (results);
-	g_assert_true (pk_error != NULL);
-	g_assert_cmpint (pk_error_get_code (pk_error), ==, PK_ERROR_ENUM_MISSING_GPG_SIGNATURE);
-	g_assert_cmpstr (pk_error_get_details (pk_error), ==, "signature is not installed");
-
-	/* clear the results file */
-	ret = pk_offline_auth_clear_results (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* re-instate the results file with cached data */
-	ret = pk_offline_auth_set_results (results, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = g_file_get_contents (pk_offline_get_results_filename (), &tmp, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (tmp, ==, results_failed);
-	g_free (tmp);
-}
-
-static void
-pk_test_offline_upgrade_func (void)
-{
-	gboolean ret;
-	gchar *tmp;
-	PkOfflineAction action;
-	g_autofree gchar *name = NULL;
-	g_autofree gchar *version = NULL;
-	g_autoptr(GError) error = NULL;
-	g_autoptr(GFileMonitor) monitor = NULL;
-
-	/* cleanup */
-	pk_test_offline_reset_root ();
-
-	/* try to trigger without the fake upgrade */
-	ret = pk_offline_auth_trigger_upgrade (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_clear_error (&error);
-	g_assert_true (!ret);
-	g_assert_true (
-	    !g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* get a non-existent upgrade */
-	ret = pk_offline_get_prepared_upgrade (&name, &version, &error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_true (!ret);
-	g_assert_true (name == NULL);
-	g_assert_true (version == NULL);
-	g_clear_error (&error);
-
-	/* set up a fake upgrade */
-	ret = pk_offline_auth_set_prepared_upgrade ("Fedora", "25", &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_get_prepared_upgrade (&name, &version, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (name, ==, "Fedora");
-	g_assert_cmpstr (version, ==, "25");
-	ret = g_file_get_contents (pk_offline_get_prepared_upgrade_filename (), &tmp, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (tmp,
-			 ==,
-			 "[update]\n"
-			 "name=Fedora\n"
-			 "releasever=25\n");
-	g_free (tmp);
-
-	/* check monitor */
-	monitor = pk_offline_get_prepared_upgrade_monitor (NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (monitor != NULL);
-
-	/* trigger with a fake upgrade */
-	ret = pk_offline_auth_trigger_upgrade (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (
-	    g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* test actions */
-	action = pk_offline_get_action (&error);
-	g_assert_no_error (error);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_REBOOT);
-	ret = g_file_get_contents (pk_offline_get_action_filename (), &tmp, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpstr (tmp, ==, "reboot");
-	g_free (tmp);
-
-	/* cancel the trigger */
-	ret = pk_offline_auth_cancel (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (
-	    g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-
-	/* invalidate the upgrade */
-	ret = pk_offline_auth_trigger_upgrade (PK_OFFLINE_ACTION_REBOOT, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_auth_invalidate (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (
-	    !g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert_true (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
+	g_assert_null (pk_offline_action_to_string (PK_OFFLINE_ACTION_UNKNOWN));
 }
 
 static gboolean
@@ -1414,9 +1100,6 @@ main (int argc, char **argv)
 	g_setenv ("PK_SELF_TEST", "1", TRUE);
 	g_setenv ("PK_TEST_DATA_DIR", TESTDATADIR, TRUE);
 
-	/* keep the offline update state files away from the host system */
-	pk_offline_set_root_dir (PK_TEST_OFFLINE_ROOT);
-
 	/* tests go here */
 	g_test_add_func ("/libpackagekit/common", pk_test_common_func);
 	g_test_add_func ("/libpackagekit/os-rdns", pk_test_os_rdns_func);
@@ -1429,8 +1112,7 @@ main (int argc, char **argv)
 	g_test_add_func ("/libpackagekit/results", pk_test_results_func);
 	g_test_add_func ("/libpackagekit/package", pk_test_package_func);
 	g_test_add_func ("/libpackagekit/package-compare", pk_test_package_compare_func);
-	g_test_add_func ("/libpackagekit/offline", pk_test_offline_func);
-	g_test_add_func ("/libpackagekit/offline-upgrade", pk_test_offline_upgrade_func);
+	g_test_add_func ("/libpackagekit/offline-enums", pk_test_offline_enums_func);
 	g_test_add_func ("/libpackagekit/object-types", pk_test_object_types_func);
 	g_test_add_func ("/libpackagekit/client-helper", pk_test_client_helper_func);
 	g_test_add_func ("/libpackagekit/console", pk_test_console_func);

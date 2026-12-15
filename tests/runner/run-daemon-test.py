@@ -112,6 +112,7 @@ def prepare_temp_root(config_file):
     root = os.path.join(tmpdir, 'root')
     shutil.copytree(template, root, symlinks=True, ignore=_skip_state_files)
     os.makedirs(os.path.join(root, 'var', 'lib', 'packagekit'), exist_ok=True)
+    os.makedirs(os.path.join(root, 'etc'), exist_ok=True)
 
     config.set('Daemon', 'RootDir', root)
     derived_config = os.path.join(tmpdir, 'PackageKit.conf')

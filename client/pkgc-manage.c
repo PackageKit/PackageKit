@@ -736,22 +736,24 @@ pkgc_upgrade_os (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv
 static gint
 pkgc_print_offline_update_status (PkgcliContext *ctx)
 {
+	PkResults *results;
+	const gchar *const *package_ids;
+	const gchar *upgrade_id;
 	g_autoptr(GError) error = NULL;
-	g_autoptr(PkResults) results = NULL;
+	g_autoptr(PkOfflineUpdate) offline = NULL;
 	g_autoptr(PkError) pk_error = NULL;
-	g_auto(GStrv) package_ids = NULL;
 	g_autoptr(GPtrArray) packages = NULL;
-	PkOfflineAction action;
 
-	/* Check if offline update is armed */
-	action = pk_offline_get_action (&error);
-	if (action == PK_OFFLINE_ACTION_UNKNOWN) {
+	offline = pk_offline_update_new ();
+	if (!pk_offline_update_get_properties (offline, NULL, &error)) {
 		pkgc_print_error (ctx,
-				  _("Failed to read offline update action: %s"), error->message);
+				  _("Failed to read the offline update status: %s"),
+				    error->message);
 		return PKGC_EXIT_FAILURE;
 	}
 
-	if (action == PK_OFFLINE_ACTION_UNSET) {
+	/* Check if the next boot applies the update */
+	if (!pk_offline_update_get_legacy_trigger (offline)) {
 		if (ctx->output_mode != PKGCLI_MODE_JSON)
 			g_print ("%s%s%s",
 				 pkgc_get_ansi_color (ctx, PKGC_COLOR_BLUE),
@@ -765,16 +767,15 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
 				 "⚠ ",
 				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (ctx,
-				 _("Offline update is triggered. Action after update: %s"),
-				   pk_offline_action_to_string (action));
+		pkgc_print_info (
+		    ctx,
+		    _("Offline update is triggered. Action after update: %s"),
+		      pk_offline_action_to_string (pk_offline_update_get_action (offline)));
 		g_print ("\n");
 	}
 
-	g_clear_error (&error);
-
 	/* Check if there are prepared updates */
-	package_ids = pk_offline_get_prepared_ids (&error);
+	package_ids = pk_offline_update_get_prepared_ids (offline);
 	if (package_ids != NULL) {
 		/* TRANSLATORS: Packages that were prepared for an offline update */
 		pkgc_print_info (ctx, _("Prepared packages:"));
@@ -789,22 +790,18 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 			}
 		}
 		g_print ("\n");
-	} else if (error != NULL) {
-		if (error->code == PK_OFFLINE_ERROR_NO_DATA) {
-			pkgc_print_info (ctx, _("No offline update is prepared."));
-		} else {
-			pkgc_print_error (ctx,
-					  _("Failed to read prepared offline updates: %s"),
-					    error->message);
-			return PKGC_EXIT_FAILURE;
-		}
 	}
+	upgrade_id = pk_offline_update_get_prepared_upgrade_id (offline);
+	if (upgrade_id != NULL) {
+		/* TRANSLATORS: A system upgrade that was prepared, e.g. "fedora-42" */
+		pkgc_print_info (ctx, _("Prepared system upgrade: %s"), upgrade_id);
+	}
+	if (package_ids == NULL && upgrade_id == NULL)
+		pkgc_print_info (ctx, _("No offline update is prepared."));
 
 	/* Check if there are results from last update */
-	g_clear_error (&error);
-	results = pk_offline_get_results (&error);
-
-	if (!results) {
+	results = pk_offline_update_get_results (offline);
+	if (results == NULL) {
 		pkgc_print_info (ctx, _("No results from last offline update available."));
 		return PKGC_EXIT_SUCCESS;
 	}
@@ -847,11 +844,16 @@ pkgc_trigger_offline_update (PkgcliContext *ctx)
 {
 	gboolean ret;
 	g_autoptr(GError) error = NULL;
+	g_autoptr(PkOfflineUpdate) offline = NULL;
 
-	ret = pk_offline_trigger (PK_OFFLINE_ACTION_REBOOT,
-				  PK_OFFLINE_FLAGS_INTERACTIVE,
-				  NULL,
-				  &error);
+	offline = pk_offline_update_new ();
+	ret = pk_offline_update_schedule (offline,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_REBOOT,
+					  PK_OFFLINE_FLAGS_INTERACTIVE |
+					      PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
 	if (!ret) {
 		pkgc_print_error (ctx, _("Failed to trigger offline update: %s"), error->message);
 		return PKGC_EXIT_FAILURE;
@@ -896,7 +898,12 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 	}
 
 	if (g_strcmp0 (request, "cancel") == 0) {
-		ret = pk_offline_cancel (PK_OFFLINE_FLAGS_INTERACTIVE, NULL, &error);
+		g_autoptr(PkOfflineUpdate) offline = pk_offline_update_new ();
+
+		ret = pk_offline_update_cancel (offline,
+						PK_OFFLINE_FLAGS_INTERACTIVE,
+						NULL,
+						&error);
 		if (!ret) {
 			pkgc_print_error (ctx,
 					  _("Failed to cancel offline update: %s"), error->message);

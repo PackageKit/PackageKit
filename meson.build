@@ -33,7 +33,7 @@ ply_client_dep = dependency('ply-boot-client', version: '>=0.9.5', required: fal
 
 libsystemd = []
 if get_option('systemd')
-    libsystemd = dependency('libsystemd', version: '>=213')
+    libsystemd = dependency('libsystemd', version: '>=254')
     systemd_system_unit_dir = get_option('systemdsystemunitdir')
     systemd_user_unit_dir = get_option('systemduserunitdir')
     if systemd_system_unit_dir == '' or systemd_user_unit_dir == ''

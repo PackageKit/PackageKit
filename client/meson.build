@@ -3,6 +3,8 @@ if get_option('offline-updates')
     executable(
         'pk-offline-update',
         'pk-offline-update.c',
+        '../src/pk-offline-utils.c',
+        include_directories: include_directories('../src'),
         dependencies: [
             libpackagekit_dep,
             libsystemd,

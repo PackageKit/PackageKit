@@ -28,13 +28,13 @@
 #include <glib/gi18n.h>
 #include <glib.h>
 #include <gmodule.h>
-#include <pk-offline-private.h>
 #include <pk-package-id.h>
 #include <pk-results.h>
 #include <pk-common.h>
 #include <pk-common-private.h>
 
 #include "pk-backend.h"
+#include "pk-offline-utils.h"
 #include "pk-shared.h"
 
 /**

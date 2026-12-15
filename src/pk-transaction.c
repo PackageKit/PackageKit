@@ -44,7 +44,6 @@
 #include <pk-common.h>
 #include <pk-common-private.h>
 #include <pk-enum.h>
-#include <pk-offline-private.h>
 #include <pk-package-id.h>
 #include <pk-package-ids.h>
 #include <pk-results.h>
@@ -52,6 +51,7 @@
 
 #include "pk-backend.h"
 #include "pk-dbus.h"
+#include "pk-offline-utils.h"
 #include "pk-proxy-store.h"
 #include "pk-shared.h"
 #include "pk-transaction-db.h"
@@ -1029,127 +1029,6 @@ pk_transaction_is_finished_with_lock_required (PkTransaction *transaction)
 }
 
 static void
-pk_transaction_offline_invalidate_check (PkTransaction *transaction)
-{
-	PkPackage *pkg;
-	const gchar *package_id;
-	gchar **package_ids;
-	guint i;
-	g_autoptr(GError) error = NULL;
-	g_autoptr(PkPackageSack) sack = NULL;
-	g_autoptr(GPtrArray) invalidated = NULL;
-
-	/* get the existing prepared updates */
-	sack = pk_offline_get_prepared_sack (NULL);
-	if (sack == NULL)
-		return;
-
-	/* are there any requested packages that match in prepared-updates */
-	package_ids = transaction->cached_package_ids;
-	for (i = 0; package_ids[i] != NULL; i++) {
-		pkg = pk_package_sack_find_by_id_name_arch (sack, package_ids[i]);
-		if (pkg != NULL) {
-			g_debug ("%s modified %s, invalidating prepared-updates",
-				 package_ids[i],
-				 pk_package_get_id (pkg));
-			if (!pk_offline_auth_invalidate (&error)) {
-				g_warning ("failed to invalidate: %s", error->message);
-			}
-			g_object_unref (pkg);
-			return;
-		}
-	}
-
-	/* are there any changed deps that match a package in prepared-updates */
-	invalidated = pk_results_get_package_array (transaction->results);
-	for (i = 0; i < invalidated->len; i++) {
-		package_id = pk_package_get_id (g_ptr_array_index (invalidated, i));
-		pkg = pk_package_sack_find_by_id_name_arch (sack, package_id);
-		if (pkg != NULL) {
-			g_debug ("%s modified %s, invalidating prepared-updates",
-				 package_id,
-				 pk_package_get_id (pkg));
-			if (!pk_offline_auth_invalidate (&error)) {
-				g_warning ("failed to invalidate: %s", error->message);
-			}
-			g_object_unref (pkg);
-			return;
-		}
-	}
-}
-
-static void
-pk_transaction_offline_finished (PkTransaction *transaction)
-{
-	PkBitfield transaction_flags;
-	gchar **package_ids;
-	g_autoptr(GError) error = NULL;
-	g_autoptr(GPtrArray) array = NULL;
-
-	/* if we're doing UpdatePackages[only-download] then update the
-	 * prepared-updates file */
-	transaction_flags = transaction->cached_transaction_flags;
-	if (transaction->role == PK_ROLE_ENUM_UPDATE_PACKAGES &&
-	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
-		package_ids = transaction->cached_package_ids;
-		if (!pk_offline_auth_set_prepared_ids (package_ids, &error)) {
-			g_warning ("failed to write offline update: %s", error->message);
-		}
-		return;
-	}
-
-	/* if we're doing UpgradeSystem[only-download] then update the
-	 * prepared-upgrade file */
-	transaction_flags = transaction->cached_transaction_flags;
-	if (transaction->role == PK_ROLE_ENUM_UPGRADE_SYSTEM &&
-	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
-		const gchar *version = transaction->cached_value;
-		g_autofree gchar *name = NULL;
-
-		name = pk_get_os_name (&error);
-		if (name == NULL) {
-			g_warning ("failed to get distro name: %s", error->message);
-			return;
-		}
-		if (!pk_offline_auth_set_prepared_upgrade (name, version, &error)) {
-			g_warning ("failed to write offline system upgrade state: %s",
-				   error->message);
-			return;
-		}
-		return;
-	}
-
-	switch (transaction->role) {
-	case PK_ROLE_ENUM_GET_UPDATES:
-		/* if we do get-updates and there's no updates then remove
-		 * prepared-updates so the UI doesn't display update & reboot */
-		array = pk_results_get_package_array (transaction->results);
-		if (array->len == 0) {
-			if (!pk_offline_auth_invalidate (&error)) {
-				g_warning ("failed to invalidate: %s", error->message);
-			}
-		}
-		break;
-	case PK_ROLE_ENUM_REFRESH_CACHE:
-	case PK_ROLE_ENUM_REPO_SET_DATA:
-	case PK_ROLE_ENUM_REPO_ENABLE:
-		/* delete the prepared updates file as it's not valid */
-		if (!pk_offline_auth_invalidate (&error))
-			g_warning ("failed to invalidate: %s", error->message);
-		break;
-	case PK_ROLE_ENUM_UPDATE_PACKAGES:
-	case PK_ROLE_ENUM_INSTALL_PACKAGES:
-	case PK_ROLE_ENUM_REMOVE_PACKAGES:
-		/* delete the file if the action affected any package
-		 * already listed in the prepared updates file */
-		pk_transaction_offline_invalidate_check (transaction);
-		break;
-	default:
-		break;
-	}
-}
-
-static void
 pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransaction *transaction)
 {
 	guint time_ms;
@@ -1189,7 +1068,11 @@ pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransacti
 	transaction_flags = transaction->cached_transaction_flags;
 	if (exit_enum == PK_EXIT_ENUM_SUCCESS &&
 	    !pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
-		pk_transaction_offline_finished (transaction);
+		pk_offline_handle_transaction (transaction->role,
+					       transaction_flags,
+					       transaction->cached_package_ids,
+					       transaction->cached_value,
+					       transaction->results);
 	}
 
 	/* we should get no more from the backend with this tid */

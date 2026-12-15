@@ -38,7 +38,7 @@
 #include "pk-eula-required.h"
 #include "pk-files.h"
 #include "pk-item-progress.h"
-#include "pk-offline.h"
+#include "pk-offline-update.h"
 #include "pk-package-id.h"
 #include "pk-package-ids.h"
 #include "pk-package-sack.h"

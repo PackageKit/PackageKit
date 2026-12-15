@@ -29,7 +29,6 @@
 #include <locale.h>
 #include <packagekit.h>
 #include <packagekit-private.h>
-#include <pk-offline-private.h>
 #include <stdlib.h>
 #include <unistd.h>
 #ifdef HAVE_SYSTEMD_SD_JOURNAL_H
@@ -50,6 +49,8 @@ sd_journal_print (int fd, const char *format, ...)
 	return (ret);
 }
 #endif
+
+#include "pk-offline-utils.h"
 
 static void
 pk_offline_update_set_plymouth_msg (const gchar *msg)
@@ -272,34 +273,48 @@ pk_offline_update_power_off (void)
 }
 
 static void
-pk_offline_update_write_error (const GError *error)
-{
-	g_autoptr(GError) error_local = NULL;
-	g_autoptr(PkError) pk_error = NULL;
-	g_autoptr(PkResults) results = NULL;
-
-	sd_journal_print (LOG_INFO, "writing failed results");
-	results = pk_results_new ();
-	pk_results_set_exit_code (results, PK_EXIT_ENUM_FAILED);
-	pk_error = pk_error_new ();
-	g_object_set (pk_error,
-		      "code",
-		      PK_ERROR_ENUM_FAILED_INITIALIZATION,
-		      "details",
-		      error->message,
-		      NULL);
-	pk_results_set_error_code (results, pk_error);
-	if (!pk_offline_auth_set_results (results, &error_local))
-		sd_journal_print (LOG_WARNING, "%s", error_local->message);
-}
-
-static void
 pk_offline_update_write_results (PkResults *results)
 {
 	g_autoptr(GError) error = NULL;
-	sd_journal_print (LOG_INFO, "writing actual results");
+	if (pk_results_get_exit_code (results) == PK_EXIT_ENUM_SUCCESS)
+		sd_journal_print (LOG_INFO, "writing success results");
+	else
+		sd_journal_print (LOG_INFO, "writing failure results");
+
 	if (!pk_offline_auth_set_results (results, &error))
 		sd_journal_print (LOG_WARNING, "%s", error->message);
+}
+
+static void
+pk_offline_update_write_failure (PkOfflineKind kind, PkErrorEnum code, const gchar *details)
+{
+	g_autoptr(PkError) pk_error = NULL;
+	g_autoptr(PkResults) results = NULL;
+
+	results = pk_results_new ();
+	pk_results_set_exit_code (results, PK_EXIT_ENUM_FAILED);
+	if (kind == PK_OFFLINE_KIND_UPDATE)
+		pk_results_set_role (results, PK_ROLE_ENUM_UPDATE_PACKAGES);
+	else if (kind == PK_OFFLINE_KIND_UPGRADE)
+		pk_results_set_role (results, PK_ROLE_ENUM_UPGRADE_SYSTEM);
+	pk_error = pk_error_new ();
+	g_object_set (pk_error, "code", code, "details", details, NULL);
+	pk_results_set_error_code (results, pk_error);
+	pk_offline_update_write_results (results);
+}
+
+static void
+pk_offline_update_write_error (PkOfflineKind kind, const GError *error)
+{
+	PkErrorEnum code = PK_ERROR_ENUM_FAILED_INITIALIZATION;
+
+	/* errors of the transaction are stored at an offset */
+	if (error->domain == PK_CLIENT_ERROR && error->code > 0xFF &&
+	    error->code < 0xFF + PK_ERROR_ENUM_LAST)
+		code = error->code - 0xFF;
+
+	sd_journal_print (LOG_INFO, "writing failed results");
+	pk_offline_update_write_failure (kind, code, error->message);
 }
 
 /**
@@ -313,25 +328,12 @@ pk_offline_update_write_results (PkResults *results)
  * bad happened.
  **/
 static void
-pk_offline_update_write_dummy_results (void)
+pk_offline_update_write_dummy_results (PkOfflineKind kind)
 {
-	g_autoptr(GError) error = NULL;
-	g_autoptr(PkError) pk_error = NULL;
-	g_autoptr(PkResults) results = NULL;
-
 	sd_journal_print (LOG_INFO, "writing dummy results");
-	results = pk_results_new ();
-	pk_results_set_exit_code (results, PK_EXIT_ENUM_FAILED);
-	pk_error = pk_error_new ();
-	g_object_set (pk_error,
-		      "code",
-		      PK_ERROR_ENUM_FAILED_INITIALIZATION,
-		      "details",
-		      "The transaction did not complete",
-		      NULL);
-	pk_results_set_error_code (results, pk_error);
-	if (!pk_offline_auth_set_results (results, &error))
-		sd_journal_print (LOG_WARNING, "%s", error->message);
+	pk_offline_update_write_failure (kind,
+					 PK_ERROR_ENUM_FAILED_INITIALIZATION,
+					 "The transaction did not complete");
 
 	/* ensure this is written to disk */
 	sync ();
@@ -352,24 +354,6 @@ pk_offline_update_sigint_cb (gpointer user_data)
 	return FALSE;
 }
 
-static PkOfflineAction
-pk_offline_update_get_action (void)
-{
-	PkOfflineAction action;
-
-	/* allow testing without rebooting */
-	if (g_getenv ("PK_OFFLINE_UPDATE_TEST") != NULL) {
-		g_print ("TESTING, so not doing action\n");
-		return PK_OFFLINE_ACTION_UNSET;
-	}
-	action = pk_offline_get_action (NULL);
-	if (action == PK_OFFLINE_ACTION_UNKNOWN) {
-		g_warning ("failed to parse action, using reboot");
-		return PK_OFFLINE_ACTION_REBOOT;
-	}
-	return action;
-}
-
 static gboolean
 pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **error)
 {
@@ -378,19 +362,13 @@ pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **
 
 	/* get the list of packages to update */
 	package_ids = pk_offline_get_prepared_ids (error);
-	if (package_ids == NULL) {
-		g_set_error (error,
-			     PK_OFFLINE_ERROR,
-			     PK_OFFLINE_ERROR_FAILED,
-			     "failed to read %s",
-			     pk_offline_get_prepared_filename ());
+	if (package_ids == NULL)
 		return FALSE;
-	}
 
 	pk_offline_update_set_plymouth_mode ("updates");
 	/* TRANSLATORS: we've started doing offline updates */
 	pk_offline_update_set_plymouth_msg (_("Installing updates; this could take a while..."));
-	pk_offline_update_write_dummy_results ();
+	pk_offline_update_write_dummy_results (PK_OFFLINE_KIND_UPDATE);
 	results = pk_client_update_packages (PK_CLIENT (task),
 					     0,
 					     package_ids,
@@ -410,28 +388,23 @@ pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **
 static gboolean
 pk_offline_update_do_upgrade (PkTask *task, PkProgressBar *progressbar, GError **error)
 {
-	g_autofree gchar *version = NULL;
+	g_autofree gchar *upgrade_id = NULL;
 	g_autoptr(PkResults) results = NULL;
 
-	/* get the version to upgrade to */
-	version = pk_offline_get_prepared_upgrade_version (error);
-	if (version == NULL) {
-		g_set_error (error,
-			     PK_OFFLINE_ERROR,
-			     PK_OFFLINE_ERROR_FAILED,
-			     "failed to get the upgrade ID of the prepared OS upgrade");
+	/* get the system upgrade to apply */
+	upgrade_id = pk_offline_get_prepared_upgrade_id (error);
+	if (upgrade_id == NULL)
 		return FALSE;
-	}
 
 	pk_offline_update_set_plymouth_mode ("system-upgrade");
 
 	pk_offline_update_set_plymouth_msg (
 	    /* TRANSLATORS: we've started doing an offline OS upgrade */
 	    _("Installing operating system upgrade; this could take a while..."));
-	pk_offline_update_write_dummy_results ();
+	pk_offline_update_write_dummy_results (PK_OFFLINE_KIND_UPGRADE);
 	results = pk_client_upgrade_system (PK_CLIENT (task),
 					    0,
-					    version,
+					    upgrade_id,
 					    NULL, /* GCancellable */
 					    pk_offline_update_progress_cb,
 					    progressbar, /* user_data */
@@ -451,7 +424,9 @@ main (int argc, char *argv[])
 	PkOfflineAction action = PK_OFFLINE_ACTION_UNKNOWN;
 	gint retval;
 	g_autoptr(GError) error = NULL;
-	g_autofree gchar *link = NULL;
+	g_autoptr(GError) error_trigger = NULL;
+	PkOfflineKind kind = PK_OFFLINE_KIND_UNKNOWN;
+	gboolean ret;
 	g_autoptr(GMainLoop) loop = NULL;
 	g_autoptr(GFile) file = NULL;
 	g_autoptr(PkProgressBar) progressbar = NULL;
@@ -471,25 +446,45 @@ main (int argc, char *argv[])
 	}
 
 	/* verify the trigger is ours */
-	link = g_file_read_link (pk_offline_get_trigger_filename (), NULL);
-	if (link == NULL) {
-		sd_journal_print (LOG_INFO, "no trigger, exiting");
-		retval = EXIT_SUCCESS;
-		goto out;
-	}
-	if (g_strcmp0 (link, pk_offline_get_prepared_filename ()) != 0 &&
-	    g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) != 0) {
-		sd_journal_print (LOG_INFO, "another framework set up the trigger");
+	if (!pk_offline_has_trigger ()) {
+		sd_journal_print (LOG_INFO, "no trigger set up by PackageKit, exiting");
 		retval = EXIT_SUCCESS;
 		goto out;
 	}
 
-	/* get the action, and then delete the file */
-	action = pk_offline_update_get_action ();
-	g_unlink (pk_offline_get_action_filename ());
+	/* updating in parallel is not safe; ours stays scheduled, and is applied
+	 * by the next boot unless the trigger gets cleaned up */
+	if (pk_offline_has_foreign_trigger ()) {
+		sd_journal_print (LOG_WARNING,
+				  "another framework set up a trigger as well, exiting");
+		retval = EXIT_SUCCESS;
+		goto out;
+	}
+
+	/* read what we are supposed to do, we can not ask for it again later */
+	ret = pk_offline_get_scheduled (&kind, NULL, &action, &error);
+	if (!ret)
+		action = PK_OFFLINE_ACTION_REBOOT;
+
+	/* allow testing without rebooting */
+	if (g_getenv ("PK_OFFLINE_UPDATE_TEST") != NULL) {
+		g_print ("TESTING, so not doing action\n");
+		action = PK_OFFLINE_ACTION_UNKNOWN;
+	}
 
 	/* always do this first to avoid a loop if this tool segfaults */
-	g_unlink (pk_offline_get_trigger_filename ());
+	if (!pk_offline_auth_remove_own_triggers (&error_trigger))
+		sd_journal_print (LOG_WARNING, "%s", error_trigger->message);
+	g_unlink (pk_offline_get_schedule_filename ());
+
+	if (!ret) {
+		retval = EXIT_FAILURE;
+		pk_offline_update_write_error (kind, error);
+		sd_journal_print (LOG_WARNING,
+				  "failed to read what is scheduled: %s",
+				  error->message);
+		goto out;
+	}
 
 	/* do stuff on ctrl-c */
 	g_unix_signal_add_full (G_PRIORITY_DEFAULT,
@@ -505,12 +500,11 @@ main (int argc, char *argv[])
 	task = pk_task_new ();
 	pk_client_set_interactive (PK_CLIENT (task), FALSE);
 
-	if (g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) == 0 &&
-	    g_file_test (pk_offline_get_prepared_upgrade_filename (), G_FILE_TEST_EXISTS)) {
+	if (kind == PK_OFFLINE_KIND_UPGRADE) {
 		/* do system upgrade */
 		if (!pk_offline_update_do_upgrade (task, progressbar, &error)) {
 			retval = EXIT_FAILURE;
-			pk_offline_update_write_error (error);
+			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
 					  "failed to upgrade the OS: %s",
 					  error->message);
@@ -520,7 +514,7 @@ main (int argc, char *argv[])
 		/* just update the system */
 		if (!pk_offline_update_do_update (task, progressbar, &error)) {
 			retval = EXIT_FAILURE;
-			pk_offline_update_write_error (error);
+			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
 					  "failed to update system: %s",
 					  error->message);

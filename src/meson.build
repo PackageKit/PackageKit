@@ -30,6 +30,8 @@ pk_daemon_shared_src = files(
     'pk-transaction-db.h',
     'pk-proxy-store.c',
     'pk-proxy-store.h',
+    'pk-offline-utils.c',
+    'pk-offline-utils.h',
 )
 
 packagekit_direct_exe = executable(
@@ -43,6 +45,8 @@ packagekit_direct_exe = executable(
     'pk-backend-protocol.c',
     'pk-backend-protocol.h',
     'pk-direct.c',
+    'pk-offline-utils.c',
+    'pk-offline-utils.h',
     'pk-shared.c',
     'pk-shared.h',
     dependencies: [

@@ -68,6 +68,9 @@ def main():
     # the daemon expects its state directory to exist, as it does on an installed system
     os.makedirs(os.path.join(root, 'var', 'lib', 'packagekit'), exist_ok=True)
 
+    # config, and location for the offline-update trigger file
+    os.makedirs(os.path.join(root, 'etc'), exist_ok=True)
+
     with open(args.stamp, 'w') as f:
         f.write('')
     return 0

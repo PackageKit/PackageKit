@@ -35,9 +35,8 @@
 #include <systemd/sd-daemon.h>
 #endif
 
-#include <pk-offline-private.h>
-
 #include "pk-engine.h"
+#include "pk-offline-utils.h"
 #include "pk-shared.h"
 #include "pk-transaction.h"
 

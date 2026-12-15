@@ -38,14 +38,13 @@
 #include <glib/gstdio.h>
 #include <gio/gunixfdlist.h>
 #include <pk-common-private.h>
-#include <pk-offline.h>
-#include <pk-offline-private.h>
 #include <pk-version.h>
 #include <polkit/polkit.h>
 
 #include "pk-backend.h"
 #include "pk-dbus.h"
 #include "pk-engine.h"
+#include "pk-offline-utils.h"
 #include "pk-proxy-store.h"
 #include "pk-shared.h"
 #include "pk-transaction-db.h"
@@ -71,6 +70,28 @@ static void pk_engine_refresh_reboot_required (PkEngine *engine);
 /* polkit action guarding DaemonYield, which stops pending transactions for all users */
 #define PK_POLKIT_ACTION_DAEMON_YIELD "org.freedesktop.packagekit.daemon-yield"
 
+/* the properties of the Offline interface, which are all dictionaries */
+typedef enum {
+	PK_ENGINE_OFFLINE_PROP_PREPARED_UPDATE,
+	PK_ENGINE_OFFLINE_PROP_PREPARED_UPGRADE,
+	PK_ENGINE_OFFLINE_PROP_SCHEDULED,
+	PK_ENGINE_OFFLINE_PROP_RESULTS,
+	PK_ENGINE_OFFLINE_PROP_LAST
+} PkEngineOfflineProp;
+
+static const struct
+{
+	const gchar *name;
+	GVariant *(*read) (void);
+} pk_engine_offline_props[PK_ENGINE_OFFLINE_PROP_LAST] = {
+	[PK_ENGINE_OFFLINE_PROP_PREPARED_UPDATE] = { "PreparedUpdate",
+						     pk_offline_prepared_update_to_variant },
+	[PK_ENGINE_OFFLINE_PROP_PREPARED_UPGRADE] = { "PreparedUpgrade",
+						      pk_offline_prepared_upgrade_to_variant },
+	[PK_ENGINE_OFFLINE_PROP_SCHEDULED] = { "Scheduled", pk_offline_scheduled_to_variant },
+	[PK_ENGINE_OFFLINE_PROP_RESULTS] = { "Results", pk_offline_results_to_variant },
+};
+
 struct _PkEngine
 {
 	GObject parent;
@@ -85,8 +106,6 @@ struct _PkEngine
 	PkDbus *dbus;
 	GFileMonitor *monitor_conf;
 	GFileMonitor *monitor_binary;
-	GFileMonitor *monitor_offline;
-	GFileMonitor *monitor_offline_upgrade;
 	PkBitfield roles;
 	PkBitfield groups;
 	PkBitfield filters;
@@ -95,9 +114,8 @@ struct _PkEngine
 	const gchar *backend_description;
 	const gchar *backend_author;
 	gchar *os_id;
-	gchar **reboot_package_ids;	    /* NULL if no system restart is pending */
-	GVariant *offline_prepared_update;  /* a{sv}, empty if nothing is prepared */
-	GVariant *offline_prepared_upgrade; /* a{sv}, empty if nothing is prepared */
+	gchar **reboot_package_ids; /* NULL if no system restart is pending */
+	GVariant *offline_props[PK_ENGINE_OFFLINE_PROP_LAST]; /* last known values */
 	guint timeout_priority_id;
 	guint timeout_normal_id;
 	PolkitAuthority *authority;
@@ -864,6 +882,8 @@ pk_engine_binary_file_changed_cb (GFileMonitor *file_monitor,
 static void
 pk_engine_set_error_from_offline (GError **error, const GError *error_offline)
 {
+	PkEngineError code = PK_ENGINE_ERROR_INVALID_STATE;
+
 	if (error_offline == NULL) {
 		g_set_error_literal (error,
 				     PK_ENGINE_ERROR,
@@ -871,129 +891,42 @@ pk_engine_set_error_from_offline (GError **error, const GError *error_offline)
 				     "unknown failure");
 		return;
 	}
-	g_set_error_literal (
-	    error,
-	    PK_ENGINE_ERROR,
-	    g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)
-		? PK_ENGINE_ERROR_NO_DATA
-		: PK_ENGINE_ERROR_INVALID_STATE,
-	    error_offline->message);
+	if (g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
+		code = PK_ENGINE_ERROR_NO_DATA;
+	else if (g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE))
+		code = PK_ENGINE_ERROR_NOT_SUPPORTED;
+	g_set_error_literal (error, PK_ENGINE_ERROR, code, error_offline->message);
 }
 
 /*
- * pk_engine_offline_read_prepared_update:
+ * pk_engine_offline_refresh:
  *
- * Returns: (transfer full): the value of the PreparedUpdate property as it
- * is on disk, an empty dictionary if no update is prepared.
+ * Loads the state of offline updates from disk, and tells the clients if any of
+ * it changed. This is only needed at startup and after we changed the state: the
+ * only other writer is the offline update helper, and the system always reboots
+ * once that is done.
  */
-static GVariant *
-pk_engine_offline_read_prepared_update (void)
+static void
+pk_engine_offline_refresh (PkEngine *engine)
 {
-	GVariantBuilder builder;
-	GVariantBuilder ids_builder;
-	g_auto(GStrv) package_ids = NULL;
-	g_autoptr(GError) error = NULL;
+	for (guint i = 0; i < PK_ENGINE_OFFLINE_PROP_LAST; i++) {
+		g_autoptr(GVariant) value = pk_engine_offline_props[i].read ();
 
-	g_variant_builder_init (&builder, G_VARIANT_TYPE_VARDICT);
-	package_ids = pk_offline_get_prepared_ids (&error);
-	if (package_ids == NULL) {
-		if (error != NULL &&
-		    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
-			g_debug ("ignoring the prepared offline update: %s", error->message);
-		return g_variant_ref_sink (g_variant_builder_end (&builder));
-	}
-
-	/* the file may be damaged, and anything that is no package ID must not
-	 * end up on the bus */
-	g_variant_builder_init (&ids_builder, G_VARIANT_TYPE_STRING_ARRAY);
-	for (guint i = 0; package_ids[i] != NULL; i++) {
-		if (package_ids[i][0] == '\0')
+		if (engine->offline_props[i] != NULL &&
+		    g_variant_equal (engine->offline_props[i], value))
 			continue;
-		if (!pk_package_id_check (package_ids[i])) {
-			g_debug ("ignoring the prepared offline update: invalid package ID");
-			g_variant_builder_clear (&ids_builder);
-			return g_variant_ref_sink (g_variant_builder_end (&builder));
-		}
-		g_variant_builder_add (&ids_builder, "s", package_ids[i]);
-	}
-	g_variant_builder_add (&builder,
-			       "{sv}",
-			       "package-ids",
-			       g_variant_builder_end (&ids_builder));
-	return g_variant_ref_sink (g_variant_builder_end (&builder));
-}
-
-/*
- * pk_engine_offline_read_prepared_upgrade:
- *
- * Returns: (transfer full): the value of the PreparedUpgrade property as it
- * is on disk, an empty dictionary if no system upgrade is prepared.
- */
-static GVariant *
-pk_engine_offline_read_prepared_upgrade (void)
-{
-	GVariantBuilder builder;
-	g_autofree gchar *name = NULL;
-	g_autofree gchar *version = NULL;
-	g_autoptr(GError) error = NULL;
-
-	g_variant_builder_init (&builder, G_VARIANT_TYPE_VARDICT);
-	if (pk_offline_get_prepared_upgrade (&name, &version, &error)) {
-		if (name != NULL)
-			g_variant_builder_add (&builder,
-					       "{sv}",
-					       "name",
-					       g_variant_new_string (name));
-		if (version != NULL)
-			g_variant_builder_add (&builder,
-					       "{sv}",
-					       "version",
-					       g_variant_new_string (version));
-	} else if (!g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
-		g_debug ("ignoring the prepared offline system upgrade: %s", error->message);
-	}
-	return g_variant_ref_sink (g_variant_builder_end (&builder));
-}
-
-/*
- * pk_engine_offline_refresh_prepared:
- *
- * Reads what is prepared for an offline update and a system upgrade again,
- * and tells the clients if any of it changed.
- */
-static void
-pk_engine_offline_refresh_prepared (PkEngine *engine)
-{
-	g_autoptr(GVariant) update = pk_engine_offline_read_prepared_update ();
-	g_autoptr(GVariant) upgrade = pk_engine_offline_read_prepared_upgrade ();
-
-	if (engine->offline_prepared_update == NULL ||
-	    !g_variant_equal (update, engine->offline_prepared_update)) {
-		g_clear_pointer (&engine->offline_prepared_update, g_variant_unref);
-		engine->offline_prepared_update = g_steal_pointer (&update);
+		g_clear_pointer (&engine->offline_props[i], g_variant_unref);
+		engine->offline_props[i] = g_steal_pointer (&value);
 		pk_engine_emit_offline_property_changed (engine,
-							 "PreparedUpdate",
-							 engine->offline_prepared_update);
-	}
-	if (engine->offline_prepared_upgrade == NULL ||
-	    !g_variant_equal (upgrade, engine->offline_prepared_upgrade)) {
-		g_clear_pointer (&engine->offline_prepared_upgrade, g_variant_unref);
-		engine->offline_prepared_upgrade = g_steal_pointer (&upgrade);
-		pk_engine_emit_offline_property_changed (engine,
-							 "PreparedUpgrade",
-							 engine->offline_prepared_upgrade);
+							 pk_engine_offline_props[i].name,
+							 engine->offline_props[i]);
 	}
 }
 
 static void
-pk_engine_offline_prepared_file_changed_cb (GFileMonitor *file_monitor,
-					    GFile *file,
-					    GFile *other_file,
-					    GFileMonitorEvent event_type,
-					    PkEngine *engine)
+pk_engine_offline_changed_cb (gpointer user_data)
 {
-	g_return_if_fail (PK_IS_ENGINE (engine));
-	pk_engine_offline_refresh_prepared (engine);
+	pk_engine_offline_refresh (PK_ENGINE (user_data));
 }
 
 static void
@@ -1033,32 +966,6 @@ pk_engine_setup_file_monitors (PkEngine *engine)
 			  "changed",
 			  G_CALLBACK (pk_engine_conf_file_changed_cb),
 			  engine);
-
-	/* set up the prepared update monitor */
-	engine->monitor_offline = pk_offline_get_prepared_monitor (NULL, &error);
-	if (engine->monitor_offline == NULL) {
-		g_warning ("Failed to set watch on %s: %s",
-			   pk_offline_get_prepared_filename (),
-			   error->message);
-		return;
-	}
-	g_signal_connect (engine->monitor_offline,
-			  "changed",
-			  G_CALLBACK (pk_engine_offline_prepared_file_changed_cb),
-			  engine);
-
-	/* set up the prepared system upgrade monitor */
-	engine->monitor_offline_upgrade = pk_offline_get_prepared_upgrade_monitor (NULL, &error);
-	if (engine->monitor_offline_upgrade == NULL) {
-		g_warning ("Failed to set watch on %s: %s",
-			   pk_offline_get_prepared_upgrade_filename (),
-			   error->message);
-		return;
-	}
-	g_signal_connect (engine->monitor_offline_upgrade,
-			  "changed",
-			  G_CALLBACK (pk_engine_offline_prepared_file_changed_cb),
-			  engine);
 }
 
 gboolean
@@ -1094,15 +1001,6 @@ _g_variant_new_maybe_string (const gchar *value)
 	return g_variant_new_string (value);
 }
 
-static gboolean
-pk_engine_offline_is_triggered (const gchar *filename)
-{
-	/* look at the symlink target */
-	g_autofree gchar *link = NULL;
-	link = g_file_read_link (pk_offline_get_trigger_filename (), NULL);
-	return g_strcmp0 (link, filename) == 0;
-}
-
 static GVariant *
 pk_engine_offline_get_property (GDBusConnection *connection_,
 				const gchar *sender,
@@ -1117,30 +1015,9 @@ pk_engine_offline_get_property (GDBusConnection *connection_,
 	/* reset the timer */
 	pk_engine_reset_timer (engine);
 
-	if (g_strcmp0 (property_name, "TriggerAction") == 0) {
-		PkOfflineAction action = pk_offline_get_action (NULL);
-		return g_variant_new_string (pk_offline_action_to_string (action));
-	}
-
-	/* the file monitors are not instant, so make sure we answer with what
-	 * is on disk right now */
-	if (g_strcmp0 (property_name, "PreparedUpdate") == 0) {
-		pk_engine_offline_refresh_prepared (engine);
-		return g_variant_ref (engine->offline_prepared_update);
-	}
-	if (g_strcmp0 (property_name, "PreparedUpgrade") == 0) {
-		pk_engine_offline_refresh_prepared (engine);
-		return g_variant_ref (engine->offline_prepared_upgrade);
-	}
-
-	if (g_strcmp0 (property_name, "UpdateTriggered") == 0) {
-		return g_variant_new_boolean (
-		    pk_engine_offline_is_triggered (pk_offline_get_prepared_filename ()));
-	}
-
-	if (g_strcmp0 (property_name, "UpgradeTriggered") == 0) {
-		return g_variant_new_boolean (
-		    pk_engine_offline_is_triggered (pk_offline_get_prepared_upgrade_filename ()));
+	for (guint i = 0; i < PK_ENGINE_OFFLINE_PROP_LAST; i++) {
+		if (g_strcmp0 (property_name, pk_engine_offline_props[i].name) == 0)
+			return g_variant_ref (engine->offline_props[i]);
 	}
 
 	/* return an error */
@@ -1463,8 +1340,7 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 typedef enum {
 	PK_ENGINE_OFFLINE_ROLE_CANCEL,
 	PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS,
-	PK_ENGINE_OFFLINE_ROLE_TRIGGER,
-	PK_ENGINE_OFFLINE_ROLE_TRIGGER_UPGRADE,
+	PK_ENGINE_OFFLINE_ROLE_SCHEDULE,
 	PK_ENGINE_OFFLINE_ROLE_LAST
 } PkEngineOfflineRole;
 
@@ -1473,8 +1349,10 @@ typedef struct
 	GDBusMethodInvocation *invocation;
 	PkEngine *engine;
 	PkEngineOfflineRole role;
-	PkOfflineAction action;
-	const gchar *action_id; /* polkit action being authorized */
+	PkOfflineKind kind;	 /* only for Schedule */
+	gboolean legacy_trigger; /* only for Schedule */
+	PkOfflineAction action;	 /* only for Schedule */
+	const gchar *action_id;	 /* polkit action being authorized */
 } PkEngineOfflineAsyncHelper;
 
 static void
@@ -1486,42 +1364,37 @@ pk_engine_offline_helper_free (PkEngineOfflineAsyncHelper *helper)
 }
 
 /*
- * Returns the polkit action a caller needs for @role, given the trigger that
- * is currently armed. Removing or replacing an armed system upgrade has to
- * cost as much as arming it did, otherwise an administrator-authorized
- * upgrade could be thrown away by anyone allowed to trigger a plain offline
+ * Returns the polkit action a caller needs for the request, given what is
+ * currently scheduled. Removing or replacing a scheduled system upgrade has to
+ * cost as much as scheduling it did, otherwise an administrator-authorized
+ * upgrade could be thrown away by anyone allowed to schedule a plain offline
  * update.
  */
 static const gchar *
-pk_engine_offline_get_action_id_for_role (PkEngineOfflineRole role)
+pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 {
-	switch (role) {
-	case PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS:
+	PkOfflineKind kind_scheduled = PK_OFFLINE_KIND_UNKNOWN;
+	g_autoptr(GError) error = NULL;
+
+	if (helper->role == PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS)
 		return PK_POLKIT_ACTION_CLEAR_OFFLINE_UPDATE;
-	case PK_ENGINE_OFFLINE_ROLE_TRIGGER_UPGRADE:
+
+	/* a record we can not read may be one of a system upgrade */
+	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, &error) &&
+	    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
 		return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE;
-	case PK_ENGINE_OFFLINE_ROLE_CANCEL:
-	case PK_ENGINE_OFFLINE_ROLE_TRIGGER:
-		if (pk_engine_offline_is_triggered (pk_offline_get_prepared_upgrade_filename ()))
-			return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE;
-		return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPDATE;
-	default:
-		g_assert_not_reached ();
-	}
-	return NULL;
+
+	if (helper->kind == PK_OFFLINE_KIND_UPGRADE || kind_scheduled == PK_OFFLINE_KIND_UPGRADE)
+		return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE;
+	return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPDATE;
 }
 
 static void
 pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_data)
 {
 	PkEngineOfflineAsyncHelper *helper = (PkEngineOfflineAsyncHelper *) user_data;
-	PkOfflineAction action;
 	gboolean ret;
-	g_autofree gchar *link = NULL;
-	g_autofree gchar *name = NULL;
-	g_autofree gchar *version = NULL;
 	g_autoptr(GError) error = NULL;
-	g_autoptr(GFile) file = NULL;
 	g_autoptr(PolkitAuthorizationResult) result = NULL;
 
 	/* finish the call */
@@ -1548,16 +1421,15 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		return;
 	}
 
-	/* the trigger may have been changed by someone else while polkit was
+	/* the schedule may have been changed by someone else while polkit was
 	 * being asked, so make sure the authorization we got still covers
 	 * what we are about to do */
-	if (g_strcmp0 (pk_engine_offline_get_action_id_for_role (helper->role),
-		       helper->action_id) != 0) {
+	if (g_strcmp0 (pk_engine_offline_get_action_id (helper), helper->action_id) != 0) {
 		g_dbus_method_invocation_return_error (
 		    helper->invocation,
 		    PK_ENGINE_ERROR,
 		    PK_ENGINE_ERROR_DENIED,
-		    "the offline trigger changed while waiting for authorization");
+		    "the offline schedule changed while waiting for authorization");
 		pk_engine_offline_helper_free (helper);
 		return;
 	}
@@ -1569,15 +1441,16 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 	case PK_ENGINE_OFFLINE_ROLE_CANCEL:
 		ret = pk_offline_auth_cancel (&error);
 		break;
-	case PK_ENGINE_OFFLINE_ROLE_TRIGGER:
-		ret = pk_offline_auth_trigger (helper->action, &error);
-		break;
-	case PK_ENGINE_OFFLINE_ROLE_TRIGGER_UPGRADE:
-		ret = pk_offline_auth_trigger_upgrade (helper->action, &error);
+	case PK_ENGINE_OFFLINE_ROLE_SCHEDULE:
+		ret = pk_offline_auth_schedule (helper->kind,
+						helper->legacy_trigger,
+						helper->action,
+						&error);
 		break;
 	default:
 		g_assert_not_reached ();
 	}
+
 	if (!ret) {
 		g_autoptr(GError) error_engine = NULL;
 
@@ -1587,28 +1460,33 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		return;
 	}
 
-	/* refresh cached dbus properties */
-	action = pk_offline_get_action (NULL);
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "TriggerAction",
-	    g_variant_new_string (pk_offline_action_to_string (action)));
-
-	link = g_file_read_link (pk_offline_get_trigger_filename (), NULL);
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "UpdateTriggered",
-	    g_variant_new_boolean (g_strcmp0 (link, pk_offline_get_prepared_filename ()) == 0));
-	pk_engine_emit_offline_property_changed (
-	    helper->engine,
-	    "UpgradeTriggered",
-	    g_variant_new_boolean (g_strcmp0 (link, pk_offline_get_prepared_upgrade_filename ()) ==
-				   0));
-
-	pk_engine_offline_refresh_prepared (helper->engine);
-
 	g_dbus_method_invocation_return_value (helper->invocation, NULL);
 	pk_engine_offline_helper_free (helper);
+}
+
+/*
+ * pk_engine_offline_authorize:
+ * @helper: (transfer full): the request, with everything but the polkit action
+ * filled in
+ *
+ * Asks polkit whether the caller may do this, and then does it.
+ */
+static void
+pk_engine_offline_authorize (PkEngineOfflineAsyncHelper *helper)
+{
+	const gchar *sender = g_dbus_method_invocation_get_sender (helper->invocation);
+	g_autoptr(PolkitSubject) subject = polkit_system_bus_name_new (sender);
+
+	helper->action_id = pk_engine_offline_get_action_id (helper);
+	polkit_authority_check_authorization (
+	    helper->engine->authority,
+	    subject,
+	    helper->action_id,
+	    NULL,
+	    get_polkit_flags_for_dbus_invocation (helper->invocation),
+	    NULL,
+	    pk_engine_offline_helper_cb,
+	    helper);
 }
 
 static void
@@ -1624,162 +1502,60 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 	PkEngine *engine = PK_ENGINE (user_data);
 	PkEngineOfflineAsyncHelper *helper;
 	g_autoptr(GError) error = NULL;
-	g_autoptr(PolkitSubject) subject = NULL;
 
 	g_return_if_fail (PK_IS_ENGINE (engine));
 
 	/* reset the timer */
 	pk_engine_reset_timer (engine);
 
-	/* set up polkit */
-	subject = polkit_system_bus_name_new (sender);
-
 	if (g_strcmp0 (method_name, "Cancel") == 0) {
 		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
 		helper->engine = g_object_ref (engine);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_CANCEL;
 		helper->invocation = g_object_ref (invocation);
-		helper->action_id = pk_engine_offline_get_action_id_for_role (helper->role);
-		polkit_authority_check_authorization (
-		    engine->authority,
-		    subject,
-		    helper->action_id,
-		    NULL,
-		    get_polkit_flags_for_dbus_invocation (invocation),
-		    NULL,
-		    pk_engine_offline_helper_cb,
-		    helper);
+		helper->role = PK_ENGINE_OFFLINE_ROLE_CANCEL;
+		pk_engine_offline_authorize (helper);
 		return;
 	}
 	if (g_strcmp0 (method_name, "ClearResults") == 0) {
 		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
 		helper->engine = g_object_ref (engine);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS;
 		helper->invocation = g_object_ref (invocation);
-		helper->action_id = pk_engine_offline_get_action_id_for_role (helper->role);
-		polkit_authority_check_authorization (
-		    engine->authority,
-		    subject,
-		    helper->action_id,
-		    NULL,
-		    get_polkit_flags_for_dbus_invocation (invocation),
-		    NULL,
-		    pk_engine_offline_helper_cb,
-		    helper);
+		helper->role = PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS;
+		pk_engine_offline_authorize (helper);
 		return;
 	}
-	if (g_strcmp0 (method_name, "Trigger") == 0 ||
-	    g_strcmp0 (method_name, "TriggerUpgrade") == 0) {
-		const gchar *tmp;
-		gboolean is_upgrade = g_strcmp0 (method_name, "TriggerUpgrade") == 0;
-		PkEngineOfflineRole role = is_upgrade ? PK_ENGINE_OFFLINE_ROLE_TRIGGER_UPGRADE
-						      : PK_ENGINE_OFFLINE_ROLE_TRIGGER;
-		PkOfflineAction action;
-		g_variant_get (parameters, "(&s)", &tmp);
-		action = pk_offline_action_from_string (tmp);
-		if (action == PK_OFFLINE_ACTION_UNKNOWN) {
-			g_dbus_method_invocation_return_error (invocation,
-							       PK_ENGINE_ERROR,
-							       PK_ENGINE_ERROR_NOT_SUPPORTED,
-							       "action %s unsupported",
-							       tmp);
-			return;
-		}
-		if (action == PK_OFFLINE_ACTION_UNSET) {
-			/* removing the trigger is a cancellation and must not
-			 * be reachable through a mere action change */
-			g_dbus_method_invocation_return_error (
-			    invocation,
-			    PK_ENGINE_ERROR,
-			    PK_ENGINE_ERROR_NOT_SUPPORTED,
-			    "action %s unsupported, use Cancel to remove the trigger",
-			    tmp);
-			return;
-		}
-
-		/* already triggered: only the post-update action changes,
-		 * which needs no authorization */
-		if (pk_engine_offline_is_triggered (
-			is_upgrade ? pk_offline_get_prepared_upgrade_filename ()
-				   : pk_offline_get_prepared_filename ())) {
-			if (!pk_offline_auth_set_action (action, &error)) {
-				g_autoptr(GError) error_engine = NULL;
-
-				pk_engine_set_error_from_offline (&error_engine, error);
-				g_dbus_method_invocation_return_gerror (invocation, error_engine);
-				return;
-			}
-			pk_engine_emit_offline_property_changed (
-			    engine,
-			    "TriggerAction",
-			    g_variant_new_string (pk_offline_action_to_string (action)));
-			g_dbus_method_invocation_return_value (invocation, NULL);
-			return;
-		}
+	if (g_strcmp0 (method_name, "Schedule") == 0) {
+		guint32 kind;
+		g_autoptr(GVariant) options = NULL;
 
 		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
 		helper->engine = g_object_ref (engine);
 		helper->invocation = g_object_ref (invocation);
-		helper->action = action;
-		helper->role = role;
-		helper->action_id = pk_engine_offline_get_action_id_for_role (role);
-		polkit_authority_check_authorization (
-		    engine->authority,
-		    subject,
-		    helper->action_id,
-		    NULL,
-		    get_polkit_flags_for_dbus_invocation (invocation),
-		    NULL,
-		    pk_engine_offline_helper_cb,
-		    helper);
-		return;
-	}
-	if (g_strcmp0 (method_name, "GetResults") == 0) {
-		g_autoptr(PkResults) results = NULL;
-		g_autoptr(PkPackageSack) results_sack = NULL;
-		gboolean success = FALSE;
-		PkErrorEnum error_code = PK_ERROR_ENUM_UNKNOWN;
-		g_autofree gchar *error_msg = NULL;
-		g_autoptr(PkError) pk_error = NULL;
-		GVariant *value = NULL;
+		helper->role = PK_ENGINE_OFFLINE_ROLE_SCHEDULE;
 
-		results = pk_offline_get_results (&error);
-		if (results == NULL) {
+		g_variant_get (parameters, "(u@a{sv})", &kind, &options);
+		if (kind == PK_OFFLINE_KIND_UNKNOWN || kind >= PK_OFFLINE_KIND_LAST) {
+			g_dbus_method_invocation_return_error (invocation,
+							       PK_ENGINE_ERROR,
+							       PK_ENGINE_ERROR_NOT_SUPPORTED,
+							       "kind %u unsupported",
+							       kind);
+			pk_engine_offline_helper_free (helper);
+			return;
+		}
+		helper->kind = kind;
+		if (!pk_offline_parse_schedule_options (options,
+							&helper->legacy_trigger,
+							&helper->action,
+							&error)) {
 			g_autoptr(GError) error_engine = NULL;
 
 			pk_engine_set_error_from_offline (&error_engine, error);
 			g_dbus_method_invocation_return_gerror (invocation, error_engine);
+			pk_engine_offline_helper_free (helper);
 			return;
 		}
-
-		pk_error = pk_results_get_error_code (results);
-		success = pk_results_get_exit_code (results) == PK_EXIT_ENUM_SUCCESS;
-		if (!success) {
-			pk_error = pk_results_get_error_code (results);
-			if (pk_error == NULL) {
-				error_code = PK_ERROR_ENUM_UNKNOWN;
-				error_msg = g_strdup (
-				    "Offline update failed without error_code set");
-			} else {
-				error_code = pk_error_get_code (pk_error),
-				error_msg = g_strdup (pk_error_get_details (pk_error));
-			}
-		}
-
-		results_sack = pk_results_get_package_sack (results);
-
-		if (error_msg == NULL)
-			error_msg = g_strdup ("");
-
-		value = g_variant_new ("(b^asutus)",
-				       success,
-				       pk_package_sack_get_ids (results_sack),
-				       pk_results_get_role (results),
-				       pk_offline_get_results_mtime (&error),
-				       error_code,
-				       error_msg);
-
-		g_dbus_method_invocation_return_value (invocation, value);
+		pk_engine_offline_authorize (helper);
 		return;
 	}
 }
@@ -1960,8 +1736,7 @@ pk_engine_finalize (GObject *object)
 	g_timer_destroy (engine->timer);
 	g_object_unref (engine->monitor_conf);
 	g_object_unref (engine->monitor_binary);
-	g_object_unref (engine->monitor_offline);
-	g_object_unref (engine->monitor_offline_upgrade);
+	pk_offline_set_changed_func (NULL, NULL);
 	g_object_unref (engine->scheduler);
 	g_object_unref (engine->transaction_db);
 	if (engine->authority != NULL)
@@ -1971,8 +1746,8 @@ pk_engine_finalize (GObject *object)
 	g_object_unref (engine->dbus);
 	g_strfreev (engine->mime_types);
 	g_strfreev (engine->reboot_package_ids);
-	g_clear_pointer (&engine->offline_prepared_update, g_variant_unref);
-	g_clear_pointer (&engine->offline_prepared_upgrade, g_variant_unref);
+	for (guint i = 0; i < PK_ENGINE_OFFLINE_PROP_LAST; i++)
+		g_clear_pointer (&engine->offline_props[i], g_variant_unref);
 	g_free (engine->os_id);
 
 	G_OBJECT_CLASS (pk_engine_parent_class)->finalize (object);
@@ -1989,8 +1764,8 @@ pk_engine_new (GKeyFile *conf)
 	engine = g_object_new (PK_TYPE_ENGINE, NULL);
 	engine->conf = g_key_file_ref (conf);
 	engine->reboot_package_ids = pk_util_reboot_state_load (conf);
-	engine->offline_prepared_update = pk_engine_offline_read_prepared_update ();
-	engine->offline_prepared_upgrade = pk_engine_offline_read_prepared_upgrade ();
+	pk_engine_offline_refresh (engine);
+	pk_offline_set_changed_func (pk_engine_offline_changed_cb, engine);
 
 	/* clear the download cache */
 	cache_dir = pk_util_get_cache_dir (conf);

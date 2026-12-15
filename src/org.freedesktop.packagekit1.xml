@@ -359,6 +359,15 @@
 
     The interface used for interacting with offline actions.
 
+    What is applied offline is given as an enumerated type, the kind. Known
+    values are `update` (1) for an update and `upgrade` (2) for a system upgrade.
+
+    What happens once it has been applied is an enumerated type as well, the
+    action. Known values are `reboot` (1) and `power-off` (2).
+
+    More values may be added to both in future. The value 0 stands for `unknown`
+    and is never valid in a request.
+
     Methods of this interface fail with the same
     `org.freedesktop.packagekit1.Error.*` D-Bus errors as the root interface.
   -->
@@ -368,7 +377,7 @@
     <!--
       PreparedUpdate:
 
-      The offline update that has been prepared and is ready to be triggered.
+      The offline update that has been prepared and is ready to be scheduled.
       The dictionary is empty if no update is prepared.
 
       An update is prepared by a successful `UpdatePackages` transaction that
@@ -389,36 +398,18 @@
 
     <!--*********************************************************************-->
     <!--
-      UpdateTriggered:
-
-      If an update has been triggered.
-    -->
-    <property name="UpdateTriggered" type="b" access="read"/>
-
-    <!--*********************************************************************-->
-    <!--
-      UpgradeTriggered:
-
-      If a system upgrade has been triggered.
-    -->
-    <property name="UpgradeTriggered" type="b" access="read"/>
-
-    <!--*********************************************************************-->
-    <!--
       PreparedUpgrade:
 
       The offline system upgrade that has been prepared and is ready to be
-      triggered. The dictionary is empty if no system upgrade is prepared.
+      scheduled. The dictionary is empty if no system upgrade is prepared.
 
       A system upgrade is prepared by a successful `UpgradeSystem` transaction
       that ran with the `only-download` flag.
 
       Currently recognized keys are:
 
-      - `name` (`s`): The name of the operating system the upgrade was
-        prepared on, as in `NAME` of os-release.
-      - `version` (`s`): The ID of the prepared system upgrade, as it was
-        passed to `UpgradeSystem`, e.g. `fedora-42`.
+      - `upgrade-id` (`s`): The ID of the system upgrade, as it was passed to
+        `UpgradeSystem`, e.g. `fedora-42`.
 
       More keys may be added in future, unknown keys should be ignored.
     -->
@@ -428,89 +419,107 @@
 
     <!--*********************************************************************-->
     <!--
-      TriggerAction:
+      Scheduled:
 
-      The action to take when finished applying updates, known values are
-      `power-off`, `reboot` or `unset` if no offline update is scheduled.
+      What is scheduled to be applied offline. The dictionary is empty if
+      nothing is scheduled.
+
+      Currently recognized keys are:
+
+      - `kind` (`u`): The kind enum, `update` if the prepared update is
+        scheduled, or `upgrade` for the prepared system upgrade.
+      - `legacy-trigger` (`b`): Whether the next boot applies it. If this is
+        false, it stays scheduled but nothing happens on its own.
+      - `action` (`u`): The action enum, what happens once it has been applied.
+        Only present if `legacy-trigger` is true.
+
+      More keys may be added in future, unknown keys should be ignored.
     -->
-    <property name="TriggerAction" type="s" access="read"/>
+    <property name="Scheduled" type="a{sv}" access="read">
+      <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
+    </property>
 
     <!--*********************************************************************-->
     <!--
-      GetResults:
+      Results:
 
-      If the last offline action was completed successfully, returns a list of
-      packages that were processed, a type of the action done and the unix
-      timestamp when the action was finished. Otherwise returns an error code
-      and error description.
+      The results of the last offline update or offline system upgrade.
+      The dictionary is empty if there are no results.
+      They are kept until `ClearResults` is called, or until the next offline update
+      is started.
 
-      Returns:
+      Currently recognized keys are:
 
-      - `success`: A boolean value representing success.
-      - `package_ids`: An array of package IDs.
-      - `role`: The role enum, e.g. `update-system`
-      - `time_finished`: The unix timestamp when the operation was completed.
-      - `error_code`: A PackageKit error code. The value of this argument is
-        undefined if the "success" argument returned true.
-      - `error_description`: A detailed error description. The value of this
-        argument is undefined if the "success" argument returned true.
+      - `success` (`b`): Whether everything was applied. Always present if there
+        are results.
+      - `kind` (`u`): The kind enum, e.g. `update`. Missing if it is not known.
+      - `package-ids` (`as`): The package IDs that were updated or installed.
+      - `time-finished` (`t`): The unix timestamp of when the operation ended.
+      - `error-code` (`u`): A PackageKit error code, only present on failure.
+      - `error-details` (`s`): A detailed error description, only present on
+        failure.
+
+      More keys may be added in future, unknown keys should be ignored.
     -->
-    <method name="GetResults">
-      <arg type="b" name="success" direction="out"/>
-      <arg type="as" name="package_ids" direction="out"/>
-      <arg type="u" name="role" direction="out"/>
-      <arg type="t" name="time_finished" direction="out"/>
-      <arg type="u" name="error_code" direction="out"/>
-      <arg type="s" name="error_description" direction="out"/>
-    </method>
+    <property name="Results" type="a{sv}" access="read">
+      <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
+    </property>
 
     <!--*********************************************************************-->
     <!--
       ClearResults:
 
-      Clears the offline update results store.
+      Deletes the results of the last offline update. If there are none, the call
+      succeeds.
     -->
     <method name="ClearResults"/>
 
     <!--*********************************************************************-->
     <!--
-      Trigger:
-      @action: The action to take when finished applying updates, known values are `power-off` and `reboot`.
+      Schedule:
+      @kind: The kind enum, `update` for the prepared update or `upgrade` for the prepared system upgrade.
+      @options: A dictionary of options, see below.
 
-      Triggers the offline update for next boot.
+      Schedules the prepared update or system upgrade to be applied offline.
+      It takes the place of whatever was scheduled before. If nothing of this
+      kind is prepared, the call fails with
+      `org.freedesktop.packagekit1.Error.NoData`.
 
-      If the update is already triggered, only the action is changed, which
-      requires no authorization. If a system upgrade is triggered instead, it
-      is replaced by the update, which requires the same authorization as
-      triggering a system upgrade.
+      Known options are:
+
+      - `legacy-trigger` (`b`): If true, the next boot applies what is
+        scheduled, using a trigger for systemd. This replaces the trigger of any
+        other update tool. If false, which is the default, a trigger set up by
+        an earlier call is removed again.
+      - `action` (`u`): The action enum, what to do once everything is applied.
+        The default is `reboot`. Only used together with `legacy-trigger`.
+
+      Unknown options are ignored. An option of the wrong type, as well as an
+      unknown kind or action, fails the call with
+      `org.freedesktop.packagekit1.Error.NotSupported`.
+
+      Every call needs authorization, also one that only changes the options.
+      Scheduling a system upgrade, or replacing one that is scheduled, needs
+      the authorization for system upgrades.
     -->
-    <method name="Trigger">
-      <arg type="s" name="action" direction="in"/>
-    </method>
-
-    <!--*********************************************************************-->
-    <!--
-      TriggerUpgrade:
-      @action: The action to take when finished installing the system upgrade, known values are `power-off` and `reboot`.
-
-      Triggers the offline system upgrade for next boot.
-
-      If the system upgrade is already triggered, only the action is changed,
-      which requires no authorization. If an offline update is triggered
-      instead, it is replaced by the system upgrade.
-    -->
-    <method name="TriggerUpgrade">
-      <arg type="s" name="action" direction="in"/>
+    <method name="Schedule">
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>
+      <arg type="u" name="kind" direction="in"/>
+      <arg type="a{sv}" name="options" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
     <!--
       Cancel:
 
-      Cancels the offline update so the next boot procceeds as normal.
+      Cancels what is scheduled, so the next boot proceeds as normal. What has
+      been prepared is kept, and can be scheduled again.
 
-      Removing a triggered system upgrade requires the same authorization as
-      triggering it did.
+      A trigger for systemd is removed as well, also if another update tool has
+      set it up. If nothing is scheduled, the call succeeds.
+
+      Cancelling a scheduled system upgrade requires the same authorization as
+      scheduling it did.
     -->
     <method name="Cancel"/>
 

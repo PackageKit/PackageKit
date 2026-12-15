@@ -30,8 +30,7 @@
 #include "pk-client-helper-private.h"
 #include "pk-control.h"
 #include "pk-console-private.h"
-#include "pk-offline.h"
-#include "pk-offline-private.h"
+#include "pk-offline-update.h"
 #include "pk-package-id.h"
 #include "pk-package-ids.h"
 #include "pk-results.h"
@@ -47,6 +46,7 @@
 /** ver:1.0 ***********************************************************/
 static GMainLoop *_test_loop = NULL;
 static guint _test_loop_timeout_id = 0;
+static gchar *_test_root_dir = NULL; /* what the daemon treats as "/" */
 
 static gboolean
 _g_test_hang_check_cb (gpointer user_data)
@@ -126,62 +126,133 @@ pk_test_offline_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 	_g_test_loop_quit ();
 }
 
-/*
- * pk_test_offline_get_property:
- *
- * Returns: (transfer full): the value of a property of the Offline interface,
- * read from the daemon.
- */
-static GVariant *
-pk_test_offline_get_property (const gchar *property_name)
+static void
+pk_test_offline_method_cb (GObject *object, GAsyncResult *res, gpointer user_data)
 {
-	g_autoptr(GDBusConnection) connection = NULL;
+	PkOfflineUpdate *offline = PK_OFFLINE_UPDATE (object);
+	gboolean ret;
 	g_autoptr(GError) error = NULL;
-	g_autoptr(GVariant) reply = NULL;
-	GVariant *value = NULL;
 
-	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+	if (g_async_result_is_tagged (res, pk_offline_update_schedule_async))
+		ret = pk_offline_update_schedule_finish (offline, res, &error);
+	else if (g_async_result_is_tagged (res, pk_offline_update_cancel_async))
+		ret = pk_offline_update_cancel_finish (offline, res, &error);
+	else
+		ret = pk_offline_update_get_properties_finish (offline, res, &error);
 	g_assert_no_error (error);
-	reply = g_dbus_connection_call_sync (
-	    connection,
-	    PK_DBUS_SERVICE,
-	    PK_DBUS_PATH,
-	    "org.freedesktop.DBus.Properties",
-	    "Get",
-	    g_variant_new ("(ss)", PK_DBUS_INTERFACE_OFFLINE, property_name),
-	    G_VARIANT_TYPE ("(v)"),
-	    G_DBUS_CALL_FLAGS_NONE,
-	    -1,
-	    NULL,
-	    &error);
+	g_assert_true (ret);
+
+	_g_test_loop_quit ();
+}
+
+static void
+pk_test_offline_notify_cb (PkOfflineUpdate *offline, GParamSpec *pspec, guint *count)
+{
+	(*count)++;
+}
+
+/*
+ * pk_test_offline_wait_for:
+ *
+ * Runs the main loop until the object got to know that an update is prepared,
+ * or no longer is.
+ */
+static void
+pk_test_offline_wait_for (PkOfflineUpdate *offline, gboolean prepared)
+{
+	gint64 deadline = g_get_monotonic_time () + 5 * G_USEC_PER_SEC;
+
+	while ((pk_offline_update_get_prepared_ids (offline) != NULL) != prepared &&
+	       g_get_monotonic_time () < deadline) {
+		if (!g_main_context_iteration (NULL, FALSE))
+			g_usleep (10000);
+	}
+	g_assert_cmpint (pk_offline_update_get_prepared_ids (offline) != NULL, ==, prepared);
+}
+
+/* the link systemd looks for, below the root directory of the daemon */
+static gboolean
+pk_test_offline_has_trigger (void)
+{
+	g_autofree gchar *filename = g_build_filename (_test_root_dir,
+						       "etc",
+						       "system-update",
+						       NULL);
+	return g_file_test (filename, G_FILE_TEST_IS_SYMLINK);
+}
+
+/* writes one of the state files of the daemon, below its root directory */
+static void
+pk_test_offline_write_state (const gchar *name, const gchar *contents)
+{
+	gboolean ret;
+	g_autofree gchar *filename = NULL;
+	g_autoptr(GError) error = NULL;
+
+	filename = g_build_filename (_test_root_dir, "var", "lib", "packagekit", name, NULL);
+	ret = g_file_set_contents (filename, contents, -1, &error);
 	g_assert_no_error (error);
-	g_assert_nonnull (reply);
-	g_variant_get (reply, "(v)", &value);
-	return value;
+	g_assert_true (ret);
+}
+
+/* The daemon loads its state at startup and after it has changed something, it does
+ * not notice that we have written a file. Cancelling makes it load everything
+ * again, even if nothing is scheduled. */
+static void
+pk_test_offline_reload (PkOfflineUpdate *offline)
+{
+	gboolean ret;
+	g_autoptr(GError) error = NULL;
+
+	ret = pk_offline_update_cancel (offline, PK_OFFLINE_FLAGS_NONE, NULL, &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
 }
 
 static void
 pk_test_offline_func (void)
 {
 	gboolean ret;
+	guint n_scheduled = 0;
+	const gchar *const *prepared_ids;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(PkClient) client = NULL;
+	g_autoptr(PkOfflineUpdate) offline = NULL;
+	g_autoptr(PkOfflineUpdate) offline_sync = NULL;
+	g_autoptr(PkError) pk_error = NULL;
+	g_autoptr(GPtrArray) packages = NULL;
 	g_auto(GStrv) package_ids = NULL;
-	g_auto(GStrv) prepared_ids = NULL;
-	g_auto(GStrv) prepared_ids_dbus = NULL;
-	g_autoptr(GVariant) prepared = NULL;
-	g_autoptr(GVariant) prepared_upgrade = NULL;
+	PkResults *results;
 
 	/* nothing is prepared yet, which is no error */
-	prepared = pk_test_offline_get_property ("PreparedUpdate");
-	g_assert_true (g_variant_is_of_type (prepared, G_VARIANT_TYPE_VARDICT));
-	g_assert_cmpuint (g_variant_n_children (prepared), ==, 0);
-	g_clear_pointer (&prepared, g_variant_unref);
-	prepared_upgrade = pk_test_offline_get_property ("PreparedUpgrade");
-	g_assert_true (g_variant_is_of_type (prepared_upgrade, G_VARIANT_TYPE_VARDICT));
-	g_assert_cmpuint (g_variant_n_children (prepared_upgrade), ==, 0);
+	offline = pk_offline_update_new ();
+	g_signal_connect (offline,
+			  "notify::scheduled-kind",
+			  G_CALLBACK (pk_test_offline_notify_cb),
+			  &n_scheduled);
+	pk_offline_update_get_properties_async (offline, NULL, pk_test_offline_method_cb, NULL);
+	_g_test_loop_run_with_timeout (25000);
+	g_assert_null (pk_offline_update_get_prepared_ids (offline));
+	g_assert_null (pk_offline_update_get_prepared_upgrade_id (offline));
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline),
+			 ==,
+			 PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_null (pk_offline_update_get_results (offline));
+	g_assert_cmpuint (pk_offline_update_get_results_time (offline), ==, 0);
 
-	/* set up an offline update */
+	/* so it can not be scheduled either */
+	offline_sync = pk_offline_update_new ();
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_REBOOT,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
+	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
+	g_assert_false (ret);
+	g_clear_error (&error);
+
+	/* set up an offline update, the object is told without asking */
 	client = pk_client_new ();
 	package_ids = pk_package_ids_from_string ("powertop;1.8-1.fc8;i386;fedora;");
 	pk_client_update_packages_async (
@@ -194,96 +265,161 @@ pk_test_offline_func (void)
 	    pk_test_offline_cb,
 	    NULL);
 	_g_test_loop_run_with_timeout (25000);
-	g_assert (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-
-	/* check prepared contents */
-	prepared_ids = pk_offline_get_prepared_ids (&error);
-	g_assert_no_error (error);
-	g_assert_nonnull (prepared_ids);
-	g_assert_cmpuint (g_strv_length (prepared_ids), ==, 1);
+	pk_test_offline_wait_for (offline, TRUE);
+	prepared_ids = pk_offline_update_get_prepared_ids (offline);
+	g_assert_cmpuint (g_strv_length ((gchar **) prepared_ids), ==, 1);
 	g_assert_cmpstr (prepared_ids[0], ==, "powertop;1.8-1.fc8;i386;fedora;");
+	g_assert_false (pk_test_offline_has_trigger ());
 
-	/* the daemon tells the same */
-	prepared = pk_test_offline_get_property ("PreparedUpdate");
-	g_assert_true (g_variant_lookup (prepared, "package-ids", "^as", &prepared_ids_dbus));
-	g_assert_cmpuint (g_strv_length (prepared_ids_dbus), ==, 1);
-	g_assert_cmpstr (prepared_ids_dbus[0], ==, "powertop;1.8-1.fc8;i386;fedora;");
-	g_clear_pointer (&prepared, g_variant_unref);
+	/* schedule it, the properties are up to date once that is done */
+	g_assert_cmpuint (n_scheduled, ==, 0);
+	pk_offline_update_schedule_async (offline,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_UNKNOWN,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  pk_test_offline_method_cb,
+					  NULL);
+	_g_test_loop_run_with_timeout (25000);
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline),
+			 ==,
+			 PK_OFFLINE_KIND_UPDATE);
+	g_assert_true (pk_offline_update_get_legacy_trigger (offline));
+	g_assert_cmpint (pk_offline_update_get_action (offline), ==, PK_OFFLINE_ACTION_REBOOT);
+	g_assert_cmpuint (n_scheduled, ==, 1);
+	g_assert_true (pk_test_offline_has_trigger ());
 
-	/* "unset" is not a way to arm (or later disarm) the trigger */
-	ret = pk_offline_trigger (PK_OFFLINE_ACTION_UNSET,
-				  PK_OFFLINE_FLAGS_INTERACTIVE,
-				  NULL,
-				  &error);
-	g_assert_nonnull (error);
-	g_assert_nonnull (strstr (error->message, "use Cancel"));
-	g_assert (!ret);
-	g_clear_error (&error);
-	g_assert (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-
-	/* trigger */
-	ret = pk_offline_trigger (PK_OFFLINE_ACTION_REBOOT,
-				  PK_OFFLINE_FLAGS_INTERACTIVE,
-				  NULL,
-				  &error);
+	/* scheduling it again changes the action, this time without a main loop */
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_POWER_OFF,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
 	g_assert_no_error (error);
-	g_assert (ret);
-	g_assert (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert (g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-	g_assert_cmpint (pk_offline_get_action (NULL), ==, PK_OFFLINE_ACTION_REBOOT);
+	g_assert_true (ret);
+	g_assert_cmpint (pk_offline_update_get_action (offline_sync),
+			 ==,
+			 PK_OFFLINE_ACTION_POWER_OFF);
 
-	/* changing the action of an armed trigger needs no authorization */
-	ret = pk_offline_trigger (PK_OFFLINE_ACTION_POWER_OFF, PK_OFFLINE_FLAGS_NONE, NULL, &error);
-	g_assert_no_error (error);
-	g_assert (ret);
-	g_assert (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_cmpint (pk_offline_get_action (NULL), ==, PK_OFFLINE_ACTION_POWER_OFF);
-
-	/* "unset" is not a way to disarm the trigger either */
-	ret = pk_offline_trigger (PK_OFFLINE_ACTION_UNSET,
-				  PK_OFFLINE_FLAGS_INTERACTIVE,
-				  NULL,
-				  &error);
-	g_assert_nonnull (error);
-	g_assert_nonnull (strstr (error->message, "use Cancel"));
-	g_assert (!ret);
+	/* no system upgrade is prepared, so the update stays scheduled */
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPGRADE,
+					  PK_OFFLINE_ACTION_REBOOT,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
+	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
+	g_assert_false (ret);
 	g_clear_error (&error);
-	g_assert (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_cmpint (pk_offline_get_action (NULL), ==, PK_OFFLINE_ACTION_POWER_OFF);
+	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
+	g_assert_no_error (error);
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
+			 ==,
+			 PK_OFFLINE_KIND_UPDATE);
+	g_assert_true (pk_test_offline_has_trigger ());
 
-	/* replacing the update with a system upgrade needs upgrade authorization
-	 * and a prepared upgrade; whichever is missing, the update stays armed */
-	ret = pk_offline_trigger_upgrade (PK_OFFLINE_ACTION_REBOOT,
+	/* keep it scheduled, but without the trigger */
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_UNKNOWN,
 					  PK_OFFLINE_FLAGS_NONE,
 					  NULL,
 					  &error);
-	g_assert_nonnull (error);
-	g_assert (!ret);
-	g_clear_error (&error);
-	g_assert (g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert_cmpint (pk_offline_get_action (NULL), ==, PK_OFFLINE_ACTION_POWER_OFF);
-
-	/* cancel the trigger, which also drops the action */
-	ret = pk_offline_cancel (PK_OFFLINE_FLAGS_INTERACTIVE, NULL, &error);
 	g_assert_no_error (error);
-	g_assert (ret);
-	g_assert (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
+	g_assert_true (ret);
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
+			 ==,
+			 PK_OFFLINE_KIND_UPDATE);
+	g_assert_false (pk_offline_update_get_legacy_trigger (offline_sync));
+	g_assert_cmpint (pk_offline_update_get_action (offline_sync),
+			 ==,
+			 PK_OFFLINE_ACTION_UNKNOWN);
+	g_assert_false (pk_test_offline_has_trigger ());
 
-	/* ensure a cache update kills the prepared update file */
+	/* cancel, which drops everything but the prepared update */
+	pk_offline_update_cancel_async (offline,
+					PK_OFFLINE_FLAGS_INTERACTIVE,
+					NULL,
+					pk_test_offline_method_cb,
+					NULL);
+	_g_test_loop_run_with_timeout (25000);
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline),
+			 ==,
+			 PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_nonnull (pk_offline_update_get_prepared_ids (offline));
+
+	/* ensure a cache update kills the prepared update, and what is scheduled
+	 * along with it */
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPDATE,
+					  PK_OFFLINE_ACTION_REBOOT,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
+	g_assert_true (pk_test_offline_has_trigger ());
 	pk_client_refresh_cache_async (client, FALSE, NULL, NULL, NULL, pk_test_offline_cb, NULL);
 	_g_test_loop_run_with_timeout (25000);
-	g_assert (!g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_action_filename (), G_FILE_TEST_EXISTS));
-	g_assert (!g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-	prepared = pk_test_offline_get_property ("PreparedUpdate");
-	g_assert_cmpuint (g_variant_n_children (prepared), ==, 0);
+	pk_test_offline_wait_for (offline, FALSE);
+	g_assert_true (pk_offline_update_get_properties (offline, NULL, &error));
+	g_assert_no_error (error);
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline),
+			 ==,
+			 PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_false (pk_test_offline_has_trigger ());
+
+	/* results of an offline update, as the helper leaves them behind */
+	pk_test_offline_write_state ("offline-update-results",
+				     "[PackageKit Offline Update Results]\n"
+				     "Success=true\n"
+				     "Role=update-packages\n"
+				     "Packages=powertop;1.8-1.fc8;i386;fedora;,\n");
+	pk_test_offline_reload (offline_sync);
+	results = pk_offline_update_get_results (offline_sync);
+	g_assert_nonnull (results);
+	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_SUCCESS);
+	g_assert_cmpint (pk_results_get_role (results), ==, PK_ROLE_ENUM_UPDATE_PACKAGES);
+	g_assert_null (pk_results_get_error_code (results));
+	g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), >, 0);
+	packages = pk_results_get_package_array (results);
+	g_assert_cmpuint (packages->len, ==, 1);
+	g_assert_cmpstr (pk_package_get_id (g_ptr_array_index (packages, 0)),
+			 ==,
+			 "powertop;1.8-1.fc8;i386;fedora;");
+
+	/* a failed one, and a system upgrade that is prepared */
+	pk_test_offline_write_state ("offline-update-results",
+				     "[PackageKit Offline Update Results]\n"
+				     "Success=false\n"
+				     "Role=upgrade-system\n"
+				     "ErrorCode=no-space-on-device\n"
+				     "ErrorDetails=disk is full\n");
+	pk_test_offline_write_state ("prepared-upgrade", "[update]\nreleasever=fedora-42\n");
+	pk_test_offline_reload (offline_sync);
+	g_assert_cmpstr (pk_offline_update_get_prepared_upgrade_id (offline_sync), ==, "fedora-42");
+	results = pk_offline_update_get_results (offline_sync);
+	g_assert_nonnull (results);
+	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_FAILED);
+	g_assert_cmpint (pk_results_get_role (results), ==, PK_ROLE_ENUM_UPGRADE_SYSTEM);
+	pk_error = pk_results_get_error_code (results);
+	g_assert_nonnull (pk_error);
+	g_assert_cmpint (pk_error_get_code (pk_error), ==, PK_ERROR_ENUM_NO_SPACE_ON_DEVICE);
+	g_assert_cmpstr (pk_error_get_details (pk_error), ==, "disk is full");
+
+	/* clearing the results leaves the rest alone, and works without any */
+	for (guint i = 0; i < 2; i++) {
+		ret = pk_offline_update_clear_results (offline_sync,
+						       PK_OFFLINE_FLAGS_NONE,
+						       NULL,
+						       &error);
+		g_assert_no_error (error);
+		g_assert_true (ret);
+		g_assert_null (pk_offline_update_get_results (offline_sync));
+		g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), ==, 0);
+		g_assert_nonnull (pk_offline_update_get_prepared_upgrade_id (offline_sync));
+	}
 }
 
 /*
@@ -2100,20 +2236,19 @@ pk_test_transaction_list_func (void)
 }
 
 /*
- * pk_test_apply_root_dir:
+ * pk_test_load_root_dir:
  *
- * Point the offline update code at the fake root the daemon is configured
- * with, so this test sees the same state files the daemon writes. The test
- * runner hands the daemon a configuration derived for the run and names it in
- * PK_TEST_CONF_FILE; without that, use the one generated in the build tree.
+ * Finds the fake root the daemon is configured with, so this test can see what
+ * the daemon does to the system. The test runner hands the daemon a
+ * configuration derived for the run and names it in PK_TEST_CONF_FILE; without
+ * that, use the one generated in the build tree.
  */
 static void
-pk_test_apply_root_dir (void)
+pk_test_load_root_dir (void)
 {
 	const gchar *conf_file;
 	g_autoptr(GKeyFile) conf = g_key_file_new ();
 	g_autoptr(GError) error = NULL;
-	g_autofree gchar *root_dir = NULL;
 
 	conf_file = g_getenv ("PK_TEST_CONF_FILE");
 	if (conf_file == NULL || conf_file[0] == '\0')
@@ -2121,10 +2256,9 @@ pk_test_apply_root_dir (void)
 	g_key_file_load_from_file (conf, conf_file, G_KEY_FILE_NONE, &error);
 	g_assert_no_error (error);
 
-	root_dir = g_key_file_get_string (conf, "Daemon", "RootDir", NULL);
-	g_assert_nonnull (root_dir);
-	g_assert_cmpstr (root_dir, !=, "/");
-	pk_offline_set_root_dir (root_dir);
+	_test_root_dir = g_key_file_get_string (conf, "Daemon", "RootDir", NULL);
+	g_assert_nonnull (_test_root_dir);
+	g_assert_cmpstr (_test_root_dir, !=, "/");
 }
 
 int
@@ -2139,9 +2273,8 @@ main (int argc, char **argv)
 	g_setenv ("PK_SELF_TEST", "1", TRUE);
 	g_setenv ("PK_TEST_DATA_DIR", TESTDATADIR, TRUE);
 
-	/* the daemon under test keeps its state below the root directory set in
-	 * the test configuration, so read the offline update files from there */
-	pk_test_apply_root_dir ();
+	/* the daemon under test never touches the real system */
+	pk_test_load_root_dir ();
 
 	/* tests go here */
 	g_test_add_func ("/libpackagekit/offline", pk_test_offline_func);
