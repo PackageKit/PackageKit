@@ -26,6 +26,9 @@
 
 G_BEGIN_DECLS
 
+/* the group name in the results file, which the offline update helper writes */
+#define PK_OFFLINE_RESULTS_GROUP "OfflineUpdateResults"
+
 /* called each time this process may have changed the state */
 typedef void (*PkOfflineChangedFunc) (gpointer user_data);
 
@@ -48,6 +51,8 @@ const gchar *pk_offline_get_trigger_filename (void);
 const gchar *pk_offline_get_trigger_toplevel_filename (void);
 /* the keyfile describing the outcome of the latest offline update */
 const gchar *pk_offline_get_results_filename (void);
+/* exists while the offline update helper applies an update */
+const gchar *pk_offline_get_running_filename (void);
 
 gboolean     pk_offline_auth_set_prepared_ids (gchar  **package_ids,
 					       GError **error);
@@ -75,9 +80,8 @@ gboolean     pk_offline_auth_schedule (PkOfflineKind   kind,
 gboolean     pk_offline_auth_cancel (GError **error);
 gboolean     pk_offline_auth_remove_own_triggers (GError **error);
 
-gboolean     pk_offline_auth_set_results (PkResults *results,
-					  GError   **error);
 gboolean     pk_offline_auth_clear_results (GError **error);
+gboolean     pk_offline_auth_expire_results (GError **error);
 
 /* the D-Bus side of all this */
 GVariant    *pk_offline_prepared_update_to_variant (void);

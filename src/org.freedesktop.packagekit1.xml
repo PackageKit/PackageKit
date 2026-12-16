@@ -446,7 +446,8 @@
       The results of the last offline update or offline system upgrade.
       The dictionary is empty if there are no results.
       They are kept until `ClearResults` is called, or until the next offline update
-      is started.
+      is started. If nobody clears them, they expire one day after the daemon was
+      first started on the updated system.
 
       Currently recognized keys are:
 

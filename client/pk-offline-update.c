@@ -272,17 +272,105 @@ pk_offline_update_power_off (void)
 	return EXIT_SUCCESS;
 }
 
+/**
+ * pk_offline_update_set_running:
+ *
+ * Tells a daemon that we start that the system has not been rebooted yet. The
+ * file is gone after a reboot, even if we crash.
+ **/
+static void
+pk_offline_update_set_running (gboolean running)
+{
+	const gchar *filename = pk_offline_get_running_filename ();
+	g_autofree gchar *dir = NULL;
+	g_autoptr(GError) error = NULL;
+
+	if (!running) {
+		g_unlink (filename);
+		return;
+	}
+
+	/* the daemon keeps its own state there, and wants it to be private */
+	dir = g_path_get_dirname (filename);
+	g_mkdir_with_parents (dir, 0700);
+	if (!g_file_set_contents (filename, "", 0, &error))
+		sd_journal_print (LOG_WARNING, "%s", error->message);
+}
+
+/**
+ * pk_offline_update_write_results:
+ *
+ * Saves the results for the daemon, which serves them once the system is up
+ * again.
+ **/
 static void
 pk_offline_update_write_results (PkResults *results)
 {
+	PkRoleEnum role;
 	g_autoptr(GError) error = NULL;
+	g_autoptr(GKeyFile) key_file = NULL;
+	g_autoptr(GPtrArray) packages = NULL;
+	g_autoptr(PkError) pk_error = NULL;
+
 	if (pk_results_get_exit_code (results) == PK_EXIT_ENUM_SUCCESS)
 		sd_journal_print (LOG_INFO, "writing success results");
 	else
 		sd_journal_print (LOG_INFO, "writing failure results");
 
-	if (!pk_offline_auth_set_results (results, &error))
-		sd_journal_print (LOG_WARNING, "%s", error->message);
+	key_file = g_key_file_new ();
+	g_key_file_set_list_separator (key_file, ',');
+	pk_error = pk_results_get_error_code (results);
+	g_key_file_set_boolean (key_file, PK_OFFLINE_RESULTS_GROUP, "Success", pk_error == NULL);
+	if (pk_error != NULL) {
+		g_key_file_set_string (key_file,
+				       PK_OFFLINE_RESULTS_GROUP,
+				       "ErrorCode",
+				       pk_error_enum_to_string (pk_error_get_code (pk_error)));
+		g_key_file_set_string (key_file,
+				       PK_OFFLINE_RESULTS_GROUP,
+				       "ErrorDetails",
+				       pk_error_get_details (pk_error));
+	}
+	g_key_file_set_uint64 (key_file,
+			       PK_OFFLINE_RESULTS_GROUP,
+			       "TimeFinished",
+			       (guint64) (g_get_real_time () / G_USEC_PER_SEC));
+
+	/* save role */
+	role = pk_results_get_role (results);
+	if (role != PK_ROLE_ENUM_UNKNOWN) {
+		g_key_file_set_string (key_file,
+				       PK_OFFLINE_RESULTS_GROUP,
+				       "Role",
+				       pk_role_enum_to_string (role));
+	}
+
+	/* save packages if any set */
+	packages = pk_results_get_package_array (results);
+	if (packages->len > 0) {
+		g_autoptr(GPtrArray) pkgids = g_ptr_array_new ();
+
+		for (guint i = 0; i < packages->len; i++) {
+			PkPackage *package = g_ptr_array_index (packages, i);
+			switch (pk_package_get_info (package)) {
+			case PK_INFO_ENUM_UPDATING:
+			case PK_INFO_ENUM_INSTALLING:
+				g_ptr_array_add (pkgids, (gpointer) pk_package_get_id (package));
+				break;
+			default:
+				break;
+			}
+		}
+
+		g_key_file_set_string_list (key_file,
+					    PK_OFFLINE_RESULTS_GROUP,
+					    "Packages",
+					    (const gchar **) pkgids->pdata,
+					    pkgids->len);
+	}
+
+	if (!g_key_file_save_to_file (key_file, pk_offline_get_results_filename (), &error))
+		sd_journal_print (LOG_WARNING, "failed to write results: %s", error->message);
 }
 
 static void
@@ -477,6 +565,9 @@ main (int argc, char *argv[])
 		sd_journal_print (LOG_WARNING, "%s", error_trigger->message);
 	g_unlink (pk_offline_get_schedule_filename ());
 
+	/* the daemon must not take this for the boot after the update */
+	pk_offline_update_set_running (TRUE);
+
 	if (!ret) {
 		retval = EXIT_FAILURE;
 		pk_offline_update_write_error (kind, error);
@@ -543,6 +634,8 @@ out:
 		g_timeout_add_seconds (10, pk_offline_update_loop_quit_cb, loop);
 		g_main_loop_run (loop);
 	}
+
+	pk_offline_update_set_running (FALSE);
 
 	/* we have to manually either restart or shutdown */
 	if (action == PK_OFFLINE_ACTION_REBOOT)

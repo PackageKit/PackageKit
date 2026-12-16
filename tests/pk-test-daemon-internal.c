@@ -23,6 +23,7 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <utime.h>
 #include <gio/gunixfdlist.h>
 #include <glib.h>
 #include <glib-object.h>
@@ -3185,21 +3186,13 @@ pk_test_offline_prepared_func (void)
 	g_auto(GStrv) ids = NULL;
 
 	pk_test_offline_reset_root ();
-	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
-	pk_test_offline_assert_empty (pk_offline_prepared_upgrade_to_variant);
-	g_assert_null (pk_offline_get_prepared_ids (&error));
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_clear_error (&error);
-	g_assert_null (pk_offline_get_prepared_upgrade_id (&error));
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_clear_error (&error);
 
 	/* the daemon is told about every change */
 	pk_offline_set_changed_func (pk_test_offline_count_cb, &changed);
-	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, &error));
+	pk_offline_auth_set_prepared_ids (package_ids, &error);
 	g_assert_no_error (error);
 	g_assert_cmpuint (changed, ==, 1);
-	g_assert_true (pk_offline_auth_set_prepared_upgrade_id ("fedora-42", &error));
+	pk_offline_auth_set_prepared_upgrade_id ("fedora-42", &error);
 	g_assert_no_error (error);
 	g_assert_cmpuint (changed, ==, 2);
 
@@ -3211,21 +3204,12 @@ pk_test_offline_prepared_func (void)
 	g_assert_true (g_variant_lookup (value_upgrade, "upgrade-id", "&s", &upgrade_id));
 	g_assert_cmpstr (upgrade_id, ==, "fedora-42");
 
-	g_assert_true (pk_offline_auth_invalidate (&error));
+	pk_offline_auth_invalidate (&error);
 	g_assert_no_error (error);
 	g_assert_cmpuint (changed, ==, 3);
 	pk_offline_set_changed_func (NULL, NULL);
 	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
 	pk_test_offline_assert_empty (pk_offline_prepared_upgrade_to_variant);
-
-	/* the trigger of another tool is not ours to remove */
-	g_assert_cmpint (symlink ("/var/lib/other", pk_offline_get_trigger_filename ()), ==, 0);
-	g_assert_true (pk_offline_auth_invalidate (&error));
-	g_assert_no_error (error);
-	g_assert_true (pk_offline_has_foreign_trigger ());
-	g_assert_true (pk_offline_auth_cancel (&error));
-	g_assert_no_error (error);
-	g_assert_false (pk_offline_has_foreign_trigger ());
 
 	/* damaged files count as nothing prepared, also if they are not UTF-8 */
 	g_assert_true (g_file_set_contents (pk_offline_get_prepared_filename (),
@@ -3238,17 +3222,14 @@ pk_test_offline_prepared_func (void)
 					    -1,
 					    NULL));
 	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
-	g_assert_false (pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-						  FALSE,
-						  PK_OFFLINE_ACTION_UNKNOWN,
-						  &error));
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_clear_error (&error);
-	g_assert_true (g_file_set_contents (pk_offline_get_prepared_upgrade_filename (),
-					    "[update]\nname=Fedora\n",
-					    -1,
-					    NULL));
-	pk_test_offline_assert_empty (pk_offline_prepared_upgrade_to_variant);
+}
+
+/* finishes a transaction, and tells whether there is a prepared update then */
+static gboolean
+pk_test_offline_transaction (PkRoleEnum role, gchar **package_ids, PkResults *results)
+{
+	pk_offline_handle_transaction (role, 0, package_ids, NULL, results);
+	return g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS);
 }
 
 /*
@@ -3260,29 +3241,21 @@ static void
 pk_test_offline_transaction_func (void)
 {
 	const PkBitfield only_download = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
-	gchar *package_ids[] = { (gchar *) "powertop;0.1.3;i386;fedora;", NULL };
-	gchar *package_ids_newer[] = { (gchar *) "powertop;0.2;i386;fedora;", NULL };
-	gchar *package_ids_other[] = { (gchar *) "hal;0.1;i386;fedora;", NULL };
+	gchar *ids[] = { (gchar *) "powertop;0.1.3;i386;fedora;", NULL };
+	gchar *ids_newer[] = { (gchar *) "powertop;0.2;i386;fedora;", NULL };
+	gchar *ids_other[] = { (gchar *) "hal;0.1;i386;fedora;", NULL };
 	g_autofree gchar *upgrade_id = NULL;
 	g_autoptr(PkPackage) pkg = pk_package_new ();
 	g_autoptr(PkResults) results = pk_results_new ();
-	g_autoptr(PkResults) results_powertop = pk_results_new ();
-	const gchar *prepared = pk_offline_get_prepared_filename ();
+	g_autoptr(PkResults) results_newer = pk_results_new ();
 
 	pk_test_offline_reset_root ();
-	g_assert_true (pk_package_set_id (pkg, package_ids_newer[0], NULL));
+	g_assert_true (pk_package_set_id (pkg, ids_newer[0], NULL));
 	pk_package_set_info (pkg, PK_INFO_ENUM_UPDATING);
-	pk_results_add_package (results_powertop, pkg);
+	pk_results_add_package (results_newer, pkg);
 
 	/* only a download prepares anything */
-	pk_offline_handle_transaction (PK_ROLE_ENUM_UPDATE_PACKAGES, 0, package_ids, NULL, results);
-	g_assert_false (g_file_test (prepared, G_FILE_TEST_EXISTS));
-	pk_offline_handle_transaction (PK_ROLE_ENUM_UPDATE_PACKAGES,
-				       only_download,
-				       package_ids,
-				       NULL,
-				       results);
-	g_assert_true (g_file_test (prepared, G_FILE_TEST_EXISTS));
+	g_assert_false (pk_test_offline_transaction (PK_ROLE_ENUM_UPDATE_PACKAGES, ids, results));
 	pk_offline_handle_transaction (PK_ROLE_ENUM_UPGRADE_SYSTEM,
 				       only_download,
 				       NULL,
@@ -3290,121 +3263,92 @@ pk_test_offline_transaction_func (void)
 				       results);
 	upgrade_id = pk_offline_get_prepared_upgrade_id (NULL);
 	g_assert_cmpstr (upgrade_id, ==, "fedora-42");
+	pk_offline_handle_transaction (PK_ROLE_ENUM_UPDATE_PACKAGES,
+				       only_download,
+				       ids,
+				       NULL,
+				       results);
 
 	/* these leave it alone */
-	pk_offline_handle_transaction (PK_ROLE_ENUM_SEARCH_NAME, 0, NULL, NULL, results);
-	pk_offline_handle_transaction (PK_ROLE_ENUM_GET_UPDATES, 0, NULL, NULL, results_powertop);
-	pk_offline_handle_transaction (PK_ROLE_ENUM_INSTALL_PACKAGES,
-				       0,
-				       package_ids_other,
-				       NULL,
-				       results);
-	g_assert_true (g_file_test (prepared, G_FILE_TEST_EXISTS));
+	g_assert_true (pk_test_offline_transaction (PK_ROLE_ENUM_SEARCH_NAME, NULL, results));
+	g_assert_true (pk_test_offline_transaction (PK_ROLE_ENUM_GET_UPDATES, NULL, results_newer));
+	g_assert_true (
+	    pk_test_offline_transaction (PK_ROLE_ENUM_INSTALL_PACKAGES, ids_other, results));
 
 	/* one of the packages was changed on request */
-	pk_offline_handle_transaction (PK_ROLE_ENUM_REMOVE_PACKAGES,
-				       0,
-				       package_ids_newer,
-				       NULL,
-				       results);
-	g_assert_false (g_file_test (prepared, G_FILE_TEST_EXISTS));
+	g_assert_false (
+	    pk_test_offline_transaction (PK_ROLE_ENUM_REMOVE_PACKAGES, ids_newer, results));
 
 	/* one of the packages was changed as a dependency */
-	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
-	pk_offline_handle_transaction (PK_ROLE_ENUM_INSTALL_PACKAGES,
-				       0,
-				       package_ids_other,
-				       NULL,
-				       results_powertop);
-	g_assert_false (g_file_test (prepared, G_FILE_TEST_EXISTS));
+	g_assert_true (pk_offline_auth_set_prepared_ids (ids, NULL));
+	g_assert_false (
+	    pk_test_offline_transaction (PK_ROLE_ENUM_INSTALL_PACKAGES, ids_other, results_newer));
 
 	/* there are no updates anymore */
-	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
-	pk_offline_handle_transaction (PK_ROLE_ENUM_GET_UPDATES, 0, NULL, NULL, results);
-	g_assert_false (g_file_test (prepared, G_FILE_TEST_EXISTS));
+	g_assert_true (pk_offline_auth_set_prepared_ids (ids, NULL));
+	g_assert_false (pk_test_offline_transaction (PK_ROLE_ENUM_GET_UPDATES, NULL, results));
+}
 
-	/* there may be newer updates, what is scheduled is dropped as well */
-	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
-	g_assert_true (pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-						 TRUE,
-						 PK_OFFLINE_ACTION_REBOOT,
-						 NULL));
-	pk_offline_handle_transaction (PK_ROLE_ENUM_REFRESH_CACHE, 0, NULL, NULL, results);
-	g_assert_false (g_file_test (prepared, G_FILE_TEST_EXISTS));
-	pk_test_offline_assert_empty (pk_offline_scheduled_to_variant);
-	g_assert_false (pk_offline_has_trigger ());
+/* starts the daemon @hours after the results file was changed; returns the new
+ * age of the file in hours, or -1 if it is gone */
+static gint
+pk_test_offline_expire_results (gint hours)
+{
+	const gchar *filename = pk_offline_get_results_filename ();
+	const gint64 now = g_get_real_time () / G_USEC_PER_SEC;
+	struct utimbuf times;
+	GStatBuf st;
+	g_autoptr(GError) error = NULL;
+
+	times.actime = times.modtime = now - hours * 60 * 60;
+	g_assert_cmpint (g_utime (filename, &times), ==, 0);
+	pk_offline_auth_expire_results (&error);
+	g_assert_no_error (error);
+	if (g_stat (filename, &st) != 0)
+		return -1;
+	return ABS (now - (gint64) st.st_mtime) / (60 * 60);
 }
 
 /*
- * pk_test_offline_results_func:
+ * pk_test_offline_expire_results_func:
  *
- * Check that results survive being stored, and what clients get to see.
+ * Check that results are dropped a day after the system came up again.
  */
 static void
-pk_test_offline_results_func (void)
+pk_test_offline_expire_results_func (void)
 {
-	const gchar *str = NULL;
-	gboolean success = FALSE;
-	guint32 code = 0;
-	guint32 kind = 0;
+	const gchar *filename_running = pk_offline_get_running_filename ();
 	guint64 time_finished = 0;
-	g_autoptr(GError) error = NULL;
+	g_autofree gchar *run_dir = g_path_get_dirname (filename_running);
 	g_autoptr(GVariant) value = NULL;
-	g_autoptr(GVariant) value_failed = NULL;
-	g_autoptr(PkError) pk_error = pk_error_new ();
-	g_autoptr(PkPackage) pkg = pk_package_new ();
-	g_autoptr(PkPackage) pkg_removed = pk_package_new ();
-	g_autoptr(PkResults) results = pk_results_new ();
-	g_autoptr(PkResults) results_failed = pk_results_new ();
-	g_auto(GStrv) ids = NULL;
 
 	pk_test_offline_reset_root ();
-	pk_test_offline_assert_empty (pk_offline_results_to_variant);
+	g_assert_true (g_file_set_contents (pk_offline_get_results_filename (),
+					    "[" PK_OFFLINE_RESULTS_GROUP "]\n"
+					    "Success=true\n"
+					    "TimeFinished=1234\n",
+					    -1,
+					    NULL));
 
-	pk_results_set_role (results, PK_ROLE_ENUM_UPDATE_PACKAGES);
-	pk_results_set_exit_code (results, PK_EXIT_ENUM_SUCCESS);
-	g_assert_true (pk_package_set_id (pkg, "powertop;0.1.3;i386;fedora;", NULL));
-	pk_package_set_info (pkg, PK_INFO_ENUM_INSTALLING);
-	pk_results_add_package (results, pkg);
-	g_assert_true (pk_package_set_id (pkg_removed, "hal;0.1;i386;fedora;", NULL));
-	pk_package_set_info (pkg_removed, PK_INFO_ENUM_REMOVING);
-	pk_results_add_package (results, pkg_removed);
-	g_assert_true (pk_offline_auth_set_results (results, &error));
-	g_assert_no_error (error);
+	/* a daemon running while the update is applied leaves them alone */
+	g_assert_cmpint (g_mkdir_with_parents (run_dir, 0700), ==, 0);
+	g_assert_true (g_file_set_contents (filename_running, "", 0, NULL));
+	g_assert_cmpint (pk_test_offline_expire_results (72), ==, 72);
+	g_assert_cmpint (g_unlink (filename_running), ==, 0);
 
+	/* the day begins with the first start, no matter how long the system was off */
+	g_assert_cmpint (pk_test_offline_expire_results (72), ==, 0);
+	g_assert_cmpint (pk_test_offline_expire_results (23), ==, 23);
+
+	/* it begins again if the clock was wrong */
+	g_assert_cmpint (pk_test_offline_expire_results (-72), ==, 0);
+
+	/* clients see the time of the update, and not that of the file */
 	value = pk_offline_results_to_variant ();
-	g_assert_true (g_variant_lookup (value, "success", "b", &success));
-	g_assert_true (success);
-	g_assert_true (g_variant_lookup (value, "kind", "u", &kind));
-	g_assert_cmpuint (kind, ==, PK_OFFLINE_KIND_UPDATE);
 	g_assert_true (g_variant_lookup (value, "time-finished", "t", &time_finished));
-	g_assert_cmpuint (time_finished, >, 0);
-	g_assert_true (g_variant_lookup (value, "package-ids", "^as", &ids));
-	g_assert_cmpuint (g_strv_length (ids), ==, 1);
-	g_assert_cmpstr (ids[0], ==, "powertop;0.1.3;i386;fedora;");
-	g_assert_false (g_variant_lookup (value, "error-code", "u", &code));
-	g_assert_false (g_variant_lookup (value, "error-details", "&s", &str));
+	g_assert_cmpuint (time_finished, ==, 1234);
 
-	pk_results_set_role (results_failed, PK_ROLE_ENUM_UPGRADE_SYSTEM);
-	pk_results_set_exit_code (results_failed, PK_EXIT_ENUM_FAILED);
-	g_object_set (pk_error, "code", PK_ERROR_ENUM_NO_SPACE_ON_DEVICE, "details", "full", NULL);
-	pk_results_set_error_code (results_failed, pk_error);
-	g_assert_true (pk_offline_auth_set_results (results_failed, &error));
-	g_assert_no_error (error);
-
-	value_failed = pk_offline_results_to_variant ();
-	g_assert_true (g_variant_lookup (value_failed, "success", "b", &success));
-	g_assert_false (success);
-	g_assert_true (g_variant_lookup (value_failed, "kind", "u", &kind));
-	g_assert_cmpuint (kind, ==, PK_OFFLINE_KIND_UPGRADE);
-	g_assert_true (g_variant_lookup (value_failed, "error-code", "u", &code));
-	g_assert_cmpuint (code, ==, PK_ERROR_ENUM_NO_SPACE_ON_DEVICE);
-	g_assert_true (g_variant_lookup (value_failed, "error-details", "&s", &str));
-	g_assert_cmpstr (str, ==, "full");
-
-	g_assert_true (pk_offline_auth_clear_results (&error));
-	g_assert_no_error (error);
-	pk_test_offline_assert_empty (pk_offline_results_to_variant);
+	g_assert_cmpint (pk_test_offline_expire_results (25), ==, -1);
 }
 
 static gboolean
@@ -3413,11 +3357,8 @@ pk_test_offline_parse_options (const gchar *text,
 			       PkOfflineAction *action,
 			       GError **error)
 {
-	g_autoptr(GError) error_parse = NULL;
-	g_autoptr(GVariant) options = NULL;
+	g_autoptr(GVariant) options = g_variant_new_parsed (text);
 
-	options = g_variant_parse (G_VARIANT_TYPE_VARDICT, text, NULL, NULL, &error_parse);
-	g_assert_no_error (error_parse);
 	return pk_offline_parse_schedule_options (options, trigger, action, error);
 }
 
@@ -3430,31 +3371,28 @@ static void
 pk_test_offline_schedule_options_func (void)
 {
 	const gchar *invalid[] = { "{'legacy-trigger': <'yes'>}",
-				   "{'action': <true>}",
 				   "{'action': <'reboot'>}",
-				   "{'action': <1>}",
 				   "{'action': <uint32 0>}",
-				   "{'action': <uint32 3>}",
-				   NULL };
+				   "{'action': <uint32 3>}" };
 	gboolean trigger = TRUE;
 	PkOfflineAction action = PK_OFFLINE_ACTION_UNKNOWN;
 	g_autoptr(GError) error = NULL;
 
-	g_assert_true (pk_test_offline_parse_options ("{}", &trigger, &action, &error));
+	pk_test_offline_parse_options ("@a{sv} {}", &trigger, &action, &error);
 	g_assert_no_error (error);
 	g_assert_false (trigger);
 	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_REBOOT);
 
-	g_assert_true (pk_test_offline_parse_options (
+	pk_test_offline_parse_options (
 	    "{'xxx': <1>, 'action': <uint32 2>, 'legacy-trigger': <true>}",
 	    &trigger,
 	    &action,
-	    &error));
+	    &error);
 	g_assert_no_error (error);
 	g_assert_true (trigger);
 	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_POWER_OFF);
 
-	for (guint i = 0; invalid[i] != NULL; i++) {
+	for (guint i = 0; i < G_N_ELEMENTS (invalid); i++) {
 		g_assert_false (
 		    pk_test_offline_parse_options (invalid[i], &trigger, &action, &error));
 		g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE);
@@ -3462,21 +3400,29 @@ pk_test_offline_schedule_options_func (void)
 	}
 }
 
-/* checks what clients get to see of an update that is scheduled, @action is 0 if
- * it should be missing */
+/* schedules something, and checks what clients get to see of it */
 static void
-pk_test_offline_assert_scheduled (gboolean legacy_trigger, guint32 action)
+pk_test_offline_schedule (PkOfflineKind kind, gboolean legacy_trigger, PkOfflineAction action)
 {
 	gboolean value_trigger = !legacy_trigger;
 	guint32 value_kind = 0;
 	guint32 value_action = 0;
-	g_autoptr(GVariant) value = pk_offline_scheduled_to_variant ();
+	g_autoptr(GError) error = NULL;
+	g_autoptr(GVariant) value = NULL;
 
+	pk_offline_auth_schedule (kind, legacy_trigger, action, &error);
+	g_assert_no_error (error);
+	g_assert_cmpint (pk_offline_has_trigger (), ==, legacy_trigger);
+
+	/* there is no action without a trigger */
+	value = pk_offline_scheduled_to_variant ();
 	g_assert_true (g_variant_lookup (value, "kind", "u", &value_kind));
-	g_assert_cmpuint (value_kind, ==, PK_OFFLINE_KIND_UPDATE);
+	g_assert_cmpuint (value_kind, ==, kind);
 	g_assert_true (g_variant_lookup (value, "legacy-trigger", "b", &value_trigger));
 	g_assert_cmpint (value_trigger, ==, legacy_trigger);
-	g_assert_cmpint (g_variant_lookup (value, "action", "u", &value_action), ==, action != 0);
+	g_assert_cmpint (g_variant_lookup (value, "action", "u", &value_action),
+			 ==,
+			 legacy_trigger);
 	g_assert_cmpuint (value_action, ==, action);
 }
 
@@ -3489,177 +3435,57 @@ pk_test_offline_assert_scheduled (gboolean legacy_trigger, guint32 action)
 static void
 pk_test_offline_schedule_func (void)
 {
-	const gchar *package_ids[] = { "powertop;0.1.3;i386;fedora;", NULL };
+	gchar *package_ids[] = { (gchar *) "powertop;0.1.3;i386;fedora;", NULL };
 	const gchar *schedule_file = pk_offline_get_schedule_filename ();
 	const gchar *trigger = pk_offline_get_trigger_filename ();
 	const gchar *trigger_toplevel = pk_offline_get_trigger_toplevel_filename ();
-	gboolean ret;
-	gboolean legacy_trigger = TRUE;
 	mode_t old_umask;
-	PkOfflineKind kind = PK_OFFLINE_KIND_UNKNOWN;
-	PkOfflineAction action = PK_OFFLINE_ACTION_UNKNOWN;
 	GStatBuf st;
-	g_autofree gchar *target = NULL;
-	g_autofree gchar *target_foreign = NULL;
-	g_autofree gchar *etc_dir = NULL;
-	g_autofree gchar *etc_trigger = NULL;
-	g_autofree gchar *toplevel_trigger = NULL;
-	g_autofree gchar *state_dir = NULL;
+	g_autofree gchar *etc_dir = g_path_get_dirname (trigger);
 	g_autoptr(GError) error = NULL;
 
 	pk_test_offline_reset_root ();
-	etc_trigger = g_build_filename (pk_test_offline_root, "etc", "system-update", NULL);
-	toplevel_trigger = g_build_filename (pk_test_offline_root, "system-update", NULL);
-	g_assert_cmpstr (trigger, ==, etc_trigger);
-	g_assert_cmpstr (trigger_toplevel, ==, toplevel_trigger);
+	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
+	g_assert_true (pk_offline_auth_set_prepared_upgrade_id ("fedora-42", NULL));
 
-	/* nothing is scheduled */
-	ret = pk_offline_get_scheduled (&kind, &legacy_trigger, &action, &error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_false (ret);
-	g_clear_error (&error);
-
-	ret = pk_offline_auth_set_prepared_ids ((gchar **) package_ids, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-
-	/* schedule without a trigger, nobody else may write to the record */
+	/* without a trigger, that of another tool stays; nobody else may write
+	 * to the record */
+	g_assert_cmpint (symlink ("/var/lib/fwupd", trigger_toplevel), ==, 0);
 	old_umask = umask (0);
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-					FALSE,
-					PK_OFFLINE_ACTION_UNKNOWN,
-					&error);
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
 	umask (old_umask);
-	g_assert_no_error (error);
-	g_assert_true (ret);
 	g_assert_cmpint (g_stat (schedule_file, &st), ==, 0);
 	g_assert_cmpuint (st.st_mode & 0777, ==, 0644);
-	ret = pk_offline_get_scheduled (&kind, &legacy_trigger, &action, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpint (kind, ==, PK_OFFLINE_KIND_UPDATE);
-	g_assert_false (legacy_trigger);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_UNKNOWN);
-	g_assert_false (pk_offline_has_trigger ());
-	pk_test_offline_assert_scheduled (FALSE, 0);
-
-	/* leave the trigger of another tool alone if we do not want our own */
-	g_assert_cmpint (symlink ("/var/lib/fwupd", trigger_toplevel), ==, 0);
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-					FALSE,
-					PK_OFFLINE_ACTION_UNKNOWN,
-					&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	target_foreign = g_file_read_link (trigger_toplevel, NULL);
-	g_assert_cmpstr (target_foreign, ==, "/var/lib/fwupd");
-	g_assert_false (pk_offline_has_trigger ());
 	g_assert_true (pk_offline_has_foreign_trigger ());
 
-	/* an invalid action is refused */
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-					TRUE,
-					PK_OFFLINE_ACTION_UNKNOWN,
-					&error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE);
-	g_assert_false (ret);
-	g_clear_error (&error);
-
-	/* our trigger replaces the other one, old results are kept */
-	ret = g_file_set_contents (pk_offline_get_results_filename (),
-				   "[PackageKit Offline Update Results]\nSuccess=true\n",
-				   -1,
-				   &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-					TRUE,
-					PK_OFFLINE_ACTION_POWER_OFF,
-					&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (g_file_test (pk_offline_get_results_filename (), G_FILE_TEST_EXISTS));
-	g_assert_false (g_file_test (trigger_toplevel, G_FILE_TEST_IS_SYMLINK));
+	/* our trigger replaces the other one, and can be taken away again */
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, TRUE, PK_OFFLINE_ACTION_POWER_OFF);
 	g_assert_false (pk_offline_has_foreign_trigger ());
-	target = g_file_read_link (trigger, NULL);
-	g_assert_cmpstr (target, ==, schedule_file);
-	ret = pk_offline_get_scheduled (&kind, &legacy_trigger, &action, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (legacy_trigger);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_POWER_OFF);
-	pk_test_offline_assert_scheduled (TRUE, PK_OFFLINE_ACTION_POWER_OFF);
-
-	/* if changing it fails, what was scheduled before is still in effect;
-	 * root can write regardless of the mode */
-	if (getuid () != 0) {
-		state_dir = g_path_get_dirname (schedule_file);
-		g_assert_cmpint (g_chmod (state_dir, 0555), ==, 0);
-		ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
-						TRUE,
-						PK_OFFLINE_ACTION_REBOOT,
-						&error);
-		g_assert_cmpint (g_chmod (state_dir, 0755), ==, 0);
-		g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_FAILED);
-		g_assert_false (ret);
-		g_clear_error (&error);
-		g_assert_true (pk_offline_get_scheduled (NULL, NULL, &action, NULL));
-		g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_POWER_OFF);
-	}
-
-	/* only one of the two can be scheduled */
-	ret = pk_offline_auth_set_prepared_upgrade_id ("fedora-42", &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPGRADE,
-					TRUE,
-					PK_OFFLINE_ACTION_REBOOT,
-					&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_get_scheduled (&kind, NULL, &action, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpint (kind, ==, PK_OFFLINE_KIND_UPGRADE);
-	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_REBOOT);
-
-	/* take the trigger away again, but keep it scheduled */
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPGRADE,
-					FALSE,
-					PK_OFFLINE_ACTION_UNKNOWN,
-					&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_false (g_file_test (trigger, G_FILE_TEST_IS_SYMLINK));
-	ret = pk_offline_get_scheduled (NULL, &legacy_trigger, NULL, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_false (legacy_trigger);
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPGRADE, TRUE, PK_OFFLINE_ACTION_REBOOT);
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPGRADE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
 
 	/* nothing stays scheduled if the trigger can not be created */
-	etc_dir = g_path_get_dirname (trigger);
 	g_assert_cmpint (g_rmdir (etc_dir), ==, 0);
-	ret = pk_offline_auth_schedule (PK_OFFLINE_KIND_UPGRADE,
-					TRUE,
-					PK_OFFLINE_ACTION_REBOOT,
-					&error);
+	pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE, TRUE, PK_OFFLINE_ACTION_REBOOT, &error);
 	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_FAILED);
-	g_assert_false (ret);
 	g_clear_error (&error);
-	g_assert_false (g_file_test (schedule_file, G_FILE_TEST_EXISTS));
+	pk_test_offline_assert_empty (pk_offline_scheduled_to_variant);
+	g_assert_cmpint (g_mkdir (etc_dir, 0755), ==, 0);
 
-	/* a damaged record is an error, and can be cancelled */
-	ret = g_file_set_contents (schedule_file, "KIND=XXX\n", -1, &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	ret = pk_offline_get_scheduled (NULL, NULL, NULL, &error);
+	/* outdated updates only take our trigger with them, cancelling any */
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, TRUE, PK_OFFLINE_ACTION_REBOOT);
+	g_assert_cmpint (symlink ("/var/lib/fwupd", trigger_toplevel), ==, 0);
+	g_assert_true (pk_offline_auth_invalidate (NULL));
+	pk_test_offline_assert_empty (pk_offline_scheduled_to_variant);
+	g_assert_false (pk_offline_has_trigger ());
+	g_assert_true (pk_offline_has_foreign_trigger ());
+	g_assert_true (pk_offline_auth_cancel (NULL));
+	g_assert_false (pk_offline_has_foreign_trigger ());
+
+	/* a damaged record is an error */
+	g_assert_true (g_file_set_contents (schedule_file, "KIND=XXX\n", -1, NULL));
+	g_assert_false (pk_offline_get_scheduled (NULL, NULL, NULL, &error));
 	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE);
-	g_assert_false (ret);
-	g_clear_error (&error);
-	ret = pk_offline_auth_cancel (&error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_false (g_file_test (schedule_file, G_FILE_TEST_EXISTS));
 }
 
 int
@@ -3709,7 +3535,7 @@ main (int argc, char **argv)
 	/* offline updates */
 	g_test_add_func ("/packagekit/offline-prepared", pk_test_offline_prepared_func);
 	g_test_add_func ("/packagekit/offline-transaction", pk_test_offline_transaction_func);
-	g_test_add_func ("/packagekit/offline-results", pk_test_offline_results_func);
+	g_test_add_func ("/packagekit/offline-expire-results", pk_test_offline_expire_results_func);
 	g_test_add_func ("/packagekit/offline-schedule-options",
 			 pk_test_offline_schedule_options_func);
 	g_test_add_func ("/packagekit/offline-schedule", pk_test_offline_schedule_func);

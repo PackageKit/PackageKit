@@ -1760,10 +1760,14 @@ pk_engine_new (GKeyFile *conf)
 	g_autofree gchar *cache_dir = NULL;
 	g_autofree gchar *download_dir = NULL;
 	g_autofree gchar *staging_dir = NULL;
+	g_autoptr(GError) error_offline = NULL;
 
 	engine = g_object_new (PK_TYPE_ENGINE, NULL);
 	engine->conf = g_key_file_ref (conf);
 	engine->reboot_package_ids = pk_util_reboot_state_load (conf);
+	if (!pk_offline_auth_expire_results (&error_offline))
+		g_warning ("failed to expire the offline update results: %s",
+			   error_offline->message);
 	pk_engine_offline_refresh (engine);
 	pk_offline_set_changed_func (pk_engine_offline_changed_cb, engine);
 

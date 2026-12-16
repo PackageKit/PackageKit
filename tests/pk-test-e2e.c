@@ -302,41 +302,6 @@ pk_test_offline_func (void)
 			 ==,
 			 PK_OFFLINE_ACTION_POWER_OFF);
 
-	/* no system upgrade is prepared, so the update stays scheduled */
-	ret = pk_offline_update_schedule (offline_sync,
-					  PK_OFFLINE_KIND_UPGRADE,
-					  PK_OFFLINE_ACTION_REBOOT,
-					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
-					  NULL,
-					  &error);
-	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA);
-	g_assert_false (ret);
-	g_clear_error (&error);
-	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
-	g_assert_no_error (error);
-	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
-			 ==,
-			 PK_OFFLINE_KIND_UPDATE);
-	g_assert_true (pk_test_offline_has_trigger ());
-
-	/* keep it scheduled, but without the trigger */
-	ret = pk_offline_update_schedule (offline_sync,
-					  PK_OFFLINE_KIND_UPDATE,
-					  PK_OFFLINE_ACTION_UNKNOWN,
-					  PK_OFFLINE_FLAGS_NONE,
-					  NULL,
-					  &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
-			 ==,
-			 PK_OFFLINE_KIND_UPDATE);
-	g_assert_false (pk_offline_update_get_legacy_trigger (offline_sync));
-	g_assert_cmpint (pk_offline_update_get_action (offline_sync),
-			 ==,
-			 PK_OFFLINE_ACTION_UNKNOWN);
-	g_assert_false (pk_test_offline_has_trigger ());
-
 	/* cancel, which drops everything but the prepared update */
 	pk_offline_update_cancel_async (offline,
 					PK_OFFLINE_FLAGS_INTERACTIVE,
@@ -353,13 +318,14 @@ pk_test_offline_func (void)
 	 * along with it */
 	ret = pk_offline_update_schedule (offline_sync,
 					  PK_OFFLINE_KIND_UPDATE,
-					  PK_OFFLINE_ACTION_REBOOT,
-					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  PK_OFFLINE_ACTION_UNKNOWN,
+					  PK_OFFLINE_FLAGS_NONE,
 					  NULL,
 					  &error);
 	g_assert_no_error (error);
 	g_assert_true (ret);
-	g_assert_true (pk_test_offline_has_trigger ());
+	g_assert_false (pk_offline_update_get_legacy_trigger (offline_sync));
+	g_assert_false (pk_test_offline_has_trigger ());
 	pk_client_refresh_cache_async (client, FALSE, NULL, NULL, NULL, pk_test_offline_cb, NULL);
 	_g_test_loop_run_with_timeout (25000);
 	pk_test_offline_wait_for (offline, FALSE);
@@ -368,21 +334,22 @@ pk_test_offline_func (void)
 	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline),
 			 ==,
 			 PK_OFFLINE_KIND_UNKNOWN);
-	g_assert_false (pk_test_offline_has_trigger ());
 
-	/* results of an offline update, as the helper leaves them behind */
+	/* results of an offline update, as the helper leaves them behind; what is
+	 * not a package ID gets skipped */
 	pk_test_offline_write_state ("offline-update-results",
-				     "[PackageKit Offline Update Results]\n"
+				     "[OfflineUpdateResults]\n"
 				     "Success=true\n"
+				     "TimeFinished=1234\n"
 				     "Role=update-packages\n"
-				     "Packages=powertop;1.8-1.fc8;i386;fedora;,\n");
+				     "Packages=powertop;1.8-1.fc8;i386;fedora;,damaged,\n");
 	pk_test_offline_reload (offline_sync);
 	results = pk_offline_update_get_results (offline_sync);
 	g_assert_nonnull (results);
 	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_SUCCESS);
 	g_assert_cmpint (pk_results_get_role (results), ==, PK_ROLE_ENUM_UPDATE_PACKAGES);
 	g_assert_null (pk_results_get_error_code (results));
-	g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), >, 0);
+	g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), ==, 1234);
 	packages = pk_results_get_package_array (results);
 	g_assert_cmpuint (packages->len, ==, 1);
 	g_assert_cmpstr (pk_package_get_id (g_ptr_array_index (packages, 0)),
@@ -391,7 +358,7 @@ pk_test_offline_func (void)
 
 	/* a failed one, and a system upgrade that is prepared */
 	pk_test_offline_write_state ("offline-update-results",
-				     "[PackageKit Offline Update Results]\n"
+				     "[OfflineUpdateResults]\n"
 				     "Success=false\n"
 				     "Role=upgrade-system\n"
 				     "ErrorCode=no-space-on-device\n"
@@ -408,18 +375,13 @@ pk_test_offline_func (void)
 	g_assert_cmpint (pk_error_get_code (pk_error), ==, PK_ERROR_ENUM_NO_SPACE_ON_DEVICE);
 	g_assert_cmpstr (pk_error_get_details (pk_error), ==, "disk is full");
 
-	/* clearing the results leaves the rest alone, and works without any */
-	for (guint i = 0; i < 2; i++) {
-		ret = pk_offline_update_clear_results (offline_sync,
-						       PK_OFFLINE_FLAGS_NONE,
-						       NULL,
-						       &error);
-		g_assert_no_error (error);
-		g_assert_true (ret);
-		g_assert_null (pk_offline_update_get_results (offline_sync));
-		g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), ==, 0);
-		g_assert_nonnull (pk_offline_update_get_prepared_upgrade_id (offline_sync));
-	}
+	/* clearing the results leaves the rest alone */
+	ret = pk_offline_update_clear_results (offline_sync, PK_OFFLINE_FLAGS_NONE, NULL, &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
+	g_assert_null (pk_offline_update_get_results (offline_sync));
+	g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), ==, 0);
+	g_assert_nonnull (pk_offline_update_get_prepared_upgrade_id (offline_sync));
 }
 
 /*

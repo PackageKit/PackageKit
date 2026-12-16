@@ -35,9 +35,11 @@
 
 #include "pk-offline-utils.h"
 
-/* the group names in the state files */
+/* the group name in the files with what is prepared */
 #define PK_OFFLINE_PREPARED_GROUP "update"
-#define PK_OFFLINE_RESULTS_GROUP  "PackageKit Offline Update Results"
+
+/* how long results are kept if nobody clears them, in seconds */
+#define PK_OFFLINE_RESULTS_MAX_AGE (24 * 60 * 60)
 
 typedef enum {
 	PK_OFFLINE_FILE_PREPARED,
@@ -46,6 +48,7 @@ typedef enum {
 	PK_OFFLINE_FILE_TRIGGER,
 	PK_OFFLINE_FILE_TRIGGER_TOPLEVEL,
 	PK_OFFLINE_FILE_RESULTS,
+	PK_OFFLINE_FILE_RUNNING,
 	PK_OFFLINE_FILE_LAST
 } PkOfflineFile;
 
@@ -60,6 +63,7 @@ static const gchar *pk_offline_file_paths[PK_OFFLINE_FILE_LAST] = {
 	[PK_OFFLINE_FILE_TRIGGER]	   = "/etc/system-update",
 	[PK_OFFLINE_FILE_TRIGGER_TOPLEVEL] = "/system-update",
 	[PK_OFFLINE_FILE_RESULTS]	   = "/var/lib/packagekit/offline-update-results",
+	[PK_OFFLINE_FILE_RUNNING]	   = "/run/packagekit/offline-update-running",
 };
 /* clang-format on */
 
@@ -170,6 +174,18 @@ const gchar *
 pk_offline_get_results_filename (void)
 {
 	return pk_offline_get_filename (PK_OFFLINE_FILE_RESULTS);
+}
+
+/*
+ * pk_offline_get_running_filename:
+ *
+ * Return value: the path of the file that exists while the offline update
+ * helper applies an update
+ **/
+const gchar *
+pk_offline_get_running_filename (void)
+{
+	return pk_offline_get_filename (PK_OFFLINE_FILE_RUNNING);
 }
 
 /*
@@ -829,88 +845,62 @@ pk_offline_auth_clear_results (GError **error)
 }
 
 /*
- * pk_offline_auth_set_results:
- * @results: A #PkResults
+ * pk_offline_auth_expire_results:
  * @error: A #GError or %NULL
  *
- * Saves the transaction results to a file.
+ * Deletes the results of the last offline update if they are old. Not every
+ * client clears them, and at some point nobody is interested anymore.
+ *
+ * The daemon calls this when it starts. The first start after the update boot
+ * only records that the system came up again, which also sets the time of the
+ * file. We count from there, as the system may have been off for a while.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_set_results (PkResults *results, GError **error)
+pk_offline_auth_expire_results (GError **error)
 {
-	PkPackage *package;
-	PkRoleEnum role;
+	const gchar *filename = pk_offline_get_results_filename ();
+	gint64 age;
+	GStatBuf st;
 	g_autoptr(GError) error_local = NULL;
-	g_autofree gchar *data = NULL;
-	g_autoptr(GKeyFile) key_file = NULL;
-	g_autoptr(PkError) pk_error = NULL;
-	g_autoptr(GPtrArray) packages = NULL;
+	g_autoptr(GKeyFile) keyfile = NULL;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	key_file = g_key_file_new ();
-	g_key_file_set_list_separator (key_file, ',');
-	pk_error = pk_results_get_error_code (results);
-	if (pk_error != NULL) {
-		g_key_file_set_boolean (key_file, PK_OFFLINE_RESULTS_GROUP, "Success", FALSE);
-		g_key_file_set_string (key_file,
-				       PK_OFFLINE_RESULTS_GROUP,
-				       "ErrorCode",
-				       pk_error_enum_to_string (pk_error_get_code (pk_error)));
-		g_key_file_set_string (key_file,
-				       PK_OFFLINE_RESULTS_GROUP,
-				       "ErrorDetails",
-				       pk_error_get_details (pk_error));
-	} else {
-		g_key_file_set_boolean (key_file, PK_OFFLINE_RESULTS_GROUP, "Success", TRUE);
+	/* we were started to apply the update */
+	if (g_file_test (pk_offline_get_running_filename (), G_FILE_TEST_EXISTS))
+		return TRUE;
+
+	keyfile = pk_offline_load_key_file (filename, &error_local);
+	if (keyfile == NULL) {
+		if (g_error_matches (error_local, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
+			return TRUE;
+		g_propagate_error (error, g_steal_pointer (&error_local));
+		return FALSE;
 	}
-
-	/* save role */
-	role = pk_results_get_role (results);
-	if (role != PK_ROLE_ENUM_UNKNOWN) {
-		g_key_file_set_string (key_file,
-				       PK_OFFLINE_RESULTS_GROUP,
-				       "Role",
-				       pk_role_enum_to_string (role));
-	}
-
-	/* save packages if any set */
-	packages = pk_results_get_package_array (results);
-	if (packages->len > 0) {
-		g_autoptr(GPtrArray) pkgids = g_ptr_array_new ();
-
-		for (guint i = 0; i < packages->len; i++) {
-			package = g_ptr_array_index (packages, i);
-			switch (pk_package_get_info (package)) {
-			case PK_INFO_ENUM_UPDATING:
-			case PK_INFO_ENUM_INSTALLING:
-				g_ptr_array_add (pkgids, (gpointer) pk_package_get_id (package));
-				break;
-			default:
-				break;
-			}
-		}
-
-		g_key_file_set_string_list (key_file,
-					    PK_OFFLINE_RESULTS_GROUP,
-					    "Packages",
-					    (const gchar **) pkgids->pdata,
-					    pkgids->len);
-	}
-
-	/* write file */
-	data = g_key_file_to_data (key_file, NULL, &error_local);
-	if (data == NULL) {
+	if (g_stat (filename, &st) != 0) {
 		g_set_error (error,
 			     PK_OFFLINE_ERROR,
 			     PK_OFFLINE_ERROR_FAILED,
-			     "failed to get keyfile data: %s",
-			     error_local->message);
+			     "failed to stat %s: %s",
+			     filename,
+			     g_strerror (errno));
 		return FALSE;
 	}
-	if (!g_file_set_contents (pk_offline_get_results_filename (), data, -1, &error_local)) {
+
+	/* start over if the file is from the future, the clock was wrong then */
+	age = g_get_real_time () / G_USEC_PER_SEC - (gint64) st.st_mtime;
+	if (age >= 0 &&
+	    g_key_file_get_boolean (keyfile, PK_OFFLINE_RESULTS_GROUP, "RebootSuccess", NULL)) {
+		if (age < PK_OFFLINE_RESULTS_MAX_AGE)
+			return TRUE;
+		g_debug ("dropping old offline update results");
+		return pk_offline_auth_clear_results (error);
+	}
+
+	g_key_file_set_boolean (keyfile, PK_OFFLINE_RESULTS_GROUP, "RebootSuccess", TRUE);
+	if (!g_key_file_save_to_file (keyfile, filename, &error_local)) {
 		g_set_error (error,
 			     PK_OFFLINE_ERROR,
 			     PK_OFFLINE_ERROR_FAILED,
@@ -1001,18 +991,17 @@ pk_offline_scheduled_to_variant (void)
 GVariant *
 pk_offline_results_to_variant (void)
 {
-	const gchar *filename = pk_offline_get_results_filename ();
 	gboolean success;
+	guint64 time_finished;
 	GVariantBuilder ids_builder;
 	GVariantDict dict;
-	GStatBuf st;
 	g_autofree gchar *role = NULL;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GKeyFile) keyfile = NULL;
 	g_auto(GStrv) package_ids = NULL;
 
 	g_variant_dict_init (&dict, NULL);
-	keyfile = pk_offline_load_key_file (filename, &error);
+	keyfile = pk_offline_load_key_file (pk_offline_get_results_filename (), &error);
 	if (keyfile == NULL) {
 		if (!g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
 			g_debug ("ignoring the offline update results: %s", error->message);
@@ -1021,8 +1010,12 @@ pk_offline_results_to_variant (void)
 
 	success = g_key_file_get_boolean (keyfile, PK_OFFLINE_RESULTS_GROUP, "Success", NULL);
 	g_variant_dict_insert (&dict, "success", "b", success);
-	if (g_stat (filename, &st) == 0)
-		g_variant_dict_insert (&dict, "time-finished", "t", (guint64) st.st_mtime);
+	time_finished = g_key_file_get_uint64 (keyfile,
+					       PK_OFFLINE_RESULTS_GROUP,
+					       "TimeFinished",
+					       NULL);
+	if (time_finished > 0)
+		g_variant_dict_insert (&dict, "time-finished", "t", time_finished);
 
 	role = g_key_file_get_string (keyfile, PK_OFFLINE_RESULTS_GROUP, "Role", NULL);
 	switch (pk_role_enum_from_string (role)) {

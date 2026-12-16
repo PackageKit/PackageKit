@@ -499,9 +499,6 @@ pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
 	g_autofree gchar *trigger = NULL;
 	g_autofree gchar *target = NULL;
 	g_autofree gchar *old_prefix = NULL;
-	g_autofree gchar *action_file = NULL;
-	g_autofree gchar *results_old = NULL;
-	g_autofree gchar *results_new = NULL;
 
 	/* nothing to do, or something an admin placed there on purpose */
 	if (g_lstat (old_dir, &st_old) != 0 || !S_ISDIR (st_old.st_mode))
@@ -548,17 +545,6 @@ pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
 		else
 			g_warning ("failed to remove %s: %s", trigger, g_strerror (errno));
 	}
-
-	/* the results had a typo in their name */
-	results_old = g_build_filename (new_dir, "offline-update-competed", NULL);
-	results_new = g_build_filename (new_dir, "offline-update-results", NULL);
-	if (g_rename (results_old, results_new) != 0 && errno != ENOENT)
-		g_warning ("failed to rename %s: %s", results_old, g_strerror (errno));
-
-	/* belonged to that trigger, nothing reads it anymore */
-	action_file = g_build_filename (new_dir, "offline-update-action", NULL);
-	if (g_unlink (action_file) != 0 && errno != ENOENT)
-		g_warning ("failed to remove %s: %s", action_file, g_strerror (errno));
 }
 
 /* nftw() takes no user data; this only ever runs once, at startup */
