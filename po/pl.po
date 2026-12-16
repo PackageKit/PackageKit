@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-12 08:28+0100\n"
-"PO-Revision-Date: 2026-11-01 21:51+0000\n"
+"PO-Revision-Date: 2026-12-16 01:51+0000\n"
 "Last-Translator: Tomasz Bojanowski <tbojanowski@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/packagekit/translations/pl/>\n"
 "Language: pl\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:166
@@ -110,7 +110,7 @@ msgstr "Aby zakończyć wprowadzanie zmian, wymagane jest ponowne uruchomienie k
 
 #: client/pkgc-manage.c:161
 msgid "You need to log out and back in to complete the changes."
-msgstr "Aby zakończyć wprowadzanie zmian, należy wylogować się i zalogować ponownie."
+msgstr "Aby zakończyć wprowadzanie zmian, należy wylogować się i zalogować ponownie."
 
 #: client/pkgc-manage.c:167
 msgid "Affected applications need to be restarted to complete the changes."
@@ -200,9 +200,9 @@ msgid ""
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
-"Aktualizuje system operacyjny do wydania o podanym identyfikatorze aktualizacji.\n"
+"Aktualizuje system operacyjny do wydania o podanym identyfikatorze aktualizacji.\n"
 "Dostępne identyfikatory aktualizacji są wyświetlane przez `list-os-upgrades`.\n"
-"To polecenie nie aktualizuje pakietów w bieżącym wydaniu, do tego służy `update`."
+"To polecenie nie aktualizuje pakietów w bieżącym wydaniu, do tego służy `update`."
 
 #: client/pkgc-manage.c:750
 #, c-format
@@ -296,7 +296,7 @@ msgstr "Nieznane żądanie aktualizacji w trybie offline: %s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "Oznacza klucz podpisujący o podanym identyfikatorze jako zaufany do weryfikacji pakietów."
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1019
@@ -310,13 +310,12 @@ msgstr "Naprawiono system"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1057
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "Anuluje wszystkie oczekujące w kolejce zadania zarządzania pakietami wszystkich użytkowników i kończy działanie usługi, gdy tylko wykonywane zadania zostaną ukończone."
 
 #: client/pkgc-manage.c:1067
-#, fuzzy, c-format
-#| msgid "Failed to load the backend: %s"
+#, c-format
 msgid "Failed to make the daemon yield: %s"
-msgstr "Wczytanie modułu przetwarzającego się nie powiodło: %s"
+msgstr "Zatrzymanie usługi się nie powiodło: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
 #: client/pkgc-manage.c:1087
@@ -355,10 +354,8 @@ msgstr "Zarządza aktualizacjami systemu w trybie offline"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
 #: client/pkgc-manage.c:1136
-#, fuzzy
-#| msgid "Install package signature"
 msgid "Trust a package signing key"
-msgstr "Instaluje podpis pakietu"
+msgstr "Oznacza klucz podpisujący pakiety jako zaufany"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
 #: client/pkgc-manage.c:1143
@@ -368,7 +365,7 @@ msgstr "Naprawia system zarządzania pakietami"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1150
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "Zatrzymuje wszystkie oczekujące zadania i kończy działanie usługi"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -509,7 +506,7 @@ msgstr "Wyświetla pakiety wymagające podanych pakietów."
 #. TRANSLATORS: Description for pkgcli organization
 #: client/pkgc-query.c:924
 msgid "List all available filters and groups for package organization."
-msgstr "Wyświetla listę wszystkich dostępnych filtrów i grup do porządkowania pakietów."
+msgstr "Wyświetla listę wszystkich dostępnych filtrów i grup do porządkowania pakietów."
 
 #. TRANSLATORS: Header for list of available package filters
 #: client/pkgc-query.c:932
@@ -615,7 +612,7 @@ msgstr "Rozwiązuje nazwy pakietów"
 #. TRANSLATORS: Description for organization command in pkgcli help
 #: client/pkgc-query.c:1166
 msgid "List available filters and groups"
-msgstr "Wyświetla listę dostępnych filtrów i grup"
+msgstr "Wyświetla listę dostępnych filtrów i grup"
 
 #. TRANSLATORS: Description for list-os-upgrades command in pkgcli help
 #: client/pkgc-query.c:1173
@@ -1195,11 +1192,11 @@ msgstr "Użytkownik anulował wybór"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "Zatrzymanie wszystkich zadań dotyczących oprogramowania i zakończenie działania"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "Wymagane jest uwierzytelnienie, aby zatrzymać wszystkie oczekujące zadania zarządzania pakietami wszystkich użytkowników i zakończyć działanie usługi zarządzającej"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1356,7 +1353,7 @@ msgstr "Wymagane jest uwierzytelnienie, aby ustawić pośrednika sieciowego uży
 #. stop other applications from working.
 #: data/policy/org.freedesktop.packagekit.policy.in:236
 msgid "Upgrade the operating system"
-msgstr "Aktualizuje system operacyjny"
+msgstr "Aktualizacja systemu operacyjnego"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:237
 msgid "Authentication is required to upgrade the operating system"
@@ -1664,7 +1661,7 @@ msgstr "Aktualizacja zabezpieczeń"
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
 #: lib/pk-enum.c:975
 msgid "Enhancement update"
-msgstr "Aktualizacja z ulepszeniami"
+msgstr "Aktualizacja z ulepszeniami"
 
 #. TRANSLATORS: The action of the package, in present tense
 #: lib/pk-enum.c:1000
@@ -1841,7 +1838,7 @@ msgstr "Pobieranie pakietów dostarczających właściwość"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1192
 msgid "Trusting signing key"
-msgstr ""
+msgstr "Oznaczanie klucza podpisującego jako zaufanego"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1196
@@ -1866,7 +1863,7 @@ msgstr "Pobieranie historii transakcji"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1216
 msgid "Upgrading the system"
-msgstr "Aktualizowanie systemu operacyjnego"
+msgstr "Aktualizowanie systemu"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1220
@@ -1896,10 +1893,8 @@ msgstr "Pakiet"
 
 #. TRANSLATORS: the ID of the package repository
 #: lib/pk-task-text.c:120
-#, fuzzy
-#| msgid "Software source name"
 msgid "Software source ID"
-msgstr "Nazwa źródła oprogramowania"
+msgstr "Identyfikator źródła oprogramowania"
 
 #. TRANSLATORS: the key URL
 #: lib/pk-task-text.c:124
@@ -1964,7 +1959,7 @@ msgstr "Umowa nie została zaakceptowana."
 #. TRANSLATORS: When processing with the purge flag, removed packages lose their configuration files and data too
 #: lib/pk-task-text.c:226
 msgid "The following packages have to be removed, including their configuration files and data:"
-msgstr "Następujące pakiety muszą zostać usunięte wraz z ich plikami konfiguracyjnymi i danymi:"
+msgstr "Następujące pakiety muszą zostać usunięte wraz z ich plikami konfiguracyjnymi i danymi:"
 
 #. TRANSLATORS: When processing, we might have to remove other dependencies
 #: lib/pk-task-text.c:229
@@ -1994,7 +1989,7 @@ msgstr "Następujące pakiety muszą zostać zainstalowane w starszych wersjach
 #. TRANSLATORS: When processing with the purge flag, obsoleted packages lose their configuration files and data too
 #: lib/pk-task-text.c:255
 msgid "The following packages have to be obsoleted, including their configuration files and data:"
-msgstr "Następujące pakiety muszą zostać zastąpione wraz z ich plikami konfiguracyjnymi i danymi:"
+msgstr "Następujące pakiety muszą zostać zastąpione wraz z ich plikami konfiguracyjnymi i danymi:"
 
 #. TRANSLATORS: When processing, we might have to obsolete other dependencies
 #: lib/pk-task-text.c:258
