@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-12 08:28+0100\n"
-"PO-Revision-Date: 2026-10-25 06:45+0000\n"
+"PO-Revision-Date: 2026-12-17 10:02+0000\n"
 "Last-Translator: Remus-Gabriel Chelu <remus-gabriel@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Romanian <https://hosted.weblate.org/projects/packagekit/translations/ro/>\n"
 "Language: ro\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:166
@@ -297,7 +297,7 @@ msgstr "Solicitare necunoscută de actualizare fără conexiune la Internet: %s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "Consideră cheia de semnare cu ID-ul specificat ca fiind de încredere pentru verificarea pachetelor."
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1019
@@ -311,13 +311,12 @@ msgstr "Sistemul a fost reparat cu succes"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1057
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "Anulează toate sarcinile de gestionare a pachetelor aflate în coadă pentru toți utilizatorii și oprește demonul imediat ce sarcinile în curs de execuție sunt finalizate."
 
 #: client/pkgc-manage.c:1067
-#, fuzzy, c-format
-#| msgid "Failed to load the backend: %s"
+#, c-format
 msgid "Failed to make the daemon yield: %s"
-msgstr "Încărcarea motorului de împachetare/despachetare a pachetelor a eșuat: %s"
+msgstr "Nu s-a putut determina demonul să se oprească: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
 #: client/pkgc-manage.c:1087
@@ -356,10 +355,8 @@ msgstr "Gestionează actualizările fără conexiune la internet ale sistemului"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
 #: client/pkgc-manage.c:1136
-#, fuzzy
-#| msgid "Install package signature"
 msgid "Trust a package signing key"
-msgstr "Instalează semnătura pachetului"
+msgstr "Acordă încredere unei chei de semnare a pachetelor"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
 #: client/pkgc-manage.c:1143
@@ -369,7 +366,7 @@ msgstr "Repară sistemul de gestionare al pachetelor"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1150
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "Oprește toate sarcinile în așteptare și execuția demonului"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1196,11 +1193,11 @@ msgstr "Utilizatorul a anulat selecția"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "Oprește toate sarcinile software și iese"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "Este necesară autentificarea pentru a opri toate sarcinile de gestionare a pachetelor aflate în așteptare ale tuturor utilizatorilor și pentru a închide demonul de gestionare"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1842,7 +1839,7 @@ msgstr "Se obține lista fișierelor ce sunt furnizate de către pachet(e)"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1192
 msgid "Trusting signing key"
-msgstr ""
+msgstr "Se acordă încredere cheii de semnare"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1196
@@ -1897,10 +1894,8 @@ msgstr "Pachet"
 
 #. TRANSLATORS: the ID of the package repository
 #: lib/pk-task-text.c:120
-#, fuzzy
-#| msgid "Software source name"
 msgid "Software source ID"
-msgstr "Numele sursei de software"
+msgstr "ID-ul sursei de software"
 
 #. TRANSLATORS: the key URL
 #: lib/pk-task-text.c:124
