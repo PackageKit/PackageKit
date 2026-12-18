@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-12 08:28+0100\n"
-"PO-Revision-Date: 2026-10-26 22:51+0000\n"
+"PO-Revision-Date: 2026-12-18 21:51+0000\n"
 "Last-Translator: Martin Srebotnjak <filmsi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovenian <https://hosted.weblate.org/projects/packagekit/translations/sl/>\n"
 "Language: sl\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:166
@@ -297,7 +297,7 @@ msgstr "Neznana zahteva za posodobitev brez povezave: %s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:984
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "Zaupa podpisnemu ključu s podanim ID za preverjanje paketov."
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1019
@@ -356,10 +356,8 @@ msgstr "Upravljaj posodobitve sistema brez povezave"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
 #: client/pkgc-manage.c:1136
-#, fuzzy
-#| msgid "Install package signature"
 msgid "Trust a package signing key"
-msgstr "Namesti podpis paketa"
+msgstr "Zaupaj podpisnemu ključu za pakete"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
 #: client/pkgc-manage.c:1143
@@ -1196,7 +1194,7 @@ msgstr "Uporabnik je prekinil izbiranje"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "Ustavi vsa programska opravila in ustavi delovanje"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
@@ -1897,10 +1895,8 @@ msgstr "Paket"
 
 #. TRANSLATORS: the ID of the package repository
 #: lib/pk-task-text.c:120
-#, fuzzy
-#| msgid "Software source name"
 msgid "Software source ID"
-msgstr "Ime programskega vira"
+msgstr "ID programskega vira"
 
 #. TRANSLATORS: the key URL
 #: lib/pk-task-text.c:124
