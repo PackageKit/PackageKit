@@ -359,8 +359,12 @@
         <listitem>
           <para>
             Prepare, trigger, cancel, or inspect offline system updates. Offline
-            updates are applied during system boot before the desktop environment
-            starts, allowing critical system packages to be updated safely.
+            updates are applied in a special boot mode in which nothing else
+            runs, allowing critical system packages to be updated safely.
+            With systemd 264 or later, they are applied if this is requested
+            when the system is shut down or rebooted, for example with
+            <command>systemctl reboot --apply-offline-update</command>. With
+            older versions, the next boot applies them unconditionally.
           </para>
         </listitem>
       </varlistentry>
