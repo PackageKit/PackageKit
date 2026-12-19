@@ -66,6 +66,7 @@ static void pk_engine_refresh_reboot_required (PkEngine *engine);
 	"org.freedesktop.packagekit.schedule-offline-update"
 #define PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE \
 	"org.freedesktop.packagekit.schedule-offline-upgrade"
+#define PK_POLKIT_ACTION_INSTALL_UNTRUSTED "org.freedesktop.packagekit.package-install-untrusted"
 #define PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS "org.freedesktop.packagekit.clear-offline-results"
 
 /* polkit action guarding DaemonYield, which stops pending transactions for all users */
@@ -1351,10 +1352,13 @@ typedef struct
 	GDBusMethodInvocation *invocation;
 	PkEngine *engine;
 	PkEngineOfflineRole role;
-	PkOfflineKind kind;	 /* only for Schedule */
-	gboolean legacy_trigger; /* only for Schedule */
-	PkOfflineAction action;	 /* only for Schedule */
-	const gchar *action_id;	 /* polkit action being authorized */
+	PkOfflineKind kind;	  /* only for Schedule */
+	gboolean legacy_trigger;  /* only for Schedule */
+	gboolean allow_untrusted; /* only for Schedule */
+	PkOfflineAction action;	  /* only for Schedule */
+	const gchar *action_id;	  /* polkit action being authorized */
+	gchar *prepared;	  /* what was prepared when the caller asked */
+	gboolean untrusted_authorized;
 } PkEngineOfflineAsyncHelper;
 
 static void
@@ -1362,6 +1366,7 @@ pk_engine_offline_helper_free (PkEngineOfflineAsyncHelper *helper)
 {
 	g_object_unref (helper->engine);
 	g_object_unref (helper->invocation);
+	g_free (helper->prepared);
 	g_free (helper);
 }
 
@@ -1382,7 +1387,7 @@ pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 		return PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS;
 
 	/* a record we can not read may be one of a system upgrade */
-	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, &error) &&
+	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, &error) &&
 	    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
 		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
 
@@ -1459,6 +1464,44 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		return;
 	}
 
+	if (helper->role == PK_ENGINE_OFFLINE_ROLE_SCHEDULE) {
+		g_autofree gchar *prepared = pk_offline_get_prepared_data (helper->kind);
+
+		/* downloading needs no authorization, so anybody could have
+		 * replaced what the caller wants to have installed */
+		if (g_strcmp0 (prepared, helper->prepared) != 0) {
+			g_dbus_method_invocation_return_error (
+			    helper->invocation,
+			    PK_ENGINE_ERROR,
+			    PK_ENGINE_ERROR_DENIED,
+			    "what is prepared changed while waiting for authorization");
+			pk_engine_offline_helper_free (helper);
+			return;
+		}
+
+		/* Installing untrusted packages right away needs this as well, so
+		 * having the offline update helper do it must not be a way around
+		 * that. */
+		if (helper->allow_untrusted && !helper->untrusted_authorized) {
+			const gchar *sender;
+			g_autoptr(PolkitSubject) subject = NULL;
+
+			sender = g_dbus_method_invocation_get_sender (helper->invocation);
+			subject = polkit_system_bus_name_new (sender);
+			helper->untrusted_authorized = TRUE;
+			polkit_authority_check_authorization (
+			    helper->engine->authority,
+			    subject,
+			    PK_POLKIT_ACTION_INSTALL_UNTRUSTED,
+			    NULL,
+			    get_polkit_flags_for_dbus_invocation (helper->invocation),
+			    NULL,
+			    pk_engine_offline_helper_cb,
+			    helper);
+			return;
+		}
+	}
+
 	switch (helper->role) {
 	case PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS:
 		ret = pk_offline_clear_results (&error);
@@ -1471,6 +1514,7 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		    helper->kind,
 		    helper->legacy_trigger,
 		    helper->action,
+		    helper->allow_untrusted,
 		    pk_engine_offline_get_apply_mode (helper->engine, helper->kind),
 		    &error);
 		break;
@@ -1505,6 +1549,8 @@ pk_engine_offline_authorize (PkEngineOfflineAsyncHelper *helper)
 	g_autoptr(PolkitSubject) subject = polkit_system_bus_name_new (sender);
 
 	helper->action_id = pk_engine_offline_get_action_id (helper);
+	if (helper->role == PK_ENGINE_OFFLINE_ROLE_SCHEDULE)
+		helper->prepared = pk_offline_get_prepared_data (helper->kind);
 	polkit_authority_check_authorization (
 	    helper->engine->authority,
 	    subject,
@@ -1574,6 +1620,7 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 		if (!pk_offline_parse_schedule_options (options,
 							&helper->legacy_trigger,
 							&helper->action,
+							&helper->allow_untrusted,
 							&error)) {
 			g_autoptr(GError) error_engine = NULL;
 

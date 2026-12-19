@@ -96,15 +96,18 @@ typedef enum {
  * @PK_OFFLINE_FLAGS_INTERACTIVE:	Run the action in an interactive mode, allowing polkit authentication dialogs
  * @PK_OFFLINE_FLAGS_LEGACY_TRIGGER:	Make the next boot apply what is scheduled, if systemd is too old to
  *					apply registered updates on shutdown. Only used for scheduling (Since: 2.0.0)
+ * @PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED:	Let the offline update install packages that are not trusted, which
+ *					needs additional authorization. Only used for scheduling (Since: 2.0.0)
  *
  * Flags to be used for the method invocations.
  *
  * Since: 1.2.5
  */
 typedef enum {
-	PK_OFFLINE_FLAGS_NONE		= 0,
-	PK_OFFLINE_FLAGS_INTERACTIVE	= 1 << 0,
-	PK_OFFLINE_FLAGS_LEGACY_TRIGGER = 1 << 1
+	PK_OFFLINE_FLAGS_NONE		 = 0,
+	PK_OFFLINE_FLAGS_INTERACTIVE	 = 1 << 0,
+	PK_OFFLINE_FLAGS_LEGACY_TRIGGER	 = 1 << 1,
+	PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED = 1 << 2
 } PkOfflineFlags;
 
 GQuark		    pk_offline_error_quark (void);
@@ -119,6 +122,7 @@ const gchar *const *pk_offline_update_get_prepared_ids (PkOfflineUpdate *self);
 const gchar	   *pk_offline_update_get_prepared_upgrade_id (PkOfflineUpdate *self);
 PkOfflineKind	    pk_offline_update_get_scheduled_kind (PkOfflineUpdate *self);
 gboolean	    pk_offline_update_get_legacy_trigger (PkOfflineUpdate *self);
+gboolean	    pk_offline_update_get_allow_untrusted (PkOfflineUpdate *self);
 PkOfflineAction	    pk_offline_update_get_action (PkOfflineUpdate *self);
 PkResults	   *pk_offline_update_get_results (PkOfflineUpdate *self);
 guint64		    pk_offline_update_get_results_time (PkOfflineUpdate *self);

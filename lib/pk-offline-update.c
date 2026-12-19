@@ -64,6 +64,7 @@ struct _PkOfflineUpdate
 	gchar *prepared_upgrade_id;
 	PkOfflineKind scheduled_kind;
 	gboolean legacy_trigger;
+	gboolean allow_untrusted;
 	PkOfflineAction action;
 	PkResults *results;
 	guint64 results_time;
@@ -76,6 +77,7 @@ enum {
 	PROP_PREPARED_UPGRADE_ID,
 	PROP_SCHEDULED_KIND,
 	PROP_LEGACY_TRIGGER,
+	PROP_ALLOW_UNTRUSTED,
 	PROP_ACTION,
 	PROP_RESULTS,
 	PROP_RESULTS_TIME,
@@ -256,10 +258,12 @@ static void
 pk_offline_update_set_scheduled (PkOfflineUpdate *self, GVariant *value)
 {
 	gboolean legacy_trigger = FALSE;
+	gboolean allow_untrusted = FALSE;
 	PkOfflineKind kind = pk_offline_update_lookup_kind (value);
 	PkOfflineAction action = pk_offline_update_lookup_action (value);
 
 	g_variant_lookup (value, "legacy-trigger", "b", &legacy_trigger);
+	g_variant_lookup (value, "allow-untrusted", "b", &allow_untrusted);
 
 	if (self->scheduled_kind != kind) {
 		self->scheduled_kind = kind;
@@ -268,6 +272,10 @@ pk_offline_update_set_scheduled (PkOfflineUpdate *self, GVariant *value)
 	if (self->legacy_trigger != legacy_trigger) {
 		self->legacy_trigger = legacy_trigger;
 		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_LEGACY_TRIGGER]);
+	}
+	if (self->allow_untrusted != allow_untrusted) {
+		self->allow_untrusted = allow_untrusted;
+		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_ALLOW_UNTRUSTED]);
 	}
 	if (self->action != action) {
 		self->action = action;
@@ -750,6 +758,11 @@ pk_offline_update_build_schedule (PkOfflineKind kind, PkOfflineAction action, Pk
 			       g_variant_new_boolean (legacy_trigger));
 	if (action != PK_OFFLINE_ACTION_UNKNOWN)
 		g_variant_builder_add (&options, "{sv}", "action", g_variant_new_uint32 (action));
+	if ((flags & PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED) != 0)
+		g_variant_builder_add (&options,
+				       "{sv}",
+				       "allow-untrusted",
+				       g_variant_new_boolean (TRUE));
 	return g_variant_new ("(ua{sv})", (guint32) kind, &options);
 }
 
@@ -1117,6 +1130,24 @@ pk_offline_update_get_legacy_trigger (PkOfflineUpdate *self)
 }
 
 /**
+ * pk_offline_update_get_allow_untrusted:
+ * @self: a #PkOfflineUpdate
+ *
+ * Gets whether what is scheduled may install packages that are not trusted. If
+ * not, an untrusted package makes the offline update fail.
+ *
+ * Return value: %TRUE if it was scheduled with %PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED
+ *
+ * Since: 2.0.0
+ **/
+gboolean
+pk_offline_update_get_allow_untrusted (PkOfflineUpdate *self)
+{
+	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
+	return self->allow_untrusted;
+}
+
+/**
  * pk_offline_update_get_action:
  * @self: a #PkOfflineUpdate
  *
@@ -1186,6 +1217,9 @@ pk_offline_update_get_property (GObject *object, guint prop_id, GValue *value, G
 		break;
 	case PROP_LEGACY_TRIGGER:
 		g_value_set_boolean (value, self->legacy_trigger);
+		break;
+	case PROP_ALLOW_UNTRUSTED:
+		g_value_set_boolean (value, self->allow_untrusted);
 		break;
 	case PROP_ACTION:
 		g_value_set_enum (value, self->action);
@@ -1280,6 +1314,19 @@ pk_offline_update_class_init (PkOfflineUpdateClass *klass)
 								    NULL,
 								    FALSE,
 								    flags);
+
+	/**
+	 * PkOfflineUpdate:allow-untrusted:
+	 *
+	 * Whether what is scheduled may install packages that are not trusted.
+	 *
+	 * Since: 2.0.0
+	 */
+	obj_properties[PROP_ALLOW_UNTRUSTED] = g_param_spec_boolean ("allow-untrusted",
+								     NULL,
+								     NULL,
+								     FALSE,
+								     flags);
 
 	/**
 	 * PkOfflineUpdate:action:

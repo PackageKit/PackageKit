@@ -441,6 +441,8 @@
         happens on its own.
       - `action` (`u`): The action enum, what happens once it has been applied.
         Only present if `legacy-trigger` is true.
+      - `allow-untrusted` (`b`): Whether packages that are not trusted may be
+        installed.
 
       More keys may be added in future, unknown keys should be ignored.
     -->
@@ -516,6 +518,11 @@
         call is removed again. Ignored if the update can be registered.
       - `action` (`u`): The action enum, what to do once everything is applied.
         The default is `reboot`. Only used together with `legacy-trigger`.
+      - `allow-untrusted` (`b`): If true, packages that are not trusted may be
+        installed. If false, which is the default, what is scheduled gets
+        installed as with the `only-trusted` transaction flag, and fails if
+        it contains an untrusted package. How it was downloaded does not
+        matter for this.
 
       Unknown options are ignored. An option of the wrong type, as well as an
       unknown kind or action, fails the call with
@@ -524,6 +531,13 @@
       Every call needs authorization, also one that only changes the options.
       Scheduling a system upgrade, or replacing one that is scheduled, needs
       the authorization for system upgrades.
+
+      Setting `allow-untrusted` needs the authorization to install untrusted
+      packages as well, `org.freedesktop.packagekit.package-install-untrusted`.
+
+      If what is prepared gets replaced while the caller is being asked to
+      authenticate, the call fails with
+      `org.freedesktop.packagekit1.Error.Denied`.
     -->
     <method name="Schedule">
       <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>

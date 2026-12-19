@@ -3386,11 +3386,12 @@ static gboolean
 pk_test_offline_parse_options (const gchar *text,
 			       gboolean *trigger,
 			       PkOfflineAction *action,
+			       gboolean *allow_untrusted,
 			       GError **error)
 {
 	g_autoptr(GVariant) options = g_variant_new_parsed (text);
 
-	return pk_offline_parse_schedule_options (options, trigger, action, error);
+	return pk_offline_parse_schedule_options (options, trigger, action, allow_untrusted, error);
 }
 
 /*
@@ -3402,30 +3403,38 @@ static void
 pk_test_offline_schedule_options_func (void)
 {
 	const gchar *invalid[] = { "{'legacy-trigger': <'yes'>}",
+				   "{'allow-untrusted': <uint32 1>}",
 				   "{'action': <'reboot'>}",
 				   "{'action': <uint32 0>}",
 				   "{'action': <uint32 3>}" };
 	gboolean trigger = TRUE;
+	gboolean untrusted = TRUE;
 	PkOfflineAction action = PK_OFFLINE_ACTION_UNKNOWN;
 	g_autoptr(GError) error = NULL;
 
-	pk_test_offline_parse_options ("@a{sv} {}", &trigger, &action, &error);
+	pk_test_offline_parse_options ("@a{sv} {}", &trigger, &action, &untrusted, &error);
 	g_assert_no_error (error);
 	g_assert_false (trigger);
+	g_assert_false (untrusted);
 	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_REBOOT);
 
-	pk_test_offline_parse_options (
-	    "{'xxx': <1>, 'action': <uint32 2>, 'legacy-trigger': <true>}",
-	    &trigger,
-	    &action,
-	    &error);
+	pk_test_offline_parse_options ("{'xxx': <1>, 'action': <uint32 2>, 'legacy-trigger': "
+				       "<true>, 'allow-untrusted': <true>}",
+				       &trigger,
+				       &action,
+				       &untrusted,
+				       &error);
 	g_assert_no_error (error);
 	g_assert_true (trigger);
+	g_assert_true (untrusted);
 	g_assert_cmpint (action, ==, PK_OFFLINE_ACTION_POWER_OFF);
 
 	for (guint i = 0; i < G_N_ELEMENTS (invalid); i++) {
-		g_assert_false (
-		    pk_test_offline_parse_options (invalid[i], &trigger, &action, &error));
+		g_assert_false (pk_test_offline_parse_options (invalid[i],
+							       &trigger,
+							       &action,
+							       &untrusted,
+							       &error));
 		g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE);
 		g_clear_error (&error);
 	}
@@ -3444,6 +3453,7 @@ pk_test_offline_schedule (PkOfflineKind kind, gboolean legacy_trigger, PkOffline
 	pk_offline_schedule (kind,
 			     legacy_trigger,
 			     action,
+			     FALSE,
 			     PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
 			     &error);
 	g_assert_no_error (error);
@@ -3474,10 +3484,12 @@ pk_test_offline_schedule_func (void)
 	const gchar *schedule_file = pk_offline_get_schedule_filename ();
 	const gchar *trigger = pk_offline_get_trigger_filename ();
 	const gchar *trigger_toplevel = pk_offline_get_trigger_toplevel_filename ();
+	gboolean allow_untrusted = TRUE;
 	mode_t old_umask;
 	GStatBuf st;
 	g_autofree gchar *etc_dir = g_path_get_dirname (trigger);
 	g_autoptr(GError) error = NULL;
+	g_autoptr(GVariant) value_untrusted = NULL;
 
 	pk_test_offline_reset_root ();
 	g_assert_true (pk_offline_set_prepared_ids (package_ids, NULL));
@@ -3504,6 +3516,7 @@ pk_test_offline_schedule_func (void)
 	pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
 			     TRUE,
 			     PK_OFFLINE_ACTION_REBOOT,
+			     FALSE,
 			     PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
 			     &error);
 	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_FAILED);
@@ -3521,9 +3534,27 @@ pk_test_offline_schedule_func (void)
 	g_assert_true (pk_offline_cancel (NULL));
 	g_assert_false (pk_offline_has_foreign_trigger ());
 
+	/* untrusted packages are only installed if that was asked for */
+	g_assert_true (pk_offline_set_prepared_ids (package_ids, NULL));
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, TRUE, PK_OFFLINE_ACTION_REBOOT);
+	g_assert_true (pk_offline_get_scheduled (NULL, NULL, NULL, &allow_untrusted, NULL));
+	g_assert_false (allow_untrusted);
+	pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
+			     TRUE,
+			     PK_OFFLINE_ACTION_REBOOT,
+			     TRUE,
+			     PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
+			     &error);
+	g_assert_no_error (error);
+	value_untrusted = pk_offline_scheduled_to_variant ();
+	g_assert_true (
+	    g_variant_lookup (value_untrusted, "allow-untrusted", "b", &allow_untrusted));
+	g_assert_true (allow_untrusted);
+	g_assert_true (pk_offline_cancel (NULL));
+
 	/* a damaged record is an error */
 	g_assert_true (g_file_set_contents (schedule_file, "KIND=XXX\n", -1, NULL));
-	g_assert_false (pk_offline_get_scheduled (NULL, NULL, NULL, &error));
+	g_assert_false (pk_offline_get_scheduled (NULL, NULL, NULL, NULL, &error));
 	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE);
 }
 
@@ -3533,7 +3564,7 @@ pk_test_offline_assert_scheduled (PkOfflineKind kind)
 {
 	PkOfflineKind kind_scheduled = PK_OFFLINE_KIND_UNKNOWN;
 
-	pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL);
+	pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, NULL);
 	g_assert_cmpint (kind_scheduled, ==, kind);
 	g_assert_cmpint (pk_offline_has_trigger (), ==, kind != PK_OFFLINE_KIND_UNKNOWN);
 }
@@ -3590,6 +3621,7 @@ pk_test_offline_register_func (void)
 	pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
 			     TRUE,
 			     PK_OFFLINE_ACTION_POWER_OFF,
+			     FALSE,
 			     PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
 			     &error);
 	g_assert_no_error (error);
@@ -3603,6 +3635,7 @@ pk_test_offline_register_func (void)
 	pk_offline_schedule (PK_OFFLINE_KIND_UPGRADE,
 			     FALSE,
 			     PK_OFFLINE_ACTION_UNKNOWN,
+			     FALSE,
 			     PK_OFFLINE_APPLY_MODE_FULL_REBOOT,
 			     &error);
 	g_assert_no_error (error);
@@ -3675,17 +3708,13 @@ pk_test_offline_replace_func (void)
 	g_assert_true (pk_offline_set_prepared_upgrade_id ("fedora-42", NULL));
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UNKNOWN);
 
-	/* the backend may retract one of them and leaves the other one alone */
+	/* the backend retracts whatever is prepared */
 	pk_test_offline_schedule (upgrade, TRUE, PK_OFFLINE_ACTION_REBOOT);
 	pk_backend_invalidate_offline (backend);
 	while (g_main_context_iteration (NULL, FALSE))
 		;
-	pk_test_offline_assert_scheduled (upgrade);
-	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
-	pk_backend_invalidate_offline (backend);
-	while (g_main_context_iteration (NULL, FALSE))
-		;
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UNKNOWN);
+	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
 	pk_test_offline_assert_empty (pk_offline_prepared_upgrade_to_variant);
 }
 

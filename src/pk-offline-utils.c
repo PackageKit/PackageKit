@@ -401,6 +401,7 @@ pk_offline_remove_own_triggers (GError **error)
  * @legacy_trigger: (out) (optional): whether the next boot applies it
  * @action: (out) (optional): what to do after that, which is
  * %PK_OFFLINE_ACTION_UNKNOWN without a trigger
+ * @allow_untrusted: (out) (optional): whether untrusted packages may be installed
  * @error: A #GError or %NULL
  *
  * Reads the record of what has been scheduled. If there is nothing scheduled,
@@ -412,8 +413,10 @@ gboolean
 pk_offline_get_scheduled (PkOfflineKind *kind,
 			  gboolean *legacy_trigger,
 			  PkOfflineAction *action,
+			  gboolean *allow_untrusted,
 			  GError **error)
 {
+	gboolean allow_untrusted_tmp = FALSE;
 	PkOfflineKind kind_tmp = PK_OFFLINE_KIND_UNKNOWN;
 	PkOfflineAction action_tmp = PK_OFFLINE_ACTION_UNKNOWN;
 	gboolean has_trigger;
@@ -445,6 +448,8 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 		} else if (g_str_has_prefix (lines[i], "ACTION=")) {
 			value = lines[i] + strlen ("ACTION=");
 			action_tmp = pk_offline_action_from_string (value);
+		} else if (g_strcmp0 (lines[i], "ALLOW_UNTRUSTED=yes") == 0) {
+			allow_untrusted_tmp = TRUE;
 		}
 	}
 
@@ -466,6 +471,8 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 		*legacy_trigger = has_trigger;
 	if (action != NULL)
 		*action = has_trigger ? action_tmp : PK_OFFLINE_ACTION_UNKNOWN;
+	if (allow_untrusted != NULL)
+		*allow_untrusted = allow_untrusted_tmp;
 	return TRUE;
 }
 
@@ -473,6 +480,7 @@ static gboolean
 pk_offline_do_schedule (PkOfflineKind kind,
 			gboolean legacy_trigger,
 			PkOfflineAction action,
+			gboolean allow_untrusted,
 			PkOfflineApplyMode apply_mode,
 			GError **error)
 {
@@ -535,6 +543,8 @@ pk_offline_do_schedule (PkOfflineKind kind,
 	if (legacy_trigger)
 		g_string_append_printf (data, "ACTION=%s\n", pk_offline_action_to_string (action));
 	g_string_append_printf (data, "APPLY_MODE=%s\n", apply_modes[apply_mode]);
+	if (allow_untrusted)
+		g_string_append (data, "ALLOW_UNTRUSTED=yes\n");
 
 	/* only write it if something has changed: if several tools have registered
 	 * updates, systemd applies the one with the oldest file first */
@@ -584,6 +594,8 @@ pk_offline_do_schedule (PkOfflineKind kind,
  * @kind: what to schedule, it has to be prepared already
  * @legacy_trigger: whether to make the next boot apply it
  * @action: what to do after it has been applied, only used with @legacy_trigger
+ * @allow_untrusted: whether the offline update helper may install packages that
+ * are not trusted. The caller has to be authorized for that.
  * @apply_mode: how systemd should enter update mode for a registered update
  * @error: A #GError or %NULL
  *
@@ -601,6 +613,7 @@ gboolean
 pk_offline_schedule (PkOfflineKind kind,
 		     gboolean legacy_trigger,
 		     PkOfflineAction action,
+		     gboolean allow_untrusted,
 		     PkOfflineApplyMode apply_mode,
 		     GError **error)
 {
@@ -608,7 +621,12 @@ pk_offline_schedule (PkOfflineKind kind,
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = pk_offline_do_schedule (kind, legacy_trigger, action, apply_mode, error);
+	ret = pk_offline_do_schedule (kind,
+				      legacy_trigger,
+				      action,
+				      allow_untrusted,
+				      apply_mode,
+				      error);
 	pk_offline_changed ();
 	return ret;
 }
@@ -647,7 +665,8 @@ pk_offline_unschedule (PkOfflineKind kind, GError **error)
 	PkOfflineKind kind_scheduled;
 
 	/* nobody can apply a damaged record, so that one may go as well */
-	if (pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL) && kind_scheduled != kind)
+	if (pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, NULL) &&
+	    kind_scheduled != kind)
 		return TRUE;
 
 	/* this happens without anybody asking for it, so unlike cancelling it
@@ -753,6 +772,27 @@ pk_offline_load_key_file (const gchar *filename, GError **error)
 		return NULL;
 	}
 	return g_steal_pointer (&keyfile);
+}
+
+/*
+ * pk_offline_get_prepared_data:
+ * @kind: %PK_OFFLINE_KIND_UPDATE or %PK_OFFLINE_KIND_UPGRADE
+ *
+ * Return value: (transfer full) (nullable): everything we know about what is
+ * prepared, to tell whether it has been replaced in the meantime, or %NULL if
+ * nothing is prepared
+ **/
+gchar *
+pk_offline_get_prepared_data (PkOfflineKind kind)
+{
+	const gchar *filename = kind == PK_OFFLINE_KIND_UPGRADE
+				    ? pk_offline_get_prepared_upgrade_filename ()
+				    : pk_offline_get_prepared_filename ();
+	gchar *data = NULL;
+
+	if (!g_file_get_contents (filename, &data, NULL, NULL))
+		return NULL;
+	return data;
 }
 
 /* whether both have the same package IDs, in any order */
@@ -1162,13 +1202,15 @@ pk_offline_scheduled_to_variant (void)
 	GVariantDict dict;
 	PkOfflineKind kind;
 	PkOfflineAction action;
+	gboolean allow_untrusted;
 	gboolean legacy_trigger;
 	g_autoptr(GError) error = NULL;
 
 	g_variant_dict_init (&dict, NULL);
-	if (pk_offline_get_scheduled (&kind, &legacy_trigger, &action, &error)) {
+	if (pk_offline_get_scheduled (&kind, &legacy_trigger, &action, &allow_untrusted, &error)) {
 		g_variant_dict_insert (&dict, "kind", "u", (guint32) kind);
 		g_variant_dict_insert (&dict, "legacy-trigger", "b", legacy_trigger);
+		g_variant_dict_insert (&dict, "allow-untrusted", "b", allow_untrusted);
 		if (legacy_trigger)
 			g_variant_dict_insert (&dict, "action", "u", (guint32) action);
 	} else if (!g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
@@ -1259,6 +1301,7 @@ pk_offline_results_to_variant (void)
  * @options: the options of a Schedule D-Bus call, as a vardict
  * @legacy_trigger: (out): whether the next boot should apply the update
  * @action: (out): what to do once it is applied
+ * @allow_untrusted: (out): whether untrusted packages may be installed
  * @error: A #GError or %NULL
  *
  * Gets the options out of a dictionary. What we do not know is ignored, so newer
@@ -1270,6 +1313,7 @@ gboolean
 pk_offline_parse_schedule_options (GVariant *options,
 				   gboolean *legacy_trigger,
 				   PkOfflineAction *action,
+				   gboolean *allow_untrusted,
 				   GError **error)
 {
 	GVariantIter iter;
@@ -1280,6 +1324,7 @@ pk_offline_parse_schedule_options (GVariant *options,
 
 	*legacy_trigger = FALSE;
 	*action = PK_OFFLINE_ACTION_REBOOT;
+	*allow_untrusted = FALSE;
 
 	g_variant_iter_init (&iter, options);
 	while (g_variant_iter_next (&iter, "{&sv}", &key, &value)) {
@@ -1287,7 +1332,8 @@ pk_offline_parse_schedule_options (GVariant *options,
 		const GVariantType *type;
 		guint32 action_value;
 
-		if (g_strcmp0 (key, "legacy-trigger") == 0)
+		if (g_strcmp0 (key, "legacy-trigger") == 0 ||
+		    g_strcmp0 (key, "allow-untrusted") == 0)
 			type = G_VARIANT_TYPE_BOOLEAN;
 		else if (g_strcmp0 (key, "action") == 0)
 			type = G_VARIANT_TYPE_UINT32;
@@ -1307,6 +1353,10 @@ pk_offline_parse_schedule_options (GVariant *options,
 		}
 		if (g_strcmp0 (key, "legacy-trigger") == 0) {
 			*legacy_trigger = g_variant_get_boolean (value);
+			continue;
+		}
+		if (g_strcmp0 (key, "allow-untrusted") == 0) {
+			*allow_untrusted = g_variant_get_boolean (value);
 			continue;
 		}
 		action_value = g_variant_get_uint32 (value);

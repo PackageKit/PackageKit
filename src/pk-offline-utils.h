@@ -70,6 +70,7 @@ const gchar *pk_offline_get_running_filename (void);
 gboolean     pk_offline_set_prepared_ids (gchar	 **package_ids,
 					  GError **error);
 gchar	   **pk_offline_get_prepared_ids (GError **error);
+gchar	    *pk_offline_get_prepared_data (PkOfflineKind kind);
 gboolean     pk_offline_set_prepared_upgrade_id (const gchar *upgrade_id,
 						 GError	    **error);
 gchar	    *pk_offline_get_prepared_upgrade_id (GError **error);
@@ -87,10 +88,12 @@ gboolean     pk_offline_has_foreign_trigger (void);
 gboolean     pk_offline_get_scheduled (PkOfflineKind   *kind,
 				       gboolean	       *legacy_trigger,
 				       PkOfflineAction *action,
+				       gboolean	       *allow_untrusted,
 				       GError	      **error);
 gboolean     pk_offline_schedule (PkOfflineKind	     kind,
 				  gboolean	     legacy_trigger,
 				  PkOfflineAction    action,
+				  gboolean	     allow_untrusted,
 				  PkOfflineApplyMode apply_mode,
 				  GError	   **error);
 gboolean     pk_offline_can_register (void);
@@ -111,6 +114,7 @@ GVariant    *pk_offline_results_to_variant (void);
 gboolean     pk_offline_parse_schedule_options (GVariant	*options,
 						gboolean	*legacy_trigger,
 						PkOfflineAction *action,
+						gboolean	*allow_untrusted,
 						GError	       **error);
 
 G_END_DECLS

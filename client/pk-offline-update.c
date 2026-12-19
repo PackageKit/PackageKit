@@ -444,7 +444,10 @@ pk_offline_update_sigint_cb (gpointer user_data)
 }
 
 static gboolean
-pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **error)
+pk_offline_update_do_update (PkTask *task,
+			     PkBitfield transaction_flags,
+			     PkProgressBar *progressbar,
+			     GError **error)
 {
 	g_autoptr(PkResults) results = NULL;
 	g_auto(GStrv) package_ids = NULL;
@@ -459,7 +462,7 @@ pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **
 	pk_offline_update_set_plymouth_msg (_("Installing updates; this could take a while..."));
 	pk_offline_update_write_dummy_results (PK_OFFLINE_KIND_UPDATE);
 	results = pk_client_update_packages (PK_CLIENT (task),
-					     0,
+					     transaction_flags,
 					     package_ids,
 					     NULL, /* GCancellable */
 					     pk_offline_update_progress_cb,
@@ -475,7 +478,10 @@ pk_offline_update_do_update (PkTask *task, PkProgressBar *progressbar, GError **
 }
 
 static gboolean
-pk_offline_update_do_upgrade (PkTask *task, PkProgressBar *progressbar, GError **error)
+pk_offline_update_do_upgrade (PkTask *task,
+			      PkBitfield transaction_flags,
+			      PkProgressBar *progressbar,
+			      GError **error)
 {
 	g_autofree gchar *upgrade_id = NULL;
 	g_autoptr(PkResults) results = NULL;
@@ -492,7 +498,7 @@ pk_offline_update_do_upgrade (PkTask *task, PkProgressBar *progressbar, GError *
 	    _("Installing operating system upgrade; this could take a while..."));
 	pk_offline_update_write_dummy_results (PK_OFFLINE_KIND_UPGRADE);
 	results = pk_client_upgrade_system (PK_CLIENT (task),
-					    0,
+					    transaction_flags,
 					    upgrade_id,
 					    NULL, /* GCancellable */
 					    pk_offline_update_progress_cb,
@@ -545,6 +551,8 @@ main (int argc, char *argv[])
 	PkOfflineKind kind = PK_OFFLINE_KIND_UNKNOWN;
 	gboolean ret;
 	gboolean registered;
+	gboolean allow_untrusted = FALSE;
+	PkBitfield transaction_flags;
 	g_autofree gchar *provider = NULL;
 	g_autoptr(GMainLoop) loop = NULL;
 	g_autoptr(GFile) file = NULL;
@@ -589,7 +597,7 @@ main (int argc, char *argv[])
 	}
 
 	/* read what we are supposed to do, we can not ask for it again later */
-	ret = pk_offline_get_scheduled (&kind, NULL, &action, &error);
+	ret = pk_offline_get_scheduled (&kind, NULL, &action, &allow_untrusted, &error);
 	if (!ret)
 		action = PK_OFFLINE_ACTION_REBOOT;
 
@@ -633,12 +641,18 @@ main (int argc, char *argv[])
 	progressbar = pk_progress_bar_new ();
 	pk_progress_bar_set_size (progressbar, 46);
 
+	/* Nobody is there to be asked now, so an untrusted package makes this fail
+	 * unless whoever has scheduled it was allowed to install such packages. */
+	transaction_flags = allow_untrusted
+				? 0
+				: pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+
 	task = pk_task_new ();
 	pk_client_set_interactive (PK_CLIENT (task), FALSE);
 
 	if (kind == PK_OFFLINE_KIND_UPGRADE) {
 		/* do system upgrade */
-		if (!pk_offline_update_do_upgrade (task, progressbar, &error)) {
+		if (!pk_offline_update_do_upgrade (task, transaction_flags, progressbar, &error)) {
 			retval = EXIT_FAILURE;
 			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
@@ -648,7 +662,7 @@ main (int argc, char *argv[])
 		}
 	} else {
 		/* just update the system */
-		if (!pk_offline_update_do_update (task, progressbar, &error)) {
+		if (!pk_offline_update_do_update (task, transaction_flags, progressbar, &error)) {
 			retval = EXIT_FAILURE;
 			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
