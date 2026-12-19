@@ -3,8 +3,8 @@
 
 polkit.addRule(function(action, subject) {
     if ((action.id == "org.freedesktop.packagekit.system-update" ||
-         action.id == "org.freedesktop.packagekit.trigger-offline-update" ||
-         action.id == "org.freedesktop.packagekit.trigger-offline-upgrade") &&
+         action.id == "org.freedesktop.packagekit.schedule-offline-update" ||
+         action.id == "org.freedesktop.packagekit.schedule-offline-upgrade") &&
          subject.active == true && subject.local == true &&
          (subject.isInGroup("wheel") || subject.isInGroup("sudo"))) {
             return polkit.Result.YES;

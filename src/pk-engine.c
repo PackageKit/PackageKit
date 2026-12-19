@@ -62,10 +62,11 @@ static void pk_engine_refresh_reboot_required (PkEngine *engine);
 #define PK_ENGINE_STATE_CHANGED_TIMEOUT_NORMAL 600 /* s */
 
 /* polkit actions guarding the offline update machinery */
-#define PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPDATE "org.freedesktop.packagekit.trigger-offline-update"
-#define PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE \
-	"org.freedesktop.packagekit.trigger-offline-upgrade"
-#define PK_POLKIT_ACTION_CLEAR_OFFLINE_UPDATE "org.freedesktop.packagekit.clear-offline-update"
+#define PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPDATE \
+	"org.freedesktop.packagekit.schedule-offline-update"
+#define PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE \
+	"org.freedesktop.packagekit.schedule-offline-upgrade"
+#define PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS "org.freedesktop.packagekit.clear-offline-results"
 
 /* polkit action guarding DaemonYield, which stops pending transactions for all users */
 #define PK_POLKIT_ACTION_DAEMON_YIELD "org.freedesktop.packagekit.daemon-yield"
@@ -1378,16 +1379,16 @@ pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 	g_autoptr(GError) error = NULL;
 
 	if (helper->role == PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS)
-		return PK_POLKIT_ACTION_CLEAR_OFFLINE_UPDATE;
+		return PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS;
 
 	/* a record we can not read may be one of a system upgrade */
 	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, &error) &&
 	    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
-		return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE;
+		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
 
 	if (helper->kind == PK_OFFLINE_KIND_UPGRADE || kind_scheduled == PK_OFFLINE_KIND_UPGRADE)
-		return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPGRADE;
-	return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPDATE;
+		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
+	return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPDATE;
 }
 
 /**

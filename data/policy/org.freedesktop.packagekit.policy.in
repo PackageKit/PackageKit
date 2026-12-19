@@ -259,7 +259,7 @@
     </defaults>
   </action>
 
-  <action id="org.freedesktop.packagekit.trigger-offline-update">
+  <action id="org.freedesktop.packagekit.schedule-offline-update">
     <!-- SECURITY:
           - Normal users are able to schedule updates to be installed
             offline, and to cancel updates again, without a password.
@@ -274,7 +274,7 @@
     </defaults>
   </action>
 
-  <action id="org.freedesktop.packagekit.trigger-offline-upgrade">
+  <action id="org.freedesktop.packagekit.schedule-offline-upgrade">
     <!-- SECURITY:
           - Normal users require admin authentication to upgrade the system
             to a new distribution since this can make the system unbootable or
@@ -291,7 +291,7 @@
     </defaults>
   </action>
 
-  <action id="org.freedesktop.packagekit.clear-offline-update">
+  <action id="org.freedesktop.packagekit.clear-offline-results">
     <!-- SECURITY:
           - Normal users are able to clear the results of the last offline
             update, which are shown once it has been applied.
