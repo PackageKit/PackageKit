@@ -3677,12 +3677,12 @@ pk_test_offline_replace_func (void)
 
 	/* the backend may retract one of them and leaves the other one alone */
 	pk_test_offline_schedule (upgrade, TRUE, PK_OFFLINE_ACTION_REBOOT);
-	pk_backend_invalidate_offline (backend, update);
+	pk_backend_invalidate_offline (backend);
 	while (g_main_context_iteration (NULL, FALSE))
 		;
 	pk_test_offline_assert_scheduled (upgrade);
 	pk_test_offline_assert_empty (pk_offline_prepared_update_to_variant);
-	pk_backend_invalidate_offline (backend, upgrade);
+	pk_backend_invalidate_offline (backend);
 	while (g_main_context_iteration (NULL, FALSE))
 		;
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UNKNOWN);

@@ -566,11 +566,13 @@ pk_backend_installed_db_changed (PkBackend *backend)
 static gboolean
 pk_backend_invalidate_offline_cb (gpointer user_data)
 {
-	PkOfflineKind kind = GPOINTER_TO_UINT (user_data);
 	g_autoptr(GError) error = NULL;
 
-	g_debug ("backend dropped the prepared offline %s", pk_offline_kind_to_string (kind));
-	if (!pk_offline_invalidate (kind, &error))
+	g_debug ("backend dropped any prepared offline update/upgrade");
+	if (!pk_offline_invalidate (PK_OFFLINE_KIND_UPDATE, &error))
+		g_warning ("failed to invalidate: %s", error->message);
+	g_clear_error (&error);
+	if (!pk_offline_invalidate (PK_OFFLINE_KIND_UPGRADE, &error))
 		g_warning ("failed to invalidate: %s", error->message);
 	return G_SOURCE_REMOVE;
 }
@@ -578,7 +580,6 @@ pk_backend_invalidate_offline_cb (gpointer user_data)
 /**
  * pk_backend_invalidate_offline:
  * @backend: a #PkBackend
- * @kind: %PK_OFFLINE_KIND_UPDATE or %PK_OFFLINE_KIND_UPGRADE
  *
  * Call this method when the update or the system upgrade that was prepared to be
  * applied offline can not be used anymore.
@@ -594,12 +595,11 @@ pk_backend_invalidate_offline_cb (gpointer user_data)
  * This function can be called on any thread.
  **/
 void
-pk_backend_invalidate_offline (PkBackend *backend, PkOfflineKind kind)
+pk_backend_invalidate_offline (PkBackend *backend)
 {
 	g_return_if_fail (PK_IS_BACKEND (backend));
-	g_return_if_fail (kind == PK_OFFLINE_KIND_UPDATE || kind == PK_OFFLINE_KIND_UPGRADE);
 
-	g_idle_add (pk_backend_invalidate_offline_cb, GUINT_TO_POINTER (kind));
+	g_idle_add (pk_backend_invalidate_offline_cb, NULL);
 }
 
 /**

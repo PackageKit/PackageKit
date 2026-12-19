@@ -1890,7 +1890,7 @@ void AptJob::refreshCache()
 
     // a prepared offline update may have versions that are not available anymore
     if (packageListStates(*newCache.GetPkgCache()) != oldStates)
-        pk_backend_invalidate_offline(PK_BACKEND(pk_backend_job_get_backend(m_job)), PK_OFFLINE_KIND_UPDATE);
+        pk_backend_invalidate_offline(PK_BACKEND(pk_backend_job_get_backend(m_job)));
 }
 
 bool AptJob::markFileForInstall(std::string const &file)

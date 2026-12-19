@@ -946,8 +946,7 @@ pk_backend_refresh_cache_thread (PkBackendJob *job, GVariant *params, gpointer u
 		if (job_data->progress_percentage == 100) {
 			/* we pretend that there is always something new */
 			PkBackend *backend = pk_backend_job_get_backend (job);
-			pk_backend_invalidate_offline (backend, PK_OFFLINE_KIND_UPDATE);
-			pk_backend_invalidate_offline (backend, PK_OFFLINE_KIND_UPGRADE);
+			pk_backend_invalidate_offline (backend);
 			break;
 		}
 
