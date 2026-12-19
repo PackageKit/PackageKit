@@ -29,6 +29,17 @@ G_BEGIN_DECLS
 /* the group name in the results file, which the offline update helper writes */
 #define PK_OFFLINE_RESULTS_GROUP "OfflineUpdateResults"
 
+/**
+ * PkOfflineApplyMode:
+ *
+ * How systemd should enter update mode for an update
+ * that is registered with it.
+ */
+typedef enum {
+	PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
+	PK_OFFLINE_APPLY_MODE_FULL_REBOOT
+} PkOfflineApplyMode;
+
 /* called each time this process may have changed the state */
 typedef void (*PkOfflineChangedFunc) (gpointer user_data);
 
@@ -51,6 +62,8 @@ const gchar *pk_offline_get_trigger_filename (void);
 const gchar *pk_offline_get_trigger_toplevel_filename (void);
 /* the keyfile describing the outcome of the latest offline update */
 const gchar *pk_offline_get_results_filename (void);
+/* written by systemd for the boot in which a registered update is applied */
+const gchar *pk_offline_get_systemd_state_filename (void);
 /* exists while the offline update helper applies an update */
 const gchar *pk_offline_get_running_filename (void);
 
@@ -75,10 +88,15 @@ gboolean     pk_offline_get_scheduled (PkOfflineKind   *kind,
 				       gboolean	       *legacy_trigger,
 				       PkOfflineAction *action,
 				       GError	      **error);
-gboolean     pk_offline_auth_schedule (PkOfflineKind   kind,
-				       gboolean	       legacy_trigger,
-				       PkOfflineAction action,
-				       GError	     **error);
+gboolean     pk_offline_auth_schedule (PkOfflineKind	  kind,
+				       gboolean		  legacy_trigger,
+				       PkOfflineAction	  action,
+				       PkOfflineApplyMode apply_mode,
+				       GError		**error);
+gboolean     pk_offline_can_register (void);
+gboolean     pk_offline_auth_set_registered (gboolean registered,
+					     GError **error);
+gboolean     pk_offline_auth_expire_schedule (GError **error);
 gboolean     pk_offline_auth_cancel (GError **error);
 gboolean     pk_offline_auth_remove_own_triggers (GError **error);
 

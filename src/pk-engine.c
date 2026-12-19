@@ -1390,6 +1390,29 @@ pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 	return PK_POLKIT_ACTION_TRIGGER_OFFLINE_UPDATE;
 }
 
+/**
+ * pk_engine_offline_get_apply_mode:
+ *
+ * Check how systemd enters offline-update mode for what we register with it.
+ */
+static PkOfflineApplyMode
+pk_engine_offline_get_apply_mode (PkEngine *engine, PkOfflineKind kind)
+{
+	gboolean is_upgrade = kind == PK_OFFLINE_KIND_UPGRADE;
+	const gchar *key = is_upgrade ? "OfflineUpgradeApplyMode" : "OfflineUpdateApplyMode";
+	g_autofree gchar *value = g_key_file_get_string (engine->conf, "Daemon", key, NULL);
+
+	if (g_strcmp0 (value, "soft-reboot") == 0)
+		return PK_OFFLINE_APPLY_MODE_SOFT_REBOOT;
+	if (g_strcmp0 (value, "full-reboot") == 0)
+		return PK_OFFLINE_APPLY_MODE_FULL_REBOOT;
+	if (value != NULL)
+		g_warning ("ignoring invalid value '%s' of %s", value, key);
+
+	/* a new release of the system should not be installed on the old kernel */
+	return is_upgrade ? PK_OFFLINE_APPLY_MODE_FULL_REBOOT : PK_OFFLINE_APPLY_MODE_SOFT_REBOOT;
+}
+
 static void
 pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_data)
 {
@@ -1443,10 +1466,12 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		ret = pk_offline_auth_cancel (&error);
 		break;
 	case PK_ENGINE_OFFLINE_ROLE_SCHEDULE:
-		ret = pk_offline_auth_schedule (helper->kind,
-						helper->legacy_trigger,
-						helper->action,
-						&error);
+		ret = pk_offline_auth_schedule (
+		    helper->kind,
+		    helper->legacy_trigger,
+		    helper->action,
+		    pk_engine_offline_get_apply_mode (helper->engine, helper->kind),
+		    &error);
 		break;
 	default:
 		g_assert_not_reached ();
@@ -1762,6 +1787,7 @@ pk_engine_new (GKeyFile *conf)
 	g_autofree gchar *download_dir = NULL;
 	g_autofree gchar *staging_dir = NULL;
 	g_autoptr(GError) error_offline = NULL;
+	g_autoptr(GError) error_schedule = NULL;
 
 	engine = g_object_new (PK_TYPE_ENGINE, NULL);
 	engine->conf = g_key_file_ref (conf);
@@ -1769,6 +1795,8 @@ pk_engine_new (GKeyFile *conf)
 	if (!pk_offline_auth_expire_results (&error_offline))
 		g_warning ("failed to expire the offline update results: %s",
 			   error_offline->message);
+	if (!pk_offline_auth_expire_schedule (&error_schedule))
+		g_warning ("failed to drop the old offline schedule: %s", error_schedule->message);
 	pk_engine_offline_refresh (engine);
 	pk_offline_set_changed_func (pk_engine_offline_changed_cb, engine);
 

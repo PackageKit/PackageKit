@@ -275,8 +275,9 @@ pk_offline_update_power_off (void)
 /**
  * pk_offline_update_set_running:
  *
- * Tells a daemon that we start that the system has not been rebooted yet. The
- * file is gone after a reboot, even if we crash.
+ * Tells the daemon that we start and the system has not been rebooted yet. The
+ * file is gone after a reboot, even if we crash. Not needed for registered
+ * updates, where the state file of systemd tells the same.
  **/
 static void
 pk_offline_update_set_running (gboolean running)
@@ -506,6 +507,34 @@ pk_offline_update_do_upgrade (PkTask *task, PkProgressBar *progressbar, GError *
 	return TRUE;
 }
 
+/**
+ * pk_offline_update_get_systemd_provider:
+ *
+ * If systemd has started this boot to apply a registered update, it has left
+ * a state file that names the registration file of the tool that should run.
+ * See systemd.offline-updates(7).
+ *
+ * Returns: (transfer full) (nullable): the registration file, or %NULL if we aren't applying updates
+ **/
+static gchar *
+pk_offline_update_get_systemd_provider (void)
+{
+	g_autofree gchar *data = NULL;
+	g_auto(GStrv) lines = NULL;
+
+	if (!g_file_get_contents (pk_offline_get_systemd_state_filename (), &data, NULL, NULL))
+		return NULL;
+
+	/* systemd only writes plain paths there, but may quote them */
+	lines = g_strsplit (data, "\n", -1);
+	for (guint i = 0; lines[i] != NULL; i++) {
+		if (!g_str_has_prefix (lines[i], "PROVIDER="))
+			continue;
+		return g_shell_unquote (lines[i] + strlen ("PROVIDER="), NULL);
+	}
+	return g_strdup ("");
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -515,6 +544,8 @@ main (int argc, char *argv[])
 	g_autoptr(GError) error_trigger = NULL;
 	PkOfflineKind kind = PK_OFFLINE_KIND_UNKNOWN;
 	gboolean ret;
+	gboolean registered;
+	g_autofree gchar *provider = NULL;
 	g_autoptr(GMainLoop) loop = NULL;
 	g_autoptr(GFile) file = NULL;
 	g_autoptr(PkProgressBar) progressbar = NULL;
@@ -533,8 +564,16 @@ main (int argc, char *argv[])
 		goto out;
 	}
 
+	/* is it our turn, if systemd applies registered updates in this boot? */
+	provider = pk_offline_update_get_systemd_provider ();
+	registered = g_strcmp0 (provider, pk_offline_get_schedule_filename ()) == 0;
+	if (provider != NULL && !registered) {
+		sd_journal_print (LOG_INFO, "the update of another tool gets applied, exiting");
+		return EXIT_SUCCESS;
+	}
+
 	/* verify the trigger is ours */
-	if (!pk_offline_has_trigger ()) {
+	if (!registered && !pk_offline_has_trigger ()) {
 		sd_journal_print (LOG_INFO, "no trigger set up by PackageKit, exiting");
 		retval = EXIT_SUCCESS;
 		goto out;
@@ -542,7 +581,7 @@ main (int argc, char *argv[])
 
 	/* updating in parallel is not safe; ours stays scheduled, and is applied
 	 * by the next boot unless the trigger gets cleaned up */
-	if (pk_offline_has_foreign_trigger ()) {
+	if (!registered && pk_offline_has_foreign_trigger ()) {
 		sd_journal_print (LOG_WARNING,
 				  "another framework set up a trigger as well, exiting");
 		retval = EXIT_SUCCESS;
@@ -554,6 +593,10 @@ main (int argc, char *argv[])
 	if (!ret)
 		action = PK_OFFLINE_ACTION_REBOOT;
 
+	/* systemd does what the user has asked for once we are done or fail */
+	if (registered)
+		action = PK_OFFLINE_ACTION_UNKNOWN;
+
 	/* allow testing without rebooting */
 	if (g_getenv ("PK_OFFLINE_UPDATE_TEST") != NULL) {
 		g_print ("TESTING, so not doing action\n");
@@ -563,10 +606,12 @@ main (int argc, char *argv[])
 	/* always do this first to avoid a loop if this tool segfaults */
 	if (!pk_offline_auth_remove_own_triggers (&error_trigger))
 		sd_journal_print (LOG_WARNING, "%s", error_trigger->message);
+	pk_offline_auth_set_registered (FALSE, NULL);
 	g_unlink (pk_offline_get_schedule_filename ());
 
 	/* the daemon must not take this for the boot after the update */
-	pk_offline_update_set_running (TRUE);
+	if (!registered)
+		pk_offline_update_set_running (TRUE);
 
 	if (!ret) {
 		retval = EXIT_FAILURE;
@@ -636,7 +681,7 @@ out:
 
 	pk_offline_update_set_running (FALSE);
 
-	/* we have to manually either restart or shutdown */
+	/* we have to manually either restart or shutdown, unless systemd does it for us */
 	if (action == PK_OFFLINE_ACTION_REBOOT)
 		retval = pk_offline_update_reboot ();
 	else if (action == PK_OFFLINE_ACTION_POWER_OFF)

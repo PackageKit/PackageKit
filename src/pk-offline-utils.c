@@ -49,12 +49,16 @@ typedef enum {
 	PK_OFFLINE_FILE_TRIGGER_TOPLEVEL,
 	PK_OFFLINE_FILE_RESULTS,
 	PK_OFFLINE_FILE_RUNNING,
+	PK_OFFLINE_FILE_REGISTRATION_DIR,
+	PK_OFFLINE_FILE_REGISTRATION,
+	PK_OFFLINE_FILE_SYSTEMD_STATE,
 	PK_OFFLINE_FILE_LAST
 } PkOfflineFile;
 
 /* the state files, relative to the root directory; systemd's
  * system-update-generator looks for a trigger in both of the two locations,
- * the one in /etc needs at least systemd 254 */
+ * the one in /etc needs at least systemd 254. The registration directory only
+ * exists if systemd can apply registered updates, see systemd.offline-updates(7) */
 /* clang-format off */
 static const gchar *pk_offline_file_paths[PK_OFFLINE_FILE_LAST] = {
 	[PK_OFFLINE_FILE_PREPARED]	   = "/var/lib/packagekit/prepared-update",
@@ -64,6 +68,9 @@ static const gchar *pk_offline_file_paths[PK_OFFLINE_FILE_LAST] = {
 	[PK_OFFLINE_FILE_TRIGGER_TOPLEVEL] = "/system-update",
 	[PK_OFFLINE_FILE_RESULTS]	   = "/var/lib/packagekit/offline-update-results",
 	[PK_OFFLINE_FILE_RUNNING]	   = "/run/packagekit/offline-update-running",
+	[PK_OFFLINE_FILE_REGISTRATION_DIR] = "/run/systemd/system-update",
+	[PK_OFFLINE_FILE_REGISTRATION]	   = "/run/systemd/system-update/20-packagekit",
+	[PK_OFFLINE_FILE_SYSTEMD_STATE]	   = "/run/systemd/system-update.state",
 };
 /* clang-format on */
 
@@ -200,6 +207,18 @@ pk_offline_get_schedule_filename (void)
 	return pk_offline_get_filename (PK_OFFLINE_FILE_SCHEDULE);
 }
 
+/*
+ * pk_offline_get_systemd_state_filename:
+ *
+ * Return value: the path of the file in which systemd tells which registered
+ * update is to be applied in this boot, and what to do after that
+ **/
+const gchar *
+pk_offline_get_systemd_state_filename (void)
+{
+	return pk_offline_get_filename (PK_OFFLINE_FILE_SYSTEMD_STATE);
+}
+
 static PkOfflineChangedFunc pk_offline_changed_func = NULL;
 static gpointer pk_offline_changed_user_data = NULL;
 
@@ -283,6 +302,62 @@ pk_offline_delete_file (const gchar *filename, GError **error)
 			     "Cannot delete %s: %s",
 			     filename,
 			     g_strerror (errno));
+		return FALSE;
+	}
+	return TRUE;
+}
+
+/*
+ * pk_offline_can_register:
+ *
+ * Return value: %TRUE if systemd applies updates that are registered with it, in
+ * which case we leave the old trigger alone
+ **/
+gboolean
+pk_offline_can_register (void)
+{
+	return g_file_test (pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION_DIR),
+			    G_FILE_TEST_IS_DIR);
+}
+
+/*
+ * pk_offline_auth_set_registered:
+ * @registered: whether logind should offer to apply scheduled updates
+ * @error: A #GError or %NULL
+ *
+ * Registers the record of what is scheduled with systemd, or withdraws it. If
+ * systemd does not know about registered updates, this does nothing.
+ *
+ * Return value: %TRUE for success, else %FALSE and @error set
+ **/
+gboolean
+pk_offline_auth_set_registered (gboolean registered, GError **error)
+{
+	const gchar *filename = pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION);
+	g_autofree gchar *dirname = NULL;
+	g_autofree gchar *filename_tmp = NULL;
+
+	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+
+	if (!registered)
+		return pk_offline_delete_file (filename, error);
+	if (!pk_offline_can_register ())
+		return TRUE;
+
+	/* logind only looks at this again if the link is new, so always replace
+	 * it; hidden files are ignored there */
+	dirname = g_path_get_dirname (filename);
+	filename_tmp = g_build_filename (dirname, ".20-packagekit.tmp", NULL);
+	g_unlink (filename_tmp);
+	if (symlink (pk_offline_get_schedule_filename (), filename_tmp) != 0 ||
+	    g_rename (filename_tmp, filename) != 0) {
+		g_set_error (error,
+			     PK_OFFLINE_ERROR,
+			     PK_OFFLINE_ERROR_FAILED,
+			     "Failed to create symlink %s: %s",
+			     filename,
+			     g_strerror (errno));
+		g_unlink (filename_tmp);
 		return FALSE;
 	}
 	return TRUE;
@@ -398,8 +473,10 @@ static gboolean
 pk_offline_do_schedule (PkOfflineKind kind,
 			gboolean legacy_trigger,
 			PkOfflineAction action,
+			PkOfflineApplyMode apply_mode,
 			GError **error)
 {
+	const gchar *apply_modes[] = { "soft-reboot", "full-reboot" };
 	const gchar *filename = pk_offline_get_schedule_filename ();
 	gboolean prepared;
 	gboolean ret = TRUE;
@@ -431,6 +508,11 @@ pk_offline_do_schedule (PkOfflineKind kind,
 			     action);
 		return FALSE;
 	}
+	g_return_val_if_fail ((guint) apply_mode < G_N_ELEMENTS (apply_modes), FALSE);
+
+	/* logind decides when it is applied and what happens afterwards */
+	if (pk_offline_can_register ())
+		legacy_trigger = FALSE;
 
 	if (!prepared) {
 		g_set_error (error,
@@ -452,6 +534,10 @@ pk_offline_do_schedule (PkOfflineKind kind,
 	g_string_append_printf (data, "KIND=%s\n", pk_offline_kind_to_string (kind));
 	if (legacy_trigger)
 		g_string_append_printf (data, "ACTION=%s\n", pk_offline_action_to_string (action));
+	g_string_append_printf (data, "APPLY_MODE=%s\n", apply_modes[apply_mode]);
+
+	/* only write it if something has changed: if several tools have registered
+	 * updates, systemd applies the one with the oldest file first */
 	if ((!g_file_get_contents (filename, &data_old, NULL, NULL) ||
 	     g_strcmp0 (data_old, data->str) != 0) &&
 	    !g_file_set_contents_full (filename,
@@ -468,12 +554,11 @@ pk_offline_do_schedule (PkOfflineKind kind,
 		return FALSE;
 	}
 
-	if (!legacy_trigger)
-		return TRUE;
-
 	/* create symlink for the systemd-system-update-generator, in place of
 	 * any other trigger */
-	if (!pk_offline_auth_remove_triggers (error)) {
+	if (!legacy_trigger) {
+		ret = pk_offline_auth_set_registered (TRUE, error);
+	} else if (!pk_offline_auth_remove_triggers (error)) {
 		ret = FALSE;
 	} else if (symlink (filename, pk_offline_get_trigger_filename ()) != 0) {
 		g_set_error (error,
@@ -488,6 +573,7 @@ pk_offline_do_schedule (PkOfflineKind kind,
 	/* the caller is told that this failed, so do not leave half of it */
 	if (!ret) {
 		pk_offline_auth_remove_own_triggers (NULL);
+		pk_offline_auth_set_registered (FALSE, NULL);
 		g_unlink (filename);
 	}
 	return ret;
@@ -498,14 +584,16 @@ pk_offline_do_schedule (PkOfflineKind kind,
  * @kind: what to schedule, it has to be prepared already
  * @legacy_trigger: whether to make the next boot apply it
  * @action: what to do after it has been applied, only used with @legacy_trigger
+ * @apply_mode: how systemd should enter update mode for a registered update
  * @error: A #GError or %NULL
  *
  * Records the prepared update or system upgrade as scheduled, in place of
  * whatever was scheduled before.
  *
- * With @legacy_trigger this also sets up the trigger for systemd, which
- * replaces the one of any other update tool. Without it, a trigger we have set
- * up earlier is removed again.
+ * If systemd applies registered updates, the record is registered there and
+ * @legacy_trigger is ignored. Otherwise, with @legacy_trigger this also sets up
+ * the trigger for systemd, which replaces the one of any other update tool.
+ * Without it, a trigger we have set up earlier is removed again.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
@@ -513,13 +601,14 @@ gboolean
 pk_offline_auth_schedule (PkOfflineKind kind,
 			  gboolean legacy_trigger,
 			  PkOfflineAction action,
+			  PkOfflineApplyMode apply_mode,
 			  GError **error)
 {
 	gboolean ret;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = pk_offline_do_schedule (kind, legacy_trigger, action, error);
+	ret = pk_offline_do_schedule (kind, legacy_trigger, action, apply_mode, error);
 	pk_offline_changed ();
 	return ret;
 }
@@ -529,7 +618,8 @@ pk_offline_auth_schedule (PkOfflineKind kind,
  * @error: A #GError or %NULL
  *
  * Cancels the offline operation that has been scheduled, and removes any
- * trigger for it. If there is no scheduled offline operation then this method
+ * trigger for it. If systemd applies registered updates, only our own trigger
+ * is removed. If there is no scheduled offline operation then this method
  * returns with success.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
@@ -541,7 +631,9 @@ pk_offline_auth_cancel (GError **error)
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = pk_offline_auth_remove_triggers (error) &&
+	ret = (pk_offline_can_register () ? pk_offline_auth_remove_own_triggers (error)
+					  : pk_offline_auth_remove_triggers (error)) &&
+	      pk_offline_auth_set_registered (FALSE, error) &&
 	      pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
 	pk_offline_changed ();
 	return ret;
@@ -561,7 +653,42 @@ pk_offline_unschedule (PkOfflineKind kind, GError **error)
 	/* this happens without anybody asking for it, so unlike cancelling it
 	 * leaves the trigger of another update tool alone */
 	return pk_offline_auth_remove_own_triggers (error) &&
+	       pk_offline_auth_set_registered (FALSE, error) &&
 	       pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
+}
+
+/*
+ * pk_offline_auth_expire_schedule:
+ * @error: A #GError or %NULL
+ *
+ * systemd forgets about registered updates when the system is rebooted, and we
+ * do not register them again: whoever has scheduled an update gets to look at
+ * the system again after a reboot, and schedules what it wants then. So drop a
+ * record that is left over from an earlier boot.
+ *
+ * The daemon calls this when it starts.
+ *
+ * Return value: %TRUE for success, else %FALSE and @error set
+ **/
+gboolean
+pk_offline_auth_expire_schedule (GError **error)
+{
+	GStatBuf st;
+
+	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+
+	/* a trigger makes the record last until it is applied */
+	if (!pk_offline_can_register () || pk_offline_has_trigger ())
+		return TRUE;
+
+	/* still registered, or about to be applied in this boot: logind writes its
+	 * trigger as a regular file, which becomes the state file early on */
+	if (g_lstat (pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION), &st) == 0 ||
+	    g_file_test (pk_offline_get_systemd_state_filename (), G_FILE_TEST_EXISTS) ||
+	    (g_lstat (pk_offline_get_trigger_filename (), &st) == 0 && S_ISREG (st.st_mode)))
+		return TRUE;
+
+	return pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
 }
 
 /*
@@ -935,8 +1062,10 @@ pk_offline_auth_expire_results (GError **error)
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	/* we were started to apply the update */
-	if (g_file_test (pk_offline_get_running_filename (), G_FILE_TEST_EXISTS))
+	/* we were started to apply the update; a registered one may end with a
+	 * soft-reboot, and only the file of systemd is gone for sure after that */
+	if (g_file_test (pk_offline_get_running_filename (), G_FILE_TEST_EXISTS) ||
+	    g_file_test (pk_offline_get_systemd_state_filename (), G_FILE_TEST_EXISTS))
 		return TRUE;
 
 	keyfile = pk_offline_load_key_file (filename, &error_local);

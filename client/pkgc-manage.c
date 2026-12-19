@@ -26,6 +26,44 @@
 
 #include "pkgc-util.h"
 
+/**
+ * pkgc_offline_update_is_registered:
+ *
+ * Returns: %TRUE if logind knows about an offline update it can apply when the
+ * system is shut down. This may be the update of another tool.
+ */
+static gboolean
+pkgc_offline_update_is_registered (void)
+{
+	const gchar *pending = NULL;
+	g_autoptr(GDBusConnection) connection = NULL;
+	g_autoptr(GVariant) reply = NULL;
+	g_autoptr(GVariant) value = NULL;
+
+	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);
+	if (connection == NULL)
+		return FALSE;
+	reply = g_dbus_connection_call_sync (
+	    connection,
+	    "org.freedesktop.login1",
+	    "/org/freedesktop/login1",
+	    "org.freedesktop.DBus.Properties",
+	    "Get",
+	    g_variant_new ("(ss)", "org.freedesktop.login1.Manager", "OfflineUpdatePending"),
+	    G_VARIANT_TYPE ("(v)"),
+	    G_DBUS_CALL_FLAGS_NONE,
+	    -1,
+	    NULL,
+	    NULL);
+	if (reply == NULL)
+		return FALSE;
+	g_variant_get (reply, "(v)", &value);
+	if (!g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
+		return FALSE;
+	pending = g_variant_get_string (value, NULL);
+	return g_strcmp0 (pending, "no") != 0;
+}
+
 /* Options for various management operations */
 static gboolean opt_download_only = FALSE;
 static gboolean opt_allow_downgrade = FALSE;
@@ -753,7 +791,18 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 	}
 
 	/* Check if the next boot applies the update */
-	if (!pk_offline_update_get_legacy_trigger (offline)) {
+	if (pk_offline_update_get_scheduled_kind (offline) != PK_OFFLINE_KIND_UNKNOWN &&
+	    !pk_offline_update_get_legacy_trigger (offline) &&
+	    pkgc_offline_update_is_registered ()) {
+		if (ctx->output_mode != PKGCLI_MODE_JSON)
+			g_print ("%s%s%s",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
+				 "⚠ ",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
+		pkgc_print_info (ctx,
+				 _("Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."));
+		g_print ("\n");
+	} else if (!pk_offline_update_get_legacy_trigger (offline)) {
 		if (ctx->output_mode != PKGCLI_MODE_JSON)
 			g_print ("%s%s%s",
 				 pkgc_get_ansi_color (ctx, PKGC_COLOR_BLUE),
@@ -859,7 +908,20 @@ pkgc_trigger_offline_update (PkgcliContext *ctx)
 		return PKGC_EXIT_FAILURE;
 	}
 
-	pkgc_print_success (ctx, _("Offline update scheduled. System will update on next reboot."));
+	if (pk_offline_update_get_legacy_trigger (offline)) {
+		pkgc_print_success (
+		    ctx,
+		    _("Offline update scheduled. System will update on next reboot."));
+	} else if (!pkgc_offline_update_is_registered ()) {
+		pkgc_print_warning (ctx,
+				    _("Offline update scheduled, but nothing is set up to "
+				      "apply it."));
+	} else {
+		pkgc_print_success (ctx,
+				    _("Offline update scheduled. To apply it, shut down or reboot "
+				      "with the option to install updates, e.g. with "
+				      "'systemctl reboot --apply-offline-update'."));
+	}
 	return PKGC_EXIT_SUCCESS;
 }
 

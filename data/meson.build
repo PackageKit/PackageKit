@@ -43,19 +43,25 @@ if get_option('systemd')
     )
 
     if get_option('offline-updates')
-        configure_file(
-            input: 'packagekit-offline-update.service.in',
-            output: 'packagekit-offline-update.service',
-            configuration: dbus_config_data,
-            install: true,
-            install_dir: systemd_system_unit_dir,
-        )
-
-        install_symlink(
+        # the first one applies updates that are registered with systemd, the
+        # second one is for a systemd that can not do that yet
+        foreach unit : [
             'packagekit-offline-update.service',
-            pointing_to: '..' / 'packagekit-offline-update.service',
-            install_dir: systemd_system_unit_dir / 'system-update.target.wants'
-        )
+            'packagekit-offline-update-legacy.service',
+        ]
+            configure_file(
+                input: unit + '.in',
+                output: unit,
+                configuration: dbus_config_data,
+                install: true,
+                install_dir: systemd_system_unit_dir,
+            )
+            install_symlink(
+                unit,
+                pointing_to: '..' / unit,
+                install_dir: systemd_system_unit_dir / 'system-update.target.wants'
+            )
+        endforeach
     endif
 endif
 

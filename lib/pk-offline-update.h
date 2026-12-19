@@ -94,7 +94,8 @@ typedef enum {
  * PkOfflineFlags:
  * @PK_OFFLINE_FLAGS_NONE:		No specific flag
  * @PK_OFFLINE_FLAGS_INTERACTIVE:	Run the action in an interactive mode, allowing polkit authentication dialogs
- * @PK_OFFLINE_FLAGS_LEGACY_TRIGGER:	Make the next boot apply what is scheduled. Only used for scheduling (Since: 2.0.0)
+ * @PK_OFFLINE_FLAGS_LEGACY_TRIGGER:	Make the next boot apply what is scheduled, if systemd is too old to
+ *					apply registered updates on shutdown. Only used for scheduling (Since: 2.0.0)
  *
  * Flags to be used for the method invocations.
  *

@@ -3341,8 +3341,10 @@ static void
 pk_test_offline_expire_results_func (void)
 {
 	const gchar *filename_running = pk_offline_get_running_filename ();
+	const gchar *filename_state = pk_offline_get_systemd_state_filename ();
 	guint64 time_finished = 0;
 	g_autofree gchar *run_dir = g_path_get_dirname (filename_running);
+	g_autofree gchar *systemd_dir = g_path_get_dirname (filename_state);
 	g_autoptr(GVariant) value = NULL;
 
 	pk_test_offline_reset_root ();
@@ -3358,6 +3360,12 @@ pk_test_offline_expire_results_func (void)
 	g_assert_true (g_file_set_contents (filename_running, "", 0, NULL));
 	g_assert_cmpint (pk_test_offline_expire_results (72), ==, 72);
 	g_assert_cmpint (g_unlink (filename_running), ==, 0);
+
+	/* same if systemd has started this boot to apply a registered update */
+	g_assert_cmpint (g_mkdir_with_parents (systemd_dir, 0755), ==, 0);
+	g_assert_true (g_file_set_contents (filename_state, "", 0, NULL));
+	g_assert_cmpint (pk_test_offline_expire_results (72), ==, 72);
+	g_assert_cmpint (g_unlink (filename_state), ==, 0);
 
 	/* the day begins with the first start, no matter how long the system was off */
 	g_assert_cmpint (pk_test_offline_expire_results (72), ==, 0);
@@ -3433,7 +3441,11 @@ pk_test_offline_schedule (PkOfflineKind kind, gboolean legacy_trigger, PkOffline
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GVariant) value = NULL;
 
-	pk_offline_auth_schedule (kind, legacy_trigger, action, &error);
+	pk_offline_auth_schedule (kind,
+				  legacy_trigger,
+				  action,
+				  PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
+				  &error);
 	g_assert_no_error (error);
 	g_assert_cmpint (pk_offline_has_trigger (), ==, legacy_trigger);
 
@@ -3489,7 +3501,11 @@ pk_test_offline_schedule_func (void)
 
 	/* nothing stays scheduled if the trigger can not be created */
 	g_assert_cmpint (g_rmdir (etc_dir), ==, 0);
-	pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE, TRUE, PK_OFFLINE_ACTION_REBOOT, &error);
+	pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
+				  TRUE,
+				  PK_OFFLINE_ACTION_REBOOT,
+				  PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
+				  &error);
 	g_assert_error (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_FAILED);
 	g_clear_error (&error);
 	pk_test_offline_assert_empty (pk_offline_scheduled_to_variant);
@@ -3520,6 +3536,103 @@ pk_test_offline_assert_scheduled (PkOfflineKind kind)
 	pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL);
 	g_assert_cmpint (kind_scheduled, ==, kind);
 	g_assert_cmpint (pk_offline_has_trigger (), ==, kind != PK_OFFLINE_KIND_UNKNOWN);
+}
+
+/*
+ * pk_test_offline_register_func:
+ *
+ * Check that what is scheduled gets registered if systemd can apply registered
+ * updates, and that we keep our hands off the old trigger then.
+ */
+static void
+pk_test_offline_register_func (void)
+{
+	const gchar *schedule_file = pk_offline_get_schedule_filename ();
+	const gchar *trigger = pk_offline_get_trigger_filename ();
+	gchar *package_ids[] = { (gchar *) "powertop;0.1.3;i386;fedora;", NULL };
+	GStatBuf st;
+	GStatBuf st_again;
+	g_autofree gchar *data = NULL;
+	g_autofree gchar *link = NULL;
+	g_autofree gchar *registration = NULL;
+	g_autofree gchar *registration_dir = NULL;
+	g_autoptr(GError) error = NULL;
+
+	pk_test_offline_reset_root ();
+	registration_dir = g_build_filename (pk_test_offline_root,
+					     "run",
+					     "systemd",
+					     "system-update",
+					     NULL);
+	registration = g_build_filename (registration_dir, "20-packagekit", NULL);
+	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
+	g_assert_true (pk_offline_auth_set_prepared_upgrade_id ("fedora-42", NULL));
+
+	/* an old systemd is not bothered */
+	g_assert_false (pk_offline_can_register ());
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
+	g_assert_false (g_file_test (registration_dir, G_FILE_TEST_EXISTS));
+
+	/* a current one finds the record, which nobody else may write to */
+	g_assert_cmpint (g_mkdir_with_parents (registration_dir, 0755), ==, 0);
+	g_assert_true (pk_offline_can_register ());
+	g_assert_cmpint (symlink ("/var/lib/fwupd", trigger), ==, 0);
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
+	link = g_file_read_link (registration, NULL);
+	g_assert_cmpstr (link, ==, schedule_file);
+	g_assert_true (g_file_get_contents (schedule_file, &data, NULL, NULL));
+	g_assert_nonnull (strstr (data, "\nAPPLY_MODE=soft-reboot\n"));
+	g_assert_cmpint (g_stat (schedule_file, &st), ==, 0);
+	g_assert_cmpint (st.st_mode & (S_IWGRP | S_IWOTH), ==, 0);
+
+	/* it does the rest, so a trigger is not wanted, and that of another tool
+	 * stays where it is, also on cancelling */
+	pk_offline_auth_schedule (PK_OFFLINE_KIND_UPDATE,
+				  TRUE,
+				  PK_OFFLINE_ACTION_POWER_OFF,
+				  PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
+				  &error);
+	g_assert_no_error (error);
+	g_assert_false (pk_offline_has_trigger ());
+	g_assert_true (pk_offline_has_foreign_trigger ());
+
+	/* the time of the record tells systemd whose turn it is, so it only
+	 * changes if something else is scheduled */
+	g_assert_cmpint (g_stat (schedule_file, &st_again), ==, 0);
+	g_assert_cmpint (st.st_ino, ==, st_again.st_ino);
+	pk_offline_auth_schedule (PK_OFFLINE_KIND_UPGRADE,
+				  FALSE,
+				  PK_OFFLINE_ACTION_UNKNOWN,
+				  PK_OFFLINE_APPLY_MODE_FULL_REBOOT,
+				  &error);
+	g_assert_no_error (error);
+	g_assert_cmpint (g_stat (schedule_file, &st_again), ==, 0);
+	g_assert_cmpint (st.st_ino, !=, st_again.st_ino);
+
+	/* nothing stays registered that is not scheduled anymore */
+	g_assert_true (pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPDATE, NULL));
+	g_assert_true (g_file_test (registration, G_FILE_TEST_IS_SYMLINK));
+	g_assert_true (pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPGRADE, NULL));
+	g_assert_false (g_file_test (registration, G_FILE_TEST_IS_SYMLINK));
+	g_assert_true (pk_offline_auth_set_prepared_ids (package_ids, NULL));
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
+	g_assert_true (pk_offline_auth_cancel (NULL));
+	g_assert_false (g_file_test (registration, G_FILE_TEST_IS_SYMLINK));
+	g_assert_true (pk_offline_has_foreign_trigger ());
+
+	/* systemd drops the registrations at each reboot, and the daemon the record
+	 * when it starts after that */
+	pk_test_offline_schedule (PK_OFFLINE_KIND_UPDATE, FALSE, PK_OFFLINE_ACTION_UNKNOWN);
+	g_assert_true (pk_offline_auth_expire_schedule (NULL));
+	g_assert_true (g_file_test (schedule_file, G_FILE_TEST_EXISTS));
+	g_assert_cmpint (g_unlink (registration), ==, 0);
+	g_assert_true (pk_offline_auth_expire_schedule (NULL));
+	g_assert_false (g_file_test (schedule_file, G_FILE_TEST_EXISTS));
+	g_assert_true (g_file_test (pk_offline_get_prepared_filename (), G_FILE_TEST_EXISTS));
+
+	/* the other tests are about a systemd that can not do this */
+	g_assert_cmpint (g_unlink (trigger), ==, 0);
+	g_assert_cmpint (g_rmdir (registration_dir), ==, 0);
 }
 
 /*
@@ -3627,6 +3740,7 @@ main (int argc, char **argv)
 	g_test_add_func ("/packagekit/offline-schedule-options",
 			 pk_test_offline_schedule_options_func);
 	g_test_add_func ("/packagekit/offline-schedule", pk_test_offline_schedule_func);
+	g_test_add_func ("/packagekit/offline-register", pk_test_offline_register_func);
 	g_test_add_func ("/packagekit/offline-replace", pk_test_offline_replace_func);
 
 	ret = g_test_run ();

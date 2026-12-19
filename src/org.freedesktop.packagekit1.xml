@@ -436,7 +436,9 @@
       - `kind` (`u`): The kind enum, `update` if the prepared update is
         scheduled, or `upgrade` for the prepared system upgrade.
       - `legacy-trigger` (`b`): Whether the next boot applies it. If this is
-        false, it stays scheduled but nothing happens on its own.
+        false, it is up to systemd: either the update is registered there and can
+        be applied when the system is shut down, see `Schedule`, or nothing
+        happens on its own.
       - `action` (`u`): The action enum, what happens once it has been applied.
         Only present if `legacy-trigger` is true.
 
@@ -493,12 +495,25 @@
       kind is prepared, the call fails with
       `org.freedesktop.packagekit1.Error.NoData`.
 
+      The scheduled update/upgrade gets registered with systemd, as described in
+      systemd.offline-updates(7). Nothing is applied on its own: the
+      `OfflineUpdatePending` property of `org.freedesktop.login1.Manager` tells
+      that there is an update, and whoever shuts down or reboots the system can
+      ask logind to apply it before, with the `SD_LOGIND_APPLY_OFFLINE_UPDATE`
+      flag. Clients should check update results after each boot, and whether the
+      update is still wanted, and schedule it again if necessary.
+
+      A systemd older than version 264 can not do this. The `legacy-trigger`
+      option exists for that case, so clients that want the update to be
+      applied on such systems should always set it.
+
       Known options are:
 
-      - `legacy-trigger` (`b`): If true, the next boot applies what is
-        scheduled, using a trigger for systemd. This replaces the trigger of any
-        other update tool. If false, which is the default, a trigger set up by
-        an earlier call is removed again.
+      - `legacy-trigger` (`b`): If true and systemd does not know about
+        registered updates, the next boot applies what is scheduled, using
+        a trigger for systemd. This replaces the trigger of any other update
+        tool. If false, which is the default, a trigger set up by an earlier
+        call is removed again. Ignored if the update can be registered.
       - `action` (`u`): The action enum, what to do once everything is applied.
         The default is `reboot`. Only used together with `legacy-trigger`.
 
@@ -520,11 +535,13 @@
     <!--
       Cancel:
 
-      Cancels what is scheduled, so the next boot proceeds as normal. What has
-      been prepared is kept, and can be scheduled again.
+      Cancels what is scheduled, and withdraws it from systemd if it was
+      registered there. What has been prepared is kept, and can be scheduled
+      again. If nothing is scheduled, the call succeeds.
 
-      A trigger for systemd is removed as well, also if another update tool has
-      set it up. If nothing is scheduled, the call succeeds.
+      If systemd can not apply registered updates, any trigger for it is removed
+      as well, also if another update tool has set it up, so the next boot
+      proceeds as normal. Otherwise only a trigger of PackageKit is removed.
 
       Cancelling a scheduled system upgrade requires the same authorization as
       scheduling it did.

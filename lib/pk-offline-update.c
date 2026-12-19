@@ -769,8 +769,10 @@ pk_offline_update_build_schedule (PkOfflineKind kind, PkOfflineAction action, Pk
  * place of whatever was scheduled before. If nothing of this kind is prepared,
  * %PK_OFFLINE_ERROR_NO_DATA is set.
  *
- * With %PK_OFFLINE_FLAGS_LEGACY_TRIGGER the next boot applies it. Without that
- * flag a trigger which was set up earlier is removed again.
+ * The daemon registers it with systemd, so it can be applied when the system
+ * is shut down, see pk_offline_update_get_legacy_trigger(). Only if systemd is
+ * too old for that, %PK_OFFLINE_FLAGS_LEGACY_TRIGGER makes the next boot apply
+ * it, and without that flag a trigger which was set up earlier is removed again.
  *
  * Since: 2.0.0
  **/
@@ -837,8 +839,10 @@ pk_offline_update_schedule_finish (PkOfflineUpdate *self, GAsyncResult *res, GEr
  * place of whatever was scheduled before. If nothing of this kind is prepared,
  * %PK_OFFLINE_ERROR_NO_DATA is set.
  *
- * With %PK_OFFLINE_FLAGS_LEGACY_TRIGGER the next boot applies it. Without that
- * flag a trigger which was set up earlier is removed again.
+ * The daemon registers it with systemd, so it can be applied when the system
+ * is shut down, see pk_offline_update_get_legacy_trigger(). Only if systemd is
+ * too old for that, %PK_OFFLINE_FLAGS_LEGACY_TRIGGER makes the next boot apply
+ * it, and without that flag a trigger which was set up earlier is removed again.
  *
  * Warning: this function is synchronous, and may block. Do not use it in GUI
  * applications.
@@ -1095,6 +1099,11 @@ pk_offline_update_get_scheduled_kind (PkOfflineUpdate *self)
  * @self: a #PkOfflineUpdate
  *
  * Gets whether the next boot applies what is scheduled.
+ *
+ * If something is scheduled and this is %FALSE, look at the
+ * `OfflineUpdatePending` property of logind: if an update is registered there,
+ * it is applied if the system is shut down or rebooted with the
+ * `SD_LOGIND_APPLY_OFFLINE_UPDATE` flag, see systemd.offline-updates(7).
  *
  * Return value: %TRUE if it does
  *

@@ -1,0 +1,19 @@
+[Unit]
+Description=Update the operating system whilst offline (legacy trigger)
+
+DefaultDependencies=no
+Requires=sysinit.target dbus.socket
+After=sysinit.target dbus.socket systemd-journald.socket system-update-pre.target
+Before=shutdown.target system-update.target
+# See packagekit.service
+ConditionPathExists=!/run/ostree-booted
+# For a systemd that can not apply registered updates on shutdown. We reboot
+# on our own here once the update is applied. An update registered with
+# systemd is applied by packagekit-offline-update.service
+ConditionPathExists=!/run/systemd/system-update.state
+
+FailureAction=reboot
+
+[Service]
+Type=oneshot
+ExecStart=@libexecdir@/pk-offline-update

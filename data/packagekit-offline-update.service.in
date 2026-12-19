@@ -7,8 +7,10 @@ After=sysinit.target dbus.socket systemd-journald.socket system-update-pre.targe
 Before=shutdown.target system-update.target
 # See packagekit.service
 ConditionPathExists=!/run/ostree-booted
-
-FailureAction=reboot
+# Set up by systemd for updates that were registered with it, see systemd.offline-updates(7).
+# The modern update process also executes the operation the user has asked for once we are done,
+# so we must not reboot on our own.
+ConditionPathExists=/run/systemd/system-update.state
 
 [Service]
 Type=oneshot
