@@ -67,15 +67,15 @@ const gchar *pk_offline_get_systemd_state_filename (void);
 /* exists while the offline update helper applies an update */
 const gchar *pk_offline_get_running_filename (void);
 
-gboolean     pk_offline_auth_set_prepared_ids (gchar  **package_ids,
-					       GError **error);
+gboolean     pk_offline_set_prepared_ids (gchar	 **package_ids,
+					  GError **error);
 gchar	   **pk_offline_get_prepared_ids (GError **error);
-gboolean     pk_offline_auth_set_prepared_upgrade_id (const gchar *upgrade_id,
-						      GError	 **error);
+gboolean     pk_offline_set_prepared_upgrade_id (const gchar *upgrade_id,
+						 GError	    **error);
 gchar	    *pk_offline_get_prepared_upgrade_id (GError **error);
-gboolean     pk_offline_auth_invalidate (PkOfflineKind kind,
-					 GError	     **error);
-gboolean     pk_offline_auth_invalidate_all (GError **error);
+gboolean     pk_offline_invalidate (PkOfflineKind kind,
+				    GError	**error);
+gboolean     pk_offline_invalidate_all (GError **error);
 void	     pk_offline_handle_transaction (PkRoleEnum	 role,
 					    PkBitfield	 transaction_flags,
 					    gchar      **package_ids,
@@ -88,20 +88,20 @@ gboolean     pk_offline_get_scheduled (PkOfflineKind   *kind,
 				       gboolean	       *legacy_trigger,
 				       PkOfflineAction *action,
 				       GError	      **error);
-gboolean     pk_offline_auth_schedule (PkOfflineKind	  kind,
-				       gboolean		  legacy_trigger,
-				       PkOfflineAction	  action,
-				       PkOfflineApplyMode apply_mode,
-				       GError		**error);
+gboolean     pk_offline_schedule (PkOfflineKind	     kind,
+				  gboolean	     legacy_trigger,
+				  PkOfflineAction    action,
+				  PkOfflineApplyMode apply_mode,
+				  GError	   **error);
 gboolean     pk_offline_can_register (void);
-gboolean     pk_offline_auth_set_registered (gboolean registered,
-					     GError **error);
-gboolean     pk_offline_auth_expire_schedule (GError **error);
-gboolean     pk_offline_auth_cancel (GError **error);
-gboolean     pk_offline_auth_remove_own_triggers (GError **error);
+gboolean     pk_offline_set_registered (gboolean registered,
+					GError **error);
+gboolean     pk_offline_expire_schedule (GError **error);
+gboolean     pk_offline_cancel (GError **error);
+gboolean     pk_offline_remove_own_triggers (GError **error);
 
-gboolean     pk_offline_auth_clear_results (GError **error);
-gboolean     pk_offline_auth_expire_results (GError **error);
+gboolean     pk_offline_clear_results (GError **error);
+gboolean     pk_offline_expire_results (GError **error);
 
 /* the D-Bus side of all this */
 GVariant    *pk_offline_prepared_update_to_variant (void);

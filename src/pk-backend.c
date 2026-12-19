@@ -525,7 +525,7 @@ pk_backend_installed_db_changed_cb (gpointer user_data)
 
 	if (!backend->transaction_in_progress) {
 		g_debug ("invalidating offline updates");
-		if (!pk_offline_auth_invalidate_all (&error))
+		if (!pk_offline_invalidate_all (&error))
 			g_warning ("failed to invalidate: %s", error->message);
 	}
 	backend->installed_db_changed_id = 0;
@@ -570,7 +570,7 @@ pk_backend_invalidate_offline_cb (gpointer user_data)
 	g_autoptr(GError) error = NULL;
 
 	g_debug ("backend dropped the prepared offline %s", pk_offline_kind_to_string (kind));
-	if (!pk_offline_auth_invalidate (kind, &error))
+	if (!pk_offline_invalidate (kind, &error))
 		g_warning ("failed to invalidate: %s", error->message);
 	return G_SOURCE_REMOVE;
 }

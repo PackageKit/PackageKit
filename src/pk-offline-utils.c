@@ -321,7 +321,7 @@ pk_offline_can_register (void)
 }
 
 /*
- * pk_offline_auth_set_registered:
+ * pk_offline_set_registered:
  * @registered: whether logind should offer to apply scheduled updates
  * @error: A #GError or %NULL
  *
@@ -331,7 +331,7 @@ pk_offline_can_register (void)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_set_registered (gboolean registered, GError **error)
+pk_offline_set_registered (gboolean registered, GError **error)
 {
 	const gchar *filename = pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION);
 	g_autofree gchar *dirname = NULL;
@@ -365,14 +365,14 @@ pk_offline_auth_set_registered (gboolean registered, GError **error)
 
 /* removes the trigger for systemd, no matter which update tool set it up */
 static gboolean
-pk_offline_auth_remove_triggers (GError **error)
+pk_offline_remove_triggers (GError **error)
 {
 	return pk_offline_delete_file (pk_offline_get_trigger_filename (), error) &&
 	       pk_offline_delete_file (pk_offline_get_trigger_toplevel_filename (), error);
 }
 
 /*
- * pk_offline_auth_remove_own_triggers:
+ * pk_offline_remove_own_triggers:
  * @error: A #GError or %NULL
  *
  * Removes the trigger for systemd, unless another update tool has set it up.
@@ -380,7 +380,7 @@ pk_offline_auth_remove_triggers (GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_remove_own_triggers (GError **error)
+pk_offline_remove_own_triggers (GError **error)
 {
 	const gchar *triggers[] = { pk_offline_get_trigger_filename (),
 				    pk_offline_get_trigger_toplevel_filename () };
@@ -525,7 +525,7 @@ pk_offline_do_schedule (PkOfflineKind kind,
 
 	/* a trigger needs a record that has an action, so it has to go before
 	 * we write one without */
-	if (!legacy_trigger && !pk_offline_auth_remove_own_triggers (error))
+	if (!legacy_trigger && !pk_offline_remove_own_triggers (error))
 		return FALSE;
 
 	/* systemd only accepts this file if nobody else can write to it, so do
@@ -557,8 +557,8 @@ pk_offline_do_schedule (PkOfflineKind kind,
 	/* create symlink for the systemd-system-update-generator, in place of
 	 * any other trigger */
 	if (!legacy_trigger) {
-		ret = pk_offline_auth_set_registered (TRUE, error);
-	} else if (!pk_offline_auth_remove_triggers (error)) {
+		ret = pk_offline_set_registered (TRUE, error);
+	} else if (!pk_offline_remove_triggers (error)) {
 		ret = FALSE;
 	} else if (symlink (filename, pk_offline_get_trigger_filename ()) != 0) {
 		g_set_error (error,
@@ -572,15 +572,15 @@ pk_offline_do_schedule (PkOfflineKind kind,
 
 	/* the caller is told that this failed, so do not leave half of it */
 	if (!ret) {
-		pk_offline_auth_remove_own_triggers (NULL);
-		pk_offline_auth_set_registered (FALSE, NULL);
+		pk_offline_remove_own_triggers (NULL);
+		pk_offline_set_registered (FALSE, NULL);
 		g_unlink (filename);
 	}
 	return ret;
 }
 
 /*
- * pk_offline_auth_schedule:
+ * pk_offline_schedule:
  * @kind: what to schedule, it has to be prepared already
  * @legacy_trigger: whether to make the next boot apply it
  * @action: what to do after it has been applied, only used with @legacy_trigger
@@ -598,11 +598,11 @@ pk_offline_do_schedule (PkOfflineKind kind,
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_schedule (PkOfflineKind kind,
-			  gboolean legacy_trigger,
-			  PkOfflineAction action,
-			  PkOfflineApplyMode apply_mode,
-			  GError **error)
+pk_offline_schedule (PkOfflineKind kind,
+		     gboolean legacy_trigger,
+		     PkOfflineAction action,
+		     PkOfflineApplyMode apply_mode,
+		     GError **error)
 {
 	gboolean ret;
 
@@ -614,7 +614,7 @@ pk_offline_auth_schedule (PkOfflineKind kind,
 }
 
 /*
- * pk_offline_auth_cancel:
+ * pk_offline_cancel:
  * @error: A #GError or %NULL
  *
  * Cancels the offline operation that has been scheduled, and removes any
@@ -625,15 +625,15 @@ pk_offline_auth_schedule (PkOfflineKind kind,
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_cancel (GError **error)
+pk_offline_cancel (GError **error)
 {
 	gboolean ret;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = (pk_offline_can_register () ? pk_offline_auth_remove_own_triggers (error)
-					  : pk_offline_auth_remove_triggers (error)) &&
-	      pk_offline_auth_set_registered (FALSE, error) &&
+	ret = (pk_offline_can_register () ? pk_offline_remove_own_triggers (error)
+					  : pk_offline_remove_triggers (error)) &&
+	      pk_offline_set_registered (FALSE, error) &&
 	      pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
 	pk_offline_changed ();
 	return ret;
@@ -652,13 +652,12 @@ pk_offline_unschedule (PkOfflineKind kind, GError **error)
 
 	/* this happens without anybody asking for it, so unlike cancelling it
 	 * leaves the trigger of another update tool alone */
-	return pk_offline_auth_remove_own_triggers (error) &&
-	       pk_offline_auth_set_registered (FALSE, error) &&
+	return pk_offline_remove_own_triggers (error) && pk_offline_set_registered (FALSE, error) &&
 	       pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
 }
 
 /*
- * pk_offline_auth_expire_schedule:
+ * pk_offline_expire_schedule:
  * @error: A #GError or %NULL
  *
  * systemd forgets about registered updates when the system is rebooted, and we
@@ -671,7 +670,7 @@ pk_offline_unschedule (PkOfflineKind kind, GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_expire_schedule (GError **error)
+pk_offline_expire_schedule (GError **error)
 {
 	GStatBuf st;
 
@@ -692,7 +691,7 @@ pk_offline_auth_expire_schedule (GError **error)
 }
 
 /*
- * pk_offline_auth_invalidate:
+ * pk_offline_invalidate:
  * @kind: what is outdated
  * @error: A #GError or %NULL
  *
@@ -703,7 +702,7 @@ pk_offline_auth_expire_schedule (GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_invalidate (PkOfflineKind kind, GError **error)
+pk_offline_invalidate (PkOfflineKind kind, GError **error)
 {
 	const gchar *filename;
 	gboolean ret;
@@ -720,7 +719,7 @@ pk_offline_auth_invalidate (PkOfflineKind kind, GError **error)
 }
 
 /*
- * pk_offline_auth_invalidate_all:
+ * pk_offline_invalidate_all:
  * @error: A #GError or %NULL
  *
  * Drops and unschedules everything that is prepared, because the installed
@@ -729,10 +728,10 @@ pk_offline_auth_invalidate (PkOfflineKind kind, GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_invalidate_all (GError **error)
+pk_offline_invalidate_all (GError **error)
 {
-	return pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPDATE, error) &&
-	       pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPGRADE, error);
+	return pk_offline_invalidate (PK_OFFLINE_KIND_UPDATE, error) &&
+	       pk_offline_invalidate (PK_OFFLINE_KIND_UPGRADE, error);
 }
 
 /* loads one of our key files, a missing one is PK_OFFLINE_ERROR_NO_DATA */
@@ -772,7 +771,7 @@ pk_offline_same_package_ids (gchar **ids1, gchar **ids2)
 }
 
 /*
- * pk_offline_auth_set_prepared_ids:
+ * pk_offline_set_prepared_ids:
  * @package_ids: Array of package-ids
  * @error: A #GError or %NULL
  *
@@ -784,7 +783,7 @@ pk_offline_same_package_ids (gchar **ids1, gchar **ids2)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_set_prepared_ids (gchar **package_ids, GError **error)
+pk_offline_set_prepared_ids (gchar **package_ids, GError **error)
 {
 	gboolean ret;
 	g_autoptr(GKeyFile) keyfile = NULL;
@@ -858,7 +857,7 @@ pk_offline_get_prepared_ids (GError **error)
 }
 
 /*
- * pk_offline_auth_set_prepared_upgrade_id:
+ * pk_offline_set_prepared_upgrade_id:
  * @upgrade_id: The upgrade ID to pass to UpgradeSystem
  * @error: A #GError or %NULL
  *
@@ -870,7 +869,7 @@ pk_offline_get_prepared_ids (GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_set_prepared_upgrade_id (const gchar *upgrade_id, GError **error)
+pk_offline_set_prepared_upgrade_id (const gchar *upgrade_id, GError **error)
 {
 	gboolean ret;
 	g_autofree gchar *upgrade_id_old = NULL;
@@ -981,9 +980,9 @@ pk_offline_handle_transaction (PkRoleEnum role,
 	/* this changes nothing but what is prepared */
 	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
 		if (success && role == PK_ROLE_ENUM_UPDATE_PACKAGES)
-			ret = pk_offline_auth_set_prepared_ids (package_ids, &error);
+			ret = pk_offline_set_prepared_ids (package_ids, &error);
 		else if (success && role == PK_ROLE_ENUM_UPGRADE_SYSTEM)
-			ret = pk_offline_auth_set_prepared_upgrade_id (upgrade_id, &error);
+			ret = pk_offline_set_prepared_upgrade_id (upgrade_id, &error);
 		if (!ret)
 			g_warning ("failed to write what was prepared: %s", error->message);
 		return;
@@ -995,7 +994,7 @@ pk_offline_handle_transaction (PkRoleEnum role,
 		 * doesn't display update & reboot */
 		g_autoptr(GPtrArray) updates = pk_results_get_package_array (results);
 		if (success && updates->len == 0)
-			ret = pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPDATE, &error);
+			ret = pk_offline_invalidate (PK_OFFLINE_KIND_UPDATE, &error);
 		break;
 	}
 	case PK_ROLE_ENUM_REPO_SET_DATA:
@@ -1008,7 +1007,7 @@ pk_offline_handle_transaction (PkRoleEnum role,
 	case PK_ROLE_ENUM_UPDATE_PACKAGES:
 	case PK_ROLE_ENUM_UPGRADE_SYSTEM:
 		if (success || pk_offline_has_changed_packages (results))
-			ret = pk_offline_auth_invalidate_all (&error);
+			ret = pk_offline_invalidate_all (&error);
 		break;
 	default:
 		break;
@@ -1018,7 +1017,7 @@ pk_offline_handle_transaction (PkRoleEnum role,
 }
 
 /*
- * pk_offline_auth_clear_results:
+ * pk_offline_clear_results:
  * @error: A #GError or %NULL
  *
  * Deletes the results of the last offline operation, which may be success or
@@ -1027,7 +1026,7 @@ pk_offline_handle_transaction (PkRoleEnum role,
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_clear_results (GError **error)
+pk_offline_clear_results (GError **error)
 {
 	gboolean ret;
 
@@ -1039,7 +1038,7 @@ pk_offline_auth_clear_results (GError **error)
 }
 
 /*
- * pk_offline_auth_expire_results:
+ * pk_offline_expire_results:
  * @error: A #GError or %NULL
  *
  * Deletes the results of the last offline update if they are old. Not every
@@ -1052,7 +1051,7 @@ pk_offline_auth_clear_results (GError **error)
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_expire_results (GError **error)
+pk_offline_expire_results (GError **error)
 {
 	const gchar *filename = pk_offline_get_results_filename ();
 	gint64 age;
@@ -1092,7 +1091,7 @@ pk_offline_auth_expire_results (GError **error)
 		if (age < PK_OFFLINE_RESULTS_MAX_AGE)
 			return TRUE;
 		g_debug ("dropping old offline update results");
-		return pk_offline_auth_clear_results (error);
+		return pk_offline_clear_results (error);
 	}
 
 	g_key_file_set_boolean (keyfile, PK_OFFLINE_RESULTS_GROUP, "RebootSuccess", TRUE);

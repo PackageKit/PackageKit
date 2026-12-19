@@ -604,9 +604,9 @@ main (int argc, char *argv[])
 	}
 
 	/* always do this first to avoid a loop if this tool segfaults */
-	if (!pk_offline_auth_remove_own_triggers (&error_trigger))
+	if (!pk_offline_remove_own_triggers (&error_trigger))
 		sd_journal_print (LOG_WARNING, "%s", error_trigger->message);
-	pk_offline_auth_set_registered (FALSE, NULL);
+	pk_offline_set_registered (FALSE, NULL);
 	g_unlink (pk_offline_get_schedule_filename ());
 
 	/* the daemon must not take this for the boot after the update */
@@ -662,7 +662,7 @@ main (int argc, char *argv[])
 
 	/* delete prepared-update and prepared-upgrade files as they are
 	 * both now out of date */
-	if (!pk_offline_auth_invalidate_all (&error)) {
+	if (!pk_offline_invalidate_all (&error)) {
 		retval = EXIT_FAILURE;
 		sd_journal_print (LOG_WARNING,
 				  "failed to drop prepared update: %s",

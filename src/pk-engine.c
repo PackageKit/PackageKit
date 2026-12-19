@@ -1239,7 +1239,7 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 		 * anymore. Do not wait with this, or we would also drop what gets
 		 * prepared in the meantime. */
 		g_variant_get (parameters, "(&s)", &tmp);
-		if (g_strcmp0 (tmp, "posttrans") == 0 && !pk_offline_auth_invalidate_all (&error))
+		if (g_strcmp0 (tmp, "posttrans") == 0 && !pk_offline_invalidate_all (&error))
 			g_warning ("failed to invalidate: %s", error->message);
 
 		/* have we already scheduled priority? */
@@ -1460,13 +1460,13 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 
 	switch (helper->role) {
 	case PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS:
-		ret = pk_offline_auth_clear_results (&error);
+		ret = pk_offline_clear_results (&error);
 		break;
 	case PK_ENGINE_OFFLINE_ROLE_CANCEL:
-		ret = pk_offline_auth_cancel (&error);
+		ret = pk_offline_cancel (&error);
 		break;
 	case PK_ENGINE_OFFLINE_ROLE_SCHEDULE:
-		ret = pk_offline_auth_schedule (
+		ret = pk_offline_schedule (
 		    helper->kind,
 		    helper->legacy_trigger,
 		    helper->action,
@@ -1792,10 +1792,10 @@ pk_engine_new (GKeyFile *conf)
 	engine = g_object_new (PK_TYPE_ENGINE, NULL);
 	engine->conf = g_key_file_ref (conf);
 	engine->reboot_package_ids = pk_util_reboot_state_load (conf);
-	if (!pk_offline_auth_expire_results (&error_offline))
+	if (!pk_offline_expire_results (&error_offline))
 		g_warning ("failed to expire the offline update results: %s",
 			   error_offline->message);
-	if (!pk_offline_auth_expire_schedule (&error_schedule))
+	if (!pk_offline_expire_schedule (&error_schedule))
 		g_warning ("failed to drop the old offline schedule: %s", error_schedule->message);
 	pk_engine_offline_refresh (engine);
 	pk_offline_set_changed_func (pk_engine_offline_changed_cb, engine);
