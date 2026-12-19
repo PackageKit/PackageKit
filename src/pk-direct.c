@@ -30,6 +30,7 @@
 #include <pk-package.h>
 
 #include "pk-backend.h"
+#include "pk-offline-utils.h"
 #include "pk-shared.h"
 
 #define PK_ERROR		   1
@@ -399,6 +400,7 @@ main (int argc, char *argv[])
 	g_autofree gchar *backend_name = NULL;
 	g_autofree gchar *cmd_descriptions = NULL;
 	g_autofree gchar *conf_filename = NULL;
+	g_autofree gchar *root_dir = NULL;
 	g_autoptr(GKeyFile) conf = NULL;
 
 	/* Each option is one record per line; clang-format would put every field
@@ -499,6 +501,10 @@ main (int argc, char *argv[])
 	destdir = g_getenv ("DESTDIR");
 	if (destdir != NULL)
 		g_key_file_set_string (conf, "Daemon", "RootDir", destdir);
+
+	/* backends may drop an offline update that was prepared there */
+	root_dir = pk_util_get_root_dir (conf);
+	pk_offline_set_root_dir (root_dir);
 
 	/* override the backend name */
 	if (backend_name != NULL)

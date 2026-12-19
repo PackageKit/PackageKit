@@ -222,11 +222,12 @@
     <!--*********************************************************************-->
     <!--
       StateHasChanged:
-      @reason: The reason of the state change. Valid reasons are `resume` or `posttrans`. Resume is given a lower priority than posttrans.
+      @reason: The reason of the state change. Valid reasons are `resume`, `cache-update` if only the package cache was updated, or `posttrans` if packages have been changed. Resume is given a lower priority than the others.
 
       This method suggests to PackageKit that the package backend state may
       have changed. This allows plugins to the native package manager to
-      suggest that PackageKit drops it's caches.
+      suggest that PackageKit drops its caches. With `posttrans`, offline
+      updates and system upgrades that were prepared are dropped as well.
     -->
     <method name="StateHasChanged">
       <arg type="s" name="reason" direction="in"/>
@@ -381,9 +382,13 @@
       The dictionary is empty if no update is prepared.
 
       An update is prepared by a successful `UpdatePackages` transaction that
-      ran with the `only-download` flag. PackageKit drops it again once it is
-      known to be out of date, for example after the package caches have been
-      refreshed.
+      ran with the `only-download` flag. PackageKit drops it again once any
+      installed packages or repositories have been changed, or if the package
+      manager can not use it anymore, for example because there are newer
+      updates.
+
+      If it is scheduled, dropping it or preparing an update with other packages
+      unschedules it.
 
       Currently recognized keys are:
 
@@ -404,7 +409,8 @@
       scheduled. The dictionary is empty if no system upgrade is prepared.
 
       A system upgrade is prepared by a successful `UpgradeSystem` transaction
-      that ran with the `only-download` flag.
+      that ran with the `only-download` flag. It is dropped and unscheduled in the
+      same cases as a prepared update.
 
       Currently recognized keys are:
 
@@ -422,7 +428,8 @@
       Scheduled:
 
       What is scheduled to be applied offline. The dictionary is empty if
-      nothing is scheduled.
+      nothing is scheduled. This may also happen without a call to `Cancel`, if
+      what was prepared is dropped or replaced.
 
       Currently recognized keys are:
 

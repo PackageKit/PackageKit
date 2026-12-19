@@ -46,6 +46,8 @@
 #include <sstream>
 #include <memory>
 #include <fstream>
+#include <set>
+#include <tuple>
 #include <dirent.h>
 
 #include "apt-cache-file.h"
@@ -1841,6 +1843,24 @@ PkgList AptJob::resolvePackageIds(gchar **package_ids, PkBitfield filters)
     return filterPackages(ret, filters);
 }
 
+/**
+ * Describes the package lists the cache was built from. The state of a list only
+ * changes if a repository has other packages than before, and not each time its
+ * Release file is signed again.
+ */
+static std::set<std::tuple<std::string, unsigned long long, time_t>> packageListStates(pkgCache &cache)
+{
+    std::set<std::tuple<std::string, unsigned long long, time_t>> states;
+    for (auto file = cache.FileBegin(); !file.end(); ++file) {
+        // skip the dpkg status file and translations
+        if (file.Flagged(pkgCache::Flag::NotSource) || file.IndexType() == nullptr
+            || strcmp(file.IndexType(), "Debian Package Index") != 0)
+            continue;
+        states.emplace(file.FileName(), file->Size, file->mtime);
+    }
+    return states;
+}
+
 void AptJob::refreshCache()
 {
     pk_backend_job_set_status(m_job, PK_STATUS_ENUM_REFRESH_CACHE);
@@ -1849,17 +1869,28 @@ void AptJob::refreshCache()
         return;
     }
 
+    const auto oldStates = packageListStates(*m_cache->GetPkgCache());
+
     // Create the progress
     AcqPackageKitStatus Stat(this);
 
     // do the work
     ListUpdate(Stat, *m_cache->GetSourceList());
 
-    // Rebuild the cache.
+    // Rebuild the cache. The one we have open still has the old contents, and what
+    // went wrong with one repository must not keep us from looking at the others.
     pkgCacheFile::RemoveCaches();
-    if (m_cache->BuildCaches() == false) {
+    pkgCacheFile newCache;
+    _error->PushToStack();
+    OpPackageKitProgress progress(m_job);
+    const bool rebuilt = newCache.BuildCaches(&progress, false);
+    _error->MergeWithStack();
+    if (!rebuilt)
         return;
-    }
+
+    // a prepared offline update may have versions that are not available anymore
+    if (packageListStates(*newCache.GetPkgCache()) != oldStates)
+        pk_backend_invalidate_offline(PK_BACKEND(pk_backend_job_get_backend(m_job)), PK_OFFLINE_KIND_UPDATE);
 }
 
 bool AptJob::markFileForInstall(std::string const &file)

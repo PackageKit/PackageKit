@@ -451,13 +451,8 @@ static gboolean
 pk_engine_state_changed_cb (gpointer data)
 {
 	PkEngine *engine = PK_ENGINE (data);
-	g_autoptr(GError) error = NULL;
 
 	g_return_val_if_fail (PK_IS_ENGINE (engine), FALSE);
-
-	/* we're done something low-level */
-	if (!pk_offline_auth_invalidate (&error))
-		g_warning ("failed to invalidate: %s", error->message);
 
 	pk_backend_updates_changed (engine->backend);
 
@@ -1240,6 +1235,13 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 
 	if (g_strcmp0 (method_name, "StateHasChanged") == 0) {
 
+		/* Packages were changed, so nothing that was prepared before fits
+		 * anymore. Do not wait with this, or we would also drop what gets
+		 * prepared in the meantime. */
+		g_variant_get (parameters, "(&s)", &tmp);
+		if (g_strcmp0 (tmp, "posttrans") == 0 && !pk_offline_auth_invalidate_all (&error))
+			g_warning ("failed to invalidate: %s", error->message);
+
 		/* have we already scheduled priority? */
 		if (engine->timeout_priority_id != 0) {
 			g_debug ("Already asked to refresh priority state less than %i seconds ago",
@@ -1249,7 +1251,6 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 		}
 
 		/* don't bombard the user 10 seconds after resuming */
-		g_variant_get (parameters, "(&s)", &tmp);
 		if (g_strcmp0 (tmp, "resume") == 0)
 			is_priority = FALSE;
 

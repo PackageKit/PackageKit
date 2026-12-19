@@ -1066,8 +1066,7 @@ pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransacti
 
 	/* handle offline updates */
 	transaction_flags = transaction->cached_transaction_flags;
-	if (exit_enum == PK_EXIT_ENUM_SUCCESS &&
-	    !pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
+	if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
 		pk_offline_handle_transaction (transaction->role,
 					       transaction_flags,
 					       transaction->cached_package_ids,

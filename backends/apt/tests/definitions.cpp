@@ -122,6 +122,8 @@ guint pk_backend_job_get_uid(PkBackendJob *job)
     return 0;
 }
 
+void pk_backend_invalidate_offline(PkBackend *backend, PkOfflineKind kind) {}
+
 gchar *pk_backend_convert_uri(const gchar *proxy)
 {
     return NULL;

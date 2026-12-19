@@ -617,11 +617,10 @@ main (int argc, char *argv[])
 
 	/* delete prepared-update and prepared-upgrade files as they are
 	 * both now out of date */
-	if (!pk_offline_auth_invalidate (&error)) {
+	if (!pk_offline_auth_invalidate_all (&error)) {
 		retval = EXIT_FAILURE;
 		sd_journal_print (LOG_WARNING,
-				  "failed to delete %s: %s",
-				  pk_offline_get_prepared_filename (),
+				  "failed to drop prepared update: %s",
 				  error->message);
 		goto out;
 	}

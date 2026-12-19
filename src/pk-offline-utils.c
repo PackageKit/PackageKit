@@ -547,31 +547,65 @@ pk_offline_auth_cancel (GError **error)
 	return ret;
 }
 
+/* makes sure that @kind is not scheduled, what is scheduled of the other kind
+ * stays that way */
+static gboolean
+pk_offline_unschedule (PkOfflineKind kind, GError **error)
+{
+	PkOfflineKind kind_scheduled;
+
+	/* nobody can apply a damaged record, so that one may go as well */
+	if (pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL) && kind_scheduled != kind)
+		return TRUE;
+
+	/* this happens without anybody asking for it, so unlike cancelling it
+	 * leaves the trigger of another update tool alone */
+	return pk_offline_auth_remove_own_triggers (error) &&
+	       pk_offline_delete_file (pk_offline_get_schedule_filename (), error);
+}
+
 /*
  * pk_offline_auth_invalidate:
+ * @kind: what is outdated
  * @error: A #GError or %NULL
  *
- * Invalidates the offline operation. This is normally done when the package
- * cache has been refreshed, or a package listed in the prepared transaction
- * is manually installed or removed.
+ * Drops the prepared update or system upgrade, and unschedules it. This is
+ * normally done when the package cache has been refreshed, or when packages have
+ * been changed in the meantime.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
-pk_offline_auth_invalidate (GError **error)
+pk_offline_auth_invalidate (PkOfflineKind kind, GError **error)
 {
+	const gchar *filename;
 	gboolean ret;
 
+	g_return_val_if_fail (kind == PK_OFFLINE_KIND_UPDATE || kind == PK_OFFLINE_KIND_UPGRADE,
+			      FALSE);
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	/* this happens without anybody asking for it, so unlike cancelling it
-	 * leaves the trigger of another update tool alone */
-	ret = pk_offline_auth_remove_own_triggers (error) &&
-	      pk_offline_delete_file (pk_offline_get_schedule_filename (), error) &&
-	      pk_offline_delete_file (pk_offline_get_prepared_filename (), error) &&
-	      pk_offline_delete_file (pk_offline_get_prepared_upgrade_filename (), error);
+	filename = kind == PK_OFFLINE_KIND_UPGRADE ? pk_offline_get_prepared_upgrade_filename ()
+						   : pk_offline_get_prepared_filename ();
+	ret = pk_offline_unschedule (kind, error) && pk_offline_delete_file (filename, error);
 	pk_offline_changed ();
 	return ret;
+}
+
+/*
+ * pk_offline_auth_invalidate_all:
+ * @error: A #GError or %NULL
+ *
+ * Drops and unschedules everything that is prepared, because the installed
+ * packages are not the ones it was prepared for anymore.
+ *
+ * Return value: %TRUE for success, else %FALSE and @error set
+ **/
+gboolean
+pk_offline_auth_invalidate_all (GError **error)
+{
+	return pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPDATE, error) &&
+	       pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPGRADE, error);
 }
 
 /* loads one of our key files, a missing one is PK_OFFLINE_ERROR_NO_DATA */
@@ -595,12 +629,30 @@ pk_offline_load_key_file (const gchar *filename, GError **error)
 	return g_steal_pointer (&keyfile);
 }
 
+/* whether both have the same package IDs, in any order */
+static gboolean
+pk_offline_same_package_ids (gchar **ids1, gchar **ids2)
+{
+	for (guint i = 0; ids1[i] != NULL; i++) {
+		if (!g_strv_contains ((const gchar *const *) ids2, ids1[i]))
+			return FALSE;
+	}
+	for (guint i = 0; ids2[i] != NULL; i++) {
+		if (!g_strv_contains ((const gchar *const *) ids1, ids2[i]))
+			return FALSE;
+	}
+	return TRUE;
+}
+
 /*
  * pk_offline_auth_set_prepared_ids:
  * @package_ids: Array of package-ids
  * @error: A #GError or %NULL
  *
  * Saves the package-ids of an update that is ready to be applied offline.
+ *
+ * If an update with other packages is scheduled it gets unscheduled, as nobody
+ * has agreed to apply this one.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
@@ -609,8 +661,19 @@ pk_offline_auth_set_prepared_ids (gchar **package_ids, GError **error)
 {
 	gboolean ret;
 	g_autoptr(GKeyFile) keyfile = NULL;
+	g_auto(GStrv) package_ids_old = NULL;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+
+	package_ids_old = pk_offline_get_prepared_ids (NULL);
+	if (package_ids_old != NULL && pk_offline_same_package_ids (package_ids_old, package_ids))
+		return TRUE;
+
+	/* do this first, so there is no time at which the wrong one is scheduled */
+	if (!pk_offline_unschedule (PK_OFFLINE_KIND_UPDATE, error)) {
+		pk_offline_changed ();
+		return FALSE;
+	}
 
 	keyfile = g_key_file_new ();
 	g_key_file_set_list_separator (keyfile, ',');
@@ -674,15 +737,29 @@ pk_offline_get_prepared_ids (GError **error)
  *
  * Saves the ID of a system upgrade that is ready to be applied offline.
  *
+ * If another system upgrade is scheduled it gets unscheduled, as nobody has agreed
+ * to apply this one.
+ *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
 gboolean
 pk_offline_auth_set_prepared_upgrade_id (const gchar *upgrade_id, GError **error)
 {
 	gboolean ret;
+	g_autofree gchar *upgrade_id_old = NULL;
 	g_autoptr(GKeyFile) keyfile = NULL;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+
+	upgrade_id_old = pk_offline_get_prepared_upgrade_id (NULL);
+	if (g_strcmp0 (upgrade_id_old, upgrade_id) == 0)
+		return TRUE;
+
+	/* as above, never have the wrong one scheduled */
+	if (!pk_offline_unschedule (PK_OFFLINE_KIND_UPGRADE, error)) {
+		pk_offline_changed ();
+		return FALSE;
+	}
 
 	keyfile = g_key_file_new ();
 	g_key_file_set_string (keyfile, PK_OFFLINE_PREPARED_GROUP, "releasever", upgrade_id);
@@ -723,33 +800,25 @@ pk_offline_get_prepared_upgrade_id (GError **error)
 	return upgrade_id;
 }
 
-/* whether any of the packages is part of the prepared update */
+/* whether the backend has told us about a package that it changed, which may also
+ * be the case if the transaction failed later */
 static gboolean
-pk_offline_affects_prepared (PkPackageSack *prepared, gchar **package_ids, PkResults *results)
+pk_offline_has_changed_packages (PkResults *results)
 {
-	g_autoptr(GPtrArray) changed = NULL;
+	g_autoptr(GPtrArray) packages = pk_results_get_package_array (results);
 
-	/* are there any requested packages that match in prepared-updates */
-	for (guint i = 0; package_ids != NULL && package_ids[i] != NULL; i++) {
-		g_autoptr(PkPackage) pkg = NULL;
-
-		pkg = pk_package_sack_find_by_id_name_arch (prepared, package_ids[i]);
-		if (pkg != NULL) {
-			g_debug ("%s modified %s", package_ids[i], pk_package_get_id (pkg));
+	for (guint i = 0; i < packages->len; i++) {
+		switch (pk_package_get_info (g_ptr_array_index (packages, i))) {
+		case PK_INFO_ENUM_INSTALLING:
+		case PK_INFO_ENUM_UPDATING:
+		case PK_INFO_ENUM_REINSTALLING:
+		case PK_INFO_ENUM_DOWNGRADING:
+		case PK_INFO_ENUM_REMOVING:
+		case PK_INFO_ENUM_OBSOLETING:
+		case PK_INFO_ENUM_CLEANUP:
 			return TRUE;
-		}
-	}
-
-	/* are there any changed deps that match a package in prepared-updates */
-	changed = pk_results_get_package_array (results);
-	for (guint i = 0; i < changed->len; i++) {
-		const gchar *package_id = pk_package_get_id (g_ptr_array_index (changed, i));
-		g_autoptr(PkPackage) pkg = NULL;
-
-		pkg = pk_package_sack_find_by_id_name_arch (prepared, package_id);
-		if (pkg != NULL) {
-			g_debug ("%s modified %s", package_id, pk_package_get_id (pkg));
-			return TRUE;
+		default:
+			break;
 		}
 	}
 	return FALSE;
@@ -764,8 +833,12 @@ pk_offline_affects_prepared (PkPackageSack *prepared, gchar **package_ids, PkRes
  * @results: the results of the transaction
  *
  * Remembers what a transaction has prepared to be applied offline, or drops what
- * is prepared if it is outdated because of the transaction. To be called for
- * every transaction that was successful, unless it was only simulated.
+ * is prepared if the transaction has changed the system. To be called for every
+ * transaction that has finished, unless it was only simulated.
+ *
+ * Refreshing the cache is not handled here, as we do not know whether that
+ * brought anything new. The backend does, and has to tell us with
+ * pk_backend_invalidate_offline().
  **/
 void
 pk_offline_handle_transaction (PkRoleEnum role,
@@ -774,19 +847,18 @@ pk_offline_handle_transaction (PkRoleEnum role,
 			       const gchar *upgrade_id,
 			       PkResults *results)
 {
-	gboolean only_download = pk_bitfield_contain (transaction_flags,
-						      PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
-	gboolean outdated = FALSE;
+	gboolean ret = TRUE;
+	gboolean success = pk_results_get_exit_code (results) == PK_EXIT_ENUM_SUCCESS;
 	g_autoptr(GError) error = NULL;
 
-	if (only_download && role == PK_ROLE_ENUM_UPDATE_PACKAGES) {
-		if (!pk_offline_auth_set_prepared_ids (package_ids, &error))
-			g_warning ("failed to write offline update: %s", error->message);
-		return;
-	}
-	if (only_download && role == PK_ROLE_ENUM_UPGRADE_SYSTEM) {
-		if (!pk_offline_auth_set_prepared_upgrade_id (upgrade_id, &error))
-			g_warning ("failed to write offline system upgrade: %s", error->message);
+	/* this changes nothing but what is prepared */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
+		if (success && role == PK_ROLE_ENUM_UPDATE_PACKAGES)
+			ret = pk_offline_auth_set_prepared_ids (package_ids, &error);
+		else if (success && role == PK_ROLE_ENUM_UPGRADE_SYSTEM)
+			ret = pk_offline_auth_set_prepared_upgrade_id (upgrade_id, &error);
+		if (!ret)
+			g_warning ("failed to write what was prepared: %s", error->message);
 		return;
 	}
 
@@ -795,32 +867,27 @@ pk_offline_handle_transaction (PkRoleEnum role,
 		/* if there are no updates then drop the prepared one, so the UI
 		 * doesn't display update & reboot */
 		g_autoptr(GPtrArray) updates = pk_results_get_package_array (results);
-		outdated = updates->len == 0;
+		if (success && updates->len == 0)
+			ret = pk_offline_auth_invalidate (PK_OFFLINE_KIND_UPDATE, &error);
 		break;
 	}
-	case PK_ROLE_ENUM_REFRESH_CACHE:
 	case PK_ROLE_ENUM_REPO_SET_DATA:
 	case PK_ROLE_ENUM_REPO_ENABLE:
-		outdated = TRUE;
-		break;
-	case PK_ROLE_ENUM_UPDATE_PACKAGES:
+	case PK_ROLE_ENUM_REPO_REMOVE:
+	case PK_ROLE_ENUM_INSTALL_FILES:
 	case PK_ROLE_ENUM_INSTALL_PACKAGES:
-	case PK_ROLE_ENUM_REMOVE_PACKAGES: {
-		/* only if the transaction affected any of the same packages */
-		g_auto(GStrv) prepared_ids = pk_offline_get_prepared_ids (NULL);
-		g_autoptr(PkPackageSack) prepared = pk_package_sack_new ();
-
-		for (guint i = 0; prepared_ids != NULL && prepared_ids[i] != NULL; i++)
-			pk_package_sack_add_package_by_id (prepared, prepared_ids[i], NULL);
-		outdated = pk_offline_affects_prepared (prepared, package_ids, results);
+	case PK_ROLE_ENUM_REMOVE_PACKAGES:
+	case PK_ROLE_ENUM_REPAIR_SYSTEM:
+	case PK_ROLE_ENUM_UPDATE_PACKAGES:
+	case PK_ROLE_ENUM_UPGRADE_SYSTEM:
+		if (success || pk_offline_has_changed_packages (results))
+			ret = pk_offline_auth_invalidate_all (&error);
 		break;
-	}
 	default:
 		break;
 	}
-
-	if (outdated && !pk_offline_auth_invalidate (&error))
-		g_warning ("failed to invalidate: %s", error->message);
+	if (!ret)
+		g_warning ("failed to drop prepared offline update: %s", error->message);
 }
 
 /*

@@ -525,7 +525,7 @@ pk_backend_installed_db_changed_cb (gpointer user_data)
 
 	if (!backend->transaction_in_progress) {
 		g_debug ("invalidating offline updates");
-		if (!pk_offline_auth_invalidate (&error))
+		if (!pk_offline_auth_invalidate_all (&error))
 			g_warning ("failed to invalidate: %s", error->message);
 	}
 	backend->installed_db_changed_id = 0;
@@ -561,6 +561,45 @@ pk_backend_installed_db_changed (PkBackend *backend)
 
 	/* idle add */
 	backend->installed_db_changed_id = g_idle_add (pk_backend_installed_db_changed_cb, backend);
+}
+
+static gboolean
+pk_backend_invalidate_offline_cb (gpointer user_data)
+{
+	PkOfflineKind kind = GPOINTER_TO_UINT (user_data);
+	g_autoptr(GError) error = NULL;
+
+	g_debug ("backend dropped the prepared offline %s", pk_offline_kind_to_string (kind));
+	if (!pk_offline_auth_invalidate (kind, &error))
+		g_warning ("failed to invalidate: %s", error->message);
+	return G_SOURCE_REMOVE;
+}
+
+/**
+ * pk_backend_invalidate_offline:
+ * @backend: a #PkBackend
+ * @kind: %PK_OFFLINE_KIND_UPDATE or %PK_OFFLINE_KIND_UPGRADE
+ *
+ * Call this method when the update or the system upgrade that was prepared to be
+ * applied offline can not be used anymore.
+ *
+ * PackageKit itself drops both as soon as installed packages or repositories have
+ * been changed. It does not do so when the package cache was refreshed, as only
+ * the backend knows whether there is any new data. Every backend should call this
+ * method if refreshing the cache has made the prepared update outdated.
+ *
+ * If this is called while a job prepares new content, only the old content is
+ * dropped.
+ *
+ * This function can be called on any thread.
+ **/
+void
+pk_backend_invalidate_offline (PkBackend *backend, PkOfflineKind kind)
+{
+	g_return_if_fail (PK_IS_BACKEND (backend));
+	g_return_if_fail (kind == PK_OFFLINE_KIND_UPDATE || kind == PK_OFFLINE_KIND_UPGRADE);
+
+	g_idle_add (pk_backend_invalidate_offline_cb, GUINT_TO_POINTER (kind));
 }
 
 /**

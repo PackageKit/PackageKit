@@ -1,5 +1,10 @@
 Guide to porting backends from 1.x to 2.0
 
+ * Refreshing the cache does not drop a prepared offline update anymore, as
+   the daemon can not know whether there was anything new. The backend has to
+   call pk_backend_invalidate_offline() if a refresh has changed its package
+   data. This also unschedules the update or system upgrade.
+
  * Spawned backends no longer need a C shim: ship a backend.conf manifest
    and the helper in $libdir/packagekit/backends/<name>/ and talk the JSON
    Lines protocol (see docs/extra/backend-spawn-protocol.md), e.g. via the

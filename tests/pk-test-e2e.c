@@ -209,6 +209,31 @@ pk_test_offline_reload (PkOfflineUpdate *offline)
 	g_assert_true (ret);
 }
 
+/* tells the daemon that another tool has done something */
+static void
+pk_test_offline_state_has_changed (const gchar *reason)
+{
+	g_autoptr(GDBusConnection) connection = NULL;
+	g_autoptr(GError) error = NULL;
+	g_autoptr(GVariant) value = NULL;
+
+	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+	g_assert_no_error (error);
+	value = g_dbus_connection_call_sync (connection,
+					     PK_DBUS_SERVICE,
+					     PK_DBUS_PATH,
+					     PK_DBUS_INTERFACE,
+					     "StateHasChanged",
+					     g_variant_new ("(s)", reason),
+					     NULL,
+					     G_DBUS_CALL_FLAGS_NONE,
+					     -1,
+					     NULL,
+					     &error);
+	g_assert_no_error (error);
+	g_assert_nonnull (value);
+}
+
 static void
 pk_test_offline_func (void)
 {
@@ -219,6 +244,7 @@ pk_test_offline_func (void)
 	g_autoptr(PkClient) client = NULL;
 	g_autoptr(PkOfflineUpdate) offline = NULL;
 	g_autoptr(PkOfflineUpdate) offline_sync = NULL;
+	g_autoptr(PkResults) upgrade_results = NULL;
 	g_autoptr(PkError) pk_error = NULL;
 	g_autoptr(GPtrArray) packages = NULL;
 	g_auto(GStrv) package_ids = NULL;
@@ -382,6 +408,44 @@ pk_test_offline_func (void)
 	g_assert_null (pk_offline_update_get_results (offline_sync));
 	g_assert_cmpuint (pk_offline_update_get_results_time (offline_sync), ==, 0);
 	g_assert_nonnull (pk_offline_update_get_prepared_upgrade_id (offline_sync));
+
+	/* another system upgrade takes its place, and is not scheduled */
+	ret = pk_offline_update_schedule (offline_sync,
+					  PK_OFFLINE_KIND_UPGRADE,
+					  PK_OFFLINE_ACTION_REBOOT,
+					  PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
+					  NULL,
+					  &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
+	upgrade_results = pk_client_upgrade_system (
+	    client,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD),
+	    "fedora-43",
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
+	g_assert_no_error (error);
+	g_assert_nonnull (upgrade_results);
+	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
+	g_assert_no_error (error);
+	g_assert_cmpstr (pk_offline_update_get_prepared_upgrade_id (offline_sync), ==, "fedora-43");
+	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
+			 ==,
+			 PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_false (pk_test_offline_has_trigger ());
+
+	/* other tools only make it outdated if they have changed packages, also if
+	 * they tell us about something else right before that */
+	pk_test_offline_state_has_changed ("cache-update");
+	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
+	g_assert_no_error (error);
+	g_assert_nonnull (pk_offline_update_get_prepared_upgrade_id (offline_sync));
+	pk_test_offline_state_has_changed ("posttrans");
+	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
+	g_assert_no_error (error);
+	g_assert_null (pk_offline_update_get_prepared_upgrade_id (offline_sync));
 }
 
 /*

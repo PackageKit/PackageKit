@@ -36,6 +36,7 @@
 #include <pk-update-detail.h>
 #include <pk-system-upgrade.h>
 #include <pk-files.h>
+#include <pk-offline-update.h>
 
 #include "pk-backend.h"
 #include "pk-backend-job.h"
@@ -64,6 +65,8 @@ gboolean     pk_backend_is_implemented (PkBackend *backend,
 gchar	    *pk_backend_get_accepted_eula_string (PkBackend *backend);
 void	     pk_backend_repo_list_changed (PkBackend *backend);
 void	     pk_backend_installed_db_changed (PkBackend *backend);
+void	     pk_backend_invalidate_offline (PkBackend	 *backend,
+					    PkOfflineKind kind);
 
 gboolean     pk_backend_updates_changed (PkBackend *backend);
 gboolean     pk_backend_updates_changed_delay (PkBackend *backend,

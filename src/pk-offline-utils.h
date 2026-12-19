@@ -60,7 +60,9 @@ gchar	   **pk_offline_get_prepared_ids (GError **error);
 gboolean     pk_offline_auth_set_prepared_upgrade_id (const gchar *upgrade_id,
 						      GError	 **error);
 gchar	    *pk_offline_get_prepared_upgrade_id (GError **error);
-gboolean     pk_offline_auth_invalidate (GError **error);
+gboolean     pk_offline_auth_invalidate (PkOfflineKind kind,
+					 GError	     **error);
+gboolean     pk_offline_auth_invalidate_all (GError **error);
 void	     pk_offline_handle_transaction (PkRoleEnum	 role,
 					    PkBitfield	 transaction_flags,
 					    gchar      **package_ids,
