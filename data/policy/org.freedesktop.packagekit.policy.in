@@ -261,11 +261,11 @@
 
   <action id="org.freedesktop.packagekit.trigger-offline-update">
     <!-- SECURITY:
-          - Normal users are able to ask updates to be installed at
-            early boot time without a password.
+          - Normal users are able to schedule updates to be installed
+            offline, and to cancel updates again, without a password.
      -->
-    <description>Trigger offline updates</description>
-    <message>Authentication is required to trigger offline updates</message>
+    <description>Schedule or cancel offline updates</description>
+    <message>Authentication is required to schedule or cancel offline updates</message>
     <icon_name>package-x-generic</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
@@ -278,10 +278,11 @@
     <!-- SECURITY:
           - Normal users require admin authentication to upgrade the system
             to a new distribution since this can make the system unbootable or
-            stop other applications from working.
+            stop other applications from working. Cancelling an upgrade that
+            an admin has scheduled needs the same authentication.
      -->
-    <description>Trigger offline updates</description>
-    <message>Authentication is required to trigger offline updates</message>
+    <description>Schedule or cancel an offline upgrade of the operating system</description>
+    <message>Authentication is required to schedule or cancel an offline upgrade of the operating system</message>
     <icon_name>package-x-generic</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
@@ -292,11 +293,11 @@
 
   <action id="org.freedesktop.packagekit.clear-offline-update">
     <!-- SECURITY:
-          - Normal users are able to clear the updates message that is
-            shown after an updates are applied at boot time.
+          - Normal users are able to clear the results of the last offline
+            update, which are shown once it has been applied.
      -->
-    <description>Clear offline update message</description>
-    <message>Authentication is required to clear the offline updates message</message>
+    <description>Clear the results of offline updates</description>
+    <message>Authentication is required to clear the results of offline updates</message>
     <icon_name>package-x-generic</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
