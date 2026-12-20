@@ -3649,6 +3649,7 @@ pk_test_offline_register_func (void)
 	gchar *ids_fewer[] = { pk_test_offline_ids[0], NULL };
 	GStatBuf st;
 	GStatBuf st_again;
+	struct utimbuf old_times = { .actime = 1000, .modtime = 1000 };
 	g_autofree gchar *data = NULL;
 	g_autofree gchar *expected = NULL;
 	g_autofree gchar *link = NULL;
@@ -3706,9 +3707,11 @@ pk_test_offline_register_func (void)
 	g_assert_cmpint (st.st_ino, ==, st_again.st_ino);
 	g_assert_cmpint (st.st_mtim.tv_sec, ==, st_again.st_mtim.tv_sec);
 	g_assert_cmpint (st.st_mtim.tv_nsec, ==, st_again.st_mtim.tv_nsec);
+
+	g_assert_cmpint (g_utime (schedule_file, &old_times), ==, 0);
 	pk_test_offline_schedule_update (ids_fewer);
 	g_assert_cmpint (g_stat (schedule_file, &st_again), ==, 0);
-	g_assert_cmpint (st.st_ino, !=, st_again.st_ino);
+	g_assert_cmpint (st_again.st_mtim.tv_sec, >, old_times.modtime);
 
 	/* the trigger of another tool stays where it is, whatever we do */
 	g_assert_cmpint (symlink ("/var/lib/fwupd", trigger), ==, 0);
