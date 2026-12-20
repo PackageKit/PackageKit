@@ -495,6 +495,9 @@ pk_alpm_refresh_cache_thread (PkBackendJob *job, GVariant* params, gpointer p)
 	/* download databases even if they are older than current */
 	g_variant_get (params, "(b)", &force);
 
-	pk_alpm_update_databases (job, force, &error);
+	/* the sync databases may list other package versions now than the ones
+	 * a scheduled offline update has downloaded */
+	if (pk_alpm_update_databases (job, force, &error))
+		pk_backend_invalidate_offline (PK_BACKEND (pk_backend_job_get_backend (job)));
 	pk_alpm_finish (job, error);
 }

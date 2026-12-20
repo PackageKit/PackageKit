@@ -677,7 +677,11 @@ dnf5_transaction_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
 			return;
 		}
 
-		if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
+		// An update or system upgrade that is scheduled as offline update stops after
+		// the download as well. The offline update helper runs the transaction again
+		// from the package cache.
+		if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
+		    || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
 			// Iterate over transaction items and report what the prepared transaction will do
 			g_autoptr(GPtrArray) packages = g_ptr_array_new_with_free_func((GDestroyNotify) g_object_unref);
 			for (const auto &item : trans.get_transaction_packages()) {

@@ -472,7 +472,8 @@ PkBitfield
 pk_backend_get_transaction_flags (PkBackend *backend)
 {
     return PK_BACKEND_TRANSACTION_FLAGS_COMMON |
-           pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+           pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) |
+           pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 }
 
 PkBitfield
@@ -812,10 +813,15 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
     const char* context = installRole ? "install_packages" : "update_packages";
 
     // GOS-397: handle all of these
+    // The offline update helper applies a scheduled update with the autoremove
+    // flag alone if the update was scheduled with it, so autoremove has to be
+    // accepted here even though this backend does not act on it for updates.
     if (! (transaction_flags == 0
+            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE)
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)
-            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD))
+            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
+            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE))
         )
         g_error("%s: unexpected transaction_flags %s", context, pk_transaction_flag_bitfield_to_string(transaction_flags));
 
@@ -893,7 +899,10 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
     Jobs jobs (installRole ? PKG_JOBS_INSTALL : PKG_JOBS_UPGRADE, pkgDb.handle(), context);
     jobs << PKG_FLAG_PKG_VERSION_TEST;
 
-    if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD))
+    // An update that is scheduled as offline update is only fetched, the offline
+    // update helper installs it later from the package cache.
+    if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
+        || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE))
         jobs << PKG_FLAG_SKIP_INSTALL;
     if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE))
         jobs << PKG_FLAG_DRY_RUN;
@@ -1019,6 +1028,10 @@ pk_backend_refresh_cache_thread (PkBackendJob *job, GVariant *params, gpointer u
             break;
         pkg_update (r, force);
     }
+
+    // The repository catalogs may list other package versions now than the
+    // ones a scheduled offline update has downloaded.
+    pk_backend_invalidate_offline (PK_BACKEND (pk_backend_job_get_backend (job)));
 
     pk_backend_job_set_percentage (job, 100);
 }

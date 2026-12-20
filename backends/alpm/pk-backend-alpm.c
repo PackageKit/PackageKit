@@ -231,7 +231,8 @@ PkBitfield
 pk_backend_get_transaction_flags (PkBackend *backend)
 {
 	return PK_BACKEND_TRANSACTION_FLAGS_COMMON |
-	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) |
+	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 }
 
 PkBitfield

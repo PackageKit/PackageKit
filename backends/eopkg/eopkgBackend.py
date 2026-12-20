@@ -183,7 +183,10 @@ class PackageKitEopkgBackend(pkb.Backend):
     description = "Eopkg - Solus Package Manager"
     author = "Solus Developers <releng@getsol.us>"
     filters = (pkb.FILTER_APPLICATION, pkb.FILTER_INSTALLED)
-    transaction_flags = pkb.Backend.transaction_flags + (pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,)
+    transaction_flags = pkb.Backend.transaction_flags + (
+        pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,
+        pkb.TRANSACTION_FLAG_SCHEDULE_OFFLINE,
+    )
     groups = (
         pkb.GROUP_UTILITIES,
         pkb.GROUP_EDUCATION,
@@ -1039,7 +1042,12 @@ class PackageKitEopkgBackend(pkb.Backend):
                 self.package(pkg_id, pkb.INFO_INSTALL, dep_pkg.summary)
             return
 
-        if pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD in transaction_flags:
+        # An update that is scheduled as offline update is only fetched, the
+        # offline update helper installs it later from the package cache.
+        if (
+            pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD in transaction_flags
+            or pkb.TRANSACTION_FLAG_SCHEDULE_OFFLINE in transaction_flags
+        ):
             pisi.context.set_option("fetch_only", True)
 
         try:

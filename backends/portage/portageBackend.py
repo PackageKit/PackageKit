@@ -1086,7 +1086,10 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
         'Fabio Erculiani (lxnay) <lxnay@gentoo.org>, '
         'Mihai Morovan <hithack9@gmail.com>'
     )
-    transaction_flags = pkb.Backend.transaction_flags + (pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,)
+    transaction_flags = pkb.Backend.transaction_flags + (
+        pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,
+        pkb.TRANSACTION_FLAG_SCHEDULE_OFFLINE,
+    )
     filters = (pkb.FILTER_INSTALLED, pkb.FILTER_FREE, pkb.FILTER_NEWEST, pkb.FILTER_APPLICATION)
     # These filters are candidates for further add:
     # pkb.FILTER_ARCH (need some work, see ML)
@@ -2292,7 +2295,11 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
     def update_packages(self, transaction_flags, pkgs):
 
         simulate = self._is_simulate(transaction_flags)
-        only_download = self._is_only_download(transaction_flags)
+        # An update that is scheduled as offline update is only fetched, the
+        # offline update helper merges it later from the distfiles.
+        only_download = self._is_only_download(transaction_flags) or self._has_flag(
+            transaction_flags, pkb.TRANSACTION_FLAG_SCHEDULE_OFFLINE
+        )
 
         return self._update_packages(pkgs, simulate=simulate, only_download=only_download)
 

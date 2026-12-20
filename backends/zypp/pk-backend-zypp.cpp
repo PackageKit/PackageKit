@@ -1716,7 +1716,10 @@ zypp_perform_execution (PkBackendJob *job, ZYpp::Ptr zypp, PerformType type, gbo
 		}
 
 		// Perform the installation
-		gboolean only_download = pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+		// An update or system upgrade that is scheduled as offline update is only
+		// downloaded, the offline update helper commits it later from the cache.
+		gboolean only_download = pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) ||
+					 pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 
 		ZYppCommitPolicy policy;
 		policy.restrictToMedia (0); // 0 == install all packages regardless to media
@@ -2552,7 +2555,10 @@ backend_refresh_cache_thread (PkBackendJob *job, GVariant *params, gpointer user
 		return;
 	}
 
-	zypp_refresh_cache (job, zypp, force);
+	// The repository metadata may list other package versions now than the
+	// ones a scheduled offline update has downloaded.
+	if (zypp_refresh_cache (job, zypp, force))
+		pk_backend_invalidate_offline (PK_BACKEND (pk_backend_job_get_backend (job)));
 }
 
 /* If a critical self update (see qualifying steps below) is available then only show/install that update first.
@@ -3529,14 +3535,15 @@ upgrade_system (PkBackendJob *job,
 	 * it. The download transaction has to use the metadata of the target
 	 * release, not whatever was loaded before ZYPP_REPO_RELEASEVER was set. */
 	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE) ||
-	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
+	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) ||
+	    pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
 		if (!zypp_refresh_cache (job, zypp, FALSE)) {
 			return;
 		}
 
 		/* Do not report an empty transaction as a successful download:
 		 * otherwise a stale pool makes the download finish instantly and
-		 * marks an offline upgrade as prepared without any packages. */
+		 * an offline upgrade gets scheduled without any packages. */
 		PoolStatusSaver saver;
 		zypp_get_updates (job, zypp, candidates);
 		if (candidates.empty ()) {
@@ -4213,7 +4220,8 @@ PkBitfield
 pk_backend_get_transaction_flags (PkBackend *backend)
 {
 	return PK_BACKEND_TRANSACTION_FLAGS_COMMON |
-	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) |
+	       pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 }
 
 PkBitfield

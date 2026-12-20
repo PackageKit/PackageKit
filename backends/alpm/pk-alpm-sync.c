@@ -212,8 +212,11 @@ pk_alpm_sync_thread (PkBackendJob* job, GVariant* params, gpointer p)
 		pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 	}
 
-	/* download only */
-	if (pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD))
+	/* Download only. An update that is scheduled as offline update is
+	 * downloaded the same way, the offline update helper installs it later
+	 * from the package cache. */
+	if (pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) ||
+	    pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE))
 		alpm_flags |= ALPM_TRANS_FLAG_DOWNLOADONLY;
 
 	/* do not keep backup copies (.pacsave) of configuration files of

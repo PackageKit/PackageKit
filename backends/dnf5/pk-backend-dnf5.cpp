@@ -55,7 +55,8 @@ pk_backend_get_mime_types(PkBackend *backend)
 PkBitfield
 pk_backend_get_transaction_flags(PkBackend *backend)
 {
-	return PK_BACKEND_TRANSACTION_FLAGS_COMMON | pk_bitfield_value(PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+	return PK_BACKEND_TRANSACTION_FLAGS_COMMON | pk_bitfield_value(PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
+	       | pk_bitfield_value(PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 }
 
 PkBitfield
@@ -198,6 +199,9 @@ pk_backend_refresh_cache_thread(PkBackendJob *job, GVariant *params, gpointer us
 	g_autoptr(GMutexLocker) locker = g_mutex_locker_new(&priv->mutex);
 	try {
 		dnf5_refresh_cache(priv, job, force);
+		// The repository metadata may list other package versions now than
+		// the ones a scheduled offline update has downloaded.
+		pk_backend_invalidate_offline(backend);
 	} catch (const std::exception &e) {
 		dnf5_job_error_from_exception(job, e, PK_ERROR_ENUM_INTERNAL_ERROR);
 	}
