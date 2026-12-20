@@ -861,7 +861,10 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 	PkResults *results;
 	const gchar *const *package_ids;
 	const gchar *upgrade_id;
+	const gchar *icon = "⚠ ";
+	PkgcColor color = PKGC_COLOR_YELLOW;
 	gboolean scheduled;
+	g_autofree gchar *message = NULL;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(PkOfflineUpdate) offline = NULL;
 	g_autoptr(PkError) pk_error = NULL;
@@ -878,37 +881,26 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 	/* Check if and how the update gets applied */
 	scheduled = pk_offline_update_get_scheduled_kind (offline) != PK_OFFLINE_KIND_UNKNOWN;
 	if (pk_offline_update_get_triggered (offline)) {
-		if (ctx->output_mode != PKGCLI_MODE_JSON)
-			g_print ("%s%s%s",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
-				 "⚠ ",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (
-		    ctx,
+		message = g_strdup_printf (
 		    _("Offline update is triggered. Action after update: %s"),
 		      pk_offline_action_to_string (pk_offline_update_get_action (offline)));
-		g_print ("\n");
 	} else if (scheduled && pkgc_offline_update_is_registered ()) {
-		if (ctx->output_mode != PKGCLI_MODE_JSON)
-			g_print ("%s%s%s",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
-				 "⚠ ",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (ctx,
-				 _("Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."));
-		g_print ("\n");
+		message = g_strdup (_("Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."));
 	} else if (scheduled) {
-		if (ctx->output_mode != PKGCLI_MODE_JSON)
-			g_print ("%s%s%s",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_BLUE),
-				 "⏾ ",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (ctx, _("Offline update is scheduled, but not triggered."));
-		g_print ("\n");
+		color = PKGC_COLOR_BLUE;
+		icon = "⏾ ";
+		message = g_strdup (_("Offline update is scheduled, but not triggered."));
 	} else {
-		pkgc_print_info (ctx, _("No offline update is scheduled."));
-		g_print ("\n");
+		icon = NULL;
+		message = g_strdup (_("No offline update is scheduled."));
 	}
+	if (icon != NULL && ctx->output_mode != PKGCLI_MODE_JSON)
+		g_print ("%s%s%s",
+			 pkgc_get_ansi_color (ctx, color),
+			 icon,
+			 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
+	pkgc_print_info (ctx, "%s", message);
+	g_print ("\n");
 
 	/* Show what is scheduled */
 	package_ids = pk_offline_update_get_scheduled_package_ids (offline);
@@ -1029,13 +1021,7 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 		g_autoptr(PkPackageSack) sack = NULL;
 		g_auto(GStrv) package_ids = NULL;
 
-		/* nothing else can be combined with scheduling */
 		ctx->schedule_offline = TRUE;
-		ctx->only_download = FALSE;
-		ctx->allow_downgrade = FALSE;
-		ctx->allow_reinstall = FALSE;
-		ctx->allow_untrusted = FALSE;
-		ctx->purge = FALSE;
 		pkgc_context_apply_settings (ctx);
 
 		/* find all updates */

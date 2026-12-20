@@ -354,16 +354,18 @@ pk_test_offline_func (void)
 				 PK_OFFLINE_KIND_UNKNOWN);
 	}
 
-	/* schedule an offline update, the object is told without asking */
+	/* Schedule an offline update, the object is told without asking. Of the
+	 * transaction flags, autoremove is kept for the offline update helper. */
 	g_assert_cmpuint (n_scheduled, ==, 0);
-	pk_client_update_packages_async (client,
-					 schedule,
-					 package_ids,
-					 NULL,
-					 NULL,
-					 NULL,
-					 pk_test_offline_cb,
-					 NULL);
+	pk_client_update_packages_async (
+	    client,
+	    schedule | pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE),
+	    package_ids,
+	    NULL,
+	    NULL,
+	    NULL,
+	    pk_test_offline_cb,
+	    NULL);
 	_g_test_loop_run_with_timeout (60000);
 	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UPDATE);
 	g_assert_cmpuint (n_scheduled, ==, 1);
@@ -372,7 +374,9 @@ pk_test_offline_func (void)
 	g_assert_cmpuint (g_strv_length ((gchar **) scheduled_ids), ==, 1);
 	g_assert_cmpstr (scheduled_ids[0], ==, "powertop;1.8-1.fc8;i386;fedora;");
 	g_assert_null (pk_offline_update_get_scheduled_upgrade_id (offline));
-	g_assert_cmpuint (pk_offline_update_get_scheduled_transaction_flags (offline), ==, 0);
+	g_assert_cmpuint (pk_offline_update_get_scheduled_transaction_flags (offline),
+			  ==,
+			  pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE));
 	g_assert_false (pk_offline_update_get_triggered (offline));
 	g_assert_cmpint (pk_offline_update_get_action (offline), ==, PK_OFFLINE_ACTION_UNKNOWN);
 	g_assert_false (pk_test_offline_has_trigger ());
@@ -391,19 +395,6 @@ pk_test_offline_func (void)
 			 ==,
 			 PK_OFFLINE_KIND_UPDATE);
 	g_assert_true (pk_test_offline_has_trigger ());
-
-	/* triggering it again changes the action, this time without a main loop */
-	ret = pk_offline_update_trigger (offline_sync,
-					 PK_OFFLINE_ACTION_POWER_OFF,
-					 PK_OFFLINE_FLAGS_NONE,
-					 NULL,
-					 &error);
-	g_assert_no_error (error);
-	g_assert_true (ret);
-	g_assert_true (pk_offline_update_get_triggered (offline_sync));
-	g_assert_cmpint (pk_offline_update_get_action (offline_sync),
-			 ==,
-			 PK_OFFLINE_ACTION_POWER_OFF);
 
 	/* cancel, which drops all of it */
 	pk_offline_update_cancel_async (offline,
@@ -459,6 +450,7 @@ pk_test_offline_func (void)
 
 	/* schedule a system upgrade, which leaves the results alone */
 	pk_test_offline_schedule_upgrade (client, "fedora-43");
+	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UPGRADE);
 	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
 	g_assert_no_error (error);
 	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
@@ -482,78 +474,42 @@ pk_test_offline_func (void)
 			 ==,
 			 "fedora-43");
 
-	/* scheduling the very same again keeps the trigger */
+	/* trigger the system upgrade, this time without a main loop */
 	ret = pk_offline_update_trigger (offline_sync,
-					 PK_OFFLINE_ACTION_REBOOT,
+					 PK_OFFLINE_ACTION_POWER_OFF,
 					 PK_OFFLINE_FLAGS_NONE,
 					 NULL,
 					 &error);
 	g_assert_no_error (error);
 	g_assert_true (ret);
-	g_assert_true (pk_test_offline_has_trigger ());
-	pk_test_offline_schedule_upgrade (client, "fedora-43");
-	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
-	g_assert_no_error (error);
 	g_assert_true (pk_offline_update_get_triggered (offline_sync));
+	g_assert_cmpint (pk_offline_update_get_action (offline_sync),
+			 ==,
+			 PK_OFFLINE_ACTION_POWER_OFF);
 	g_assert_true (pk_test_offline_has_trigger ());
 
-	/* an update takes the place of the system upgrade, with the trigger gone
-	 * and the flags it is applied with kept */
-	{
-		g_autoptr(PkResults) scheduled = NULL;
-
-		scheduled = pk_client_update_packages (
-		    client,
-		    schedule | pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE),
-		    package_ids,
-		    NULL,
-		    NULL,
-		    NULL,
-		    &error);
-		g_assert_no_error (error);
-		g_assert_nonnull (scheduled);
-		g_assert_cmpint (pk_results_get_exit_code (scheduled), ==, PK_EXIT_ENUM_SUCCESS);
-	}
-	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UPDATE);
-	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
-	g_assert_no_error (error);
-	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
-			 ==,
-			 PK_OFFLINE_KIND_UPDATE);
-	g_assert_null (pk_offline_update_get_scheduled_upgrade_id (offline_sync));
-	g_assert_cmpuint (pk_offline_update_get_scheduled_transaction_flags (offline_sync),
-			  ==,
-			  pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE));
-	g_assert_false (pk_offline_update_get_triggered (offline_sync));
-	g_assert_false (pk_test_offline_has_trigger ());
-
-	/* other tools only make it outdated if they have changed packages, also if
-	 * they tell us about something else right before that */
+	/* Another tool that reports a refreshed cache leaves the scheduled
+	 * system upgrade alone, one that reports changed packages makes the
+	 * daemon drop it together with the trigger. */
 	pk_test_offline_state_has_changed ("cache-update");
 	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
 	g_assert_no_error (error);
 	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
 			 ==,
-			 PK_OFFLINE_KIND_UPDATE);
+			 PK_OFFLINE_KIND_UPGRADE);
 	pk_test_offline_state_has_changed ("posttrans");
-	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
-	g_assert_no_error (error);
-	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
-			 ==,
-			 PK_OFFLINE_KIND_UNKNOWN);
+	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UNKNOWN);
+	g_assert_false (pk_test_offline_has_trigger ());
 
-	/* A cache update kills what is scheduled as well. It also makes the
-	 * backend offer its updates again, for the tests that follow. */
+	/* A RefreshCache transaction drops the scheduled system upgrade as
+	 * well, because the dummy backend reports new package data. The refresh
+	 * also makes the dummy backend offer its updates again, which the tests
+	 * after this one need. */
 	pk_test_offline_schedule_upgrade (client, "fedora-43");
 	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UPGRADE);
 	pk_client_refresh_cache_async (client, FALSE, NULL, NULL, NULL, pk_test_offline_cb, NULL);
 	_g_test_loop_run_with_timeout (25000);
 	pk_test_offline_wait_for (offline, PK_OFFLINE_KIND_UNKNOWN);
-	g_assert_true (pk_offline_update_get_properties (offline_sync, NULL, &error));
-	g_assert_no_error (error);
-	g_assert_cmpint (pk_offline_update_get_scheduled_kind (offline_sync),
-			 ==,
-			 PK_OFFLINE_KIND_UNKNOWN);
 }
 
 /*

@@ -639,6 +639,21 @@ pk_offline_update_call_sync (PkOfflineUpdate *self,
 	return TRUE;
 }
 
+/* the common part of the public _finish functions */
+static gboolean
+pk_offline_update_finish (PkOfflineUpdate *self,
+			  GAsyncResult *res,
+			  gpointer source_tag,
+			  GError **error)
+{
+	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
+	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
+	g_return_val_if_fail (g_async_result_is_tagged (res, source_tag), FALSE);
+	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+
+	return g_task_propagate_boolean (G_TASK (res), error);
+}
+
 /**
  * pk_offline_update_get_properties_async:
  * @self: a #PkOfflineUpdate
@@ -688,14 +703,7 @@ pk_offline_update_get_properties_async (PkOfflineUpdate *self,
 gboolean
 pk_offline_update_get_properties_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
 {
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
-	g_return_val_if_fail (
-	    g_async_result_is_tagged (res, pk_offline_update_get_properties_async),
-	    FALSE);
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-
-	return g_task_propagate_boolean (G_TASK (res), error);
+	return pk_offline_update_finish (self, res, pk_offline_update_get_properties_async, error);
 }
 
 /**
@@ -797,13 +805,7 @@ pk_offline_update_trigger_async (PkOfflineUpdate *self,
 gboolean
 pk_offline_update_trigger_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
 {
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
-	g_return_val_if_fail (g_async_result_is_tagged (res, pk_offline_update_trigger_async),
-			      FALSE);
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-
-	return g_task_propagate_boolean (G_TASK (res), error);
+	return pk_offline_update_finish (self, res, pk_offline_update_trigger_async, error);
 }
 
 /**
@@ -895,13 +897,7 @@ pk_offline_update_cancel_async (PkOfflineUpdate *self,
 gboolean
 pk_offline_update_cancel_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
 {
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
-	g_return_val_if_fail (g_async_result_is_tagged (res, pk_offline_update_cancel_async),
-			      FALSE);
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-
-	return g_task_propagate_boolean (G_TASK (res), error);
+	return pk_offline_update_finish (self, res, pk_offline_update_cancel_async, error);
 }
 
 /**
@@ -912,7 +908,7 @@ pk_offline_update_cancel_finish (PkOfflineUpdate *self, GAsyncResult *res, GErro
  * @error: A #GError or %NULL
  *
  * Cancels what is scheduled, together with a trigger for it. If nothing is
- * scheduled , we return success. What was downloaded stays in the cache of the
+ * scheduled, we return success. What was downloaded stays in the cache of the
  * package manager, so scheduling the same action again is quick.
  *
  * This function is synchronous, and may block.
@@ -979,13 +975,7 @@ pk_offline_update_clear_results_async (PkOfflineUpdate *self,
 gboolean
 pk_offline_update_clear_results_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
 {
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
-	g_return_val_if_fail (g_async_result_is_tagged (res, pk_offline_update_clear_results_async),
-			      FALSE);
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-
-	return g_task_propagate_boolean (G_TASK (res), error);
+	return pk_offline_update_finish (self, res, pk_offline_update_clear_results_async, error);
 }
 
 /**

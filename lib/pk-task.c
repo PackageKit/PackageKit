@@ -169,7 +169,7 @@ pk_task_do_async_action (GTask *gtask)
 	/* so the callback knows if we are serious or not */
 	state->simulate = FALSE;
 
-	/* only prepare the transaction */
+	/* add the flags for the settings of the task */
 	transaction_flags = state->transaction_flags;
 	if (priv->only_download) {
 		pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);

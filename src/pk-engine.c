@@ -863,32 +863,6 @@ pk_engine_binary_file_changed_cb (GFileMonitor *file_monitor,
 }
 
 /*
- * pk_engine_set_error_from_offline:
- *
- * The offline helpers have an error domain of their own, which has no names
- * on the bus. Turn their errors into ours, so clients can tell "there is
- * nothing" from a real failure.
- */
-static void
-pk_engine_set_error_from_offline (GError **error, const GError *error_offline)
-{
-	PkEngineError code = PK_ENGINE_ERROR_INVALID_STATE;
-
-	if (error_offline == NULL) {
-		g_set_error_literal (error,
-				     PK_ENGINE_ERROR,
-				     PK_ENGINE_ERROR_INVALID_STATE,
-				     "unknown failure");
-		return;
-	}
-	if (g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
-		code = PK_ENGINE_ERROR_NO_DATA;
-	else if (g_error_matches (error_offline, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_INVALID_VALUE))
-		code = PK_ENGINE_ERROR_NOT_SUPPORTED;
-	g_set_error_literal (error, PK_ENGINE_ERROR, code, error_offline->message);
-}
-
-/*
  * pk_engine_offline_refresh:
  *
  * Loads the state of offline updates from disk, and tells the clients if any of
@@ -1377,7 +1351,7 @@ pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 		return PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS;
 
 	/* a record we can not read may be one of a system upgrade */
-	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, &error) &&
+	if (!pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, NULL, NULL, &error) &&
 	    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
 		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
 
@@ -1445,16 +1419,21 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		g_assert_not_reached ();
 	}
 
-	if (!ret) {
-		g_autoptr(GError) error_engine = NULL;
-
-		pk_engine_set_error_from_offline (&error_engine, error);
-		g_dbus_method_invocation_return_gerror (helper->invocation, error_engine);
-		pk_engine_offline_helper_free (helper);
-		return;
+	/* PK_OFFLINE_ERROR has no names on the bus, so the D-Bus error is one
+	 * of the engine: clients can tell "no offline update is scheduled" from
+	 * a real failure */
+	if (ret) {
+		g_dbus_method_invocation_return_value (helper->invocation, NULL);
+	} else {
+		gboolean no_data = g_error_matches (error,
+						    PK_OFFLINE_ERROR,
+						    PK_OFFLINE_ERROR_NO_DATA);
+		g_dbus_method_invocation_return_error_literal (
+		    helper->invocation,
+		    PK_ENGINE_ERROR,
+		    no_data ? PK_ENGINE_ERROR_NO_DATA : PK_ENGINE_ERROR_INVALID_STATE,
+		    error->message);
 	}
-
-	g_dbus_method_invocation_return_value (helper->invocation, NULL);
 	pk_engine_offline_helper_free (helper);
 }
 
@@ -1495,7 +1474,8 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 {
 	PkEngine *engine = PK_ENGINE (user_data);
 	PkEngineOfflineAsyncHelper *helper;
-	g_autoptr(GError) error = NULL;
+	PkEngineOfflineRole role;
+	guint32 action = PK_OFFLINE_ACTION_UNKNOWN;
 
 	g_return_if_fail (PK_IS_ENGINE (engine));
 
@@ -1503,24 +1483,11 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 	pk_engine_reset_timer (engine);
 
 	if (g_strcmp0 (method_name, "Cancel") == 0) {
-		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
-		helper->engine = g_object_ref (engine);
-		helper->invocation = g_object_ref (invocation);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_CANCEL;
-		pk_engine_offline_authorize (helper);
-		return;
-	}
-	if (g_strcmp0 (method_name, "ClearResults") == 0) {
-		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
-		helper->engine = g_object_ref (engine);
-		helper->invocation = g_object_ref (invocation);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS;
-		pk_engine_offline_authorize (helper);
-		return;
-	}
-	if (g_strcmp0 (method_name, "Trigger") == 0) {
-		guint32 action;
-
+		role = PK_ENGINE_OFFLINE_ROLE_CANCEL;
+	} else if (g_strcmp0 (method_name, "ClearResults") == 0) {
+		role = PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS;
+	} else if (g_strcmp0 (method_name, "Trigger") == 0) {
+		role = PK_ENGINE_OFFLINE_ROLE_TRIGGER;
 		g_variant_get (parameters, "(u)", &action);
 		if (action != PK_OFFLINE_ACTION_REBOOT && action != PK_OFFLINE_ACTION_POWER_OFF) {
 			g_dbus_method_invocation_return_error (invocation,
@@ -1530,14 +1497,16 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 							       action);
 			return;
 		}
-		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
-		helper->engine = g_object_ref (engine);
-		helper->invocation = g_object_ref (invocation);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_TRIGGER;
-		helper->action = action;
-		pk_engine_offline_authorize (helper);
+	} else {
 		return;
 	}
+
+	helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
+	helper->engine = g_object_ref (engine);
+	helper->invocation = g_object_ref (invocation);
+	helper->role = role;
+	helper->action = action;
+	pk_engine_offline_authorize (helper);
 }
 
 static void

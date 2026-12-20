@@ -59,10 +59,6 @@ void		   pk_offline_set_changed_func (PkOfflineChangedFunc func,
 
 /* the record of what is scheduled, which our trigger points to */
 const gchar	  *pk_offline_get_schedule_filename (void);
-/* the trigger file that systemd uses to start a different boot target */
-const gchar	  *pk_offline_get_trigger_filename (void);
-/* the other place systemd looks for a trigger file, which we do not create */
-const gchar	  *pk_offline_get_trigger_toplevel_filename (void);
 /* the keyfile describing the outcome of the latest offline update */
 const gchar	  *pk_offline_get_results_filename (void);
 /* written by systemd for the boot in which a registered update is applied */
@@ -70,8 +66,6 @@ const gchar	  *pk_offline_get_systemd_state_filename (void);
 /* exists while the offline update helper applies an update */
 const gchar	  *pk_offline_get_running_filename (void);
 
-gboolean	   pk_offline_invalidate (PkOfflineKind kind,
-					  GError      **error);
 gboolean	   pk_offline_invalidate_all (GError **error);
 void		   pk_offline_handle_transaction (PkRoleEnum role,
 						  PkBitfield transaction_flags,
@@ -83,9 +77,9 @@ gboolean	   pk_offline_get_scheduled (PkOfflineKind   *kind,
 					     gboolean	     *triggered,
 					     PkOfflineAction *action,
 					     PkBitfield	     *transaction_flags,
+					     gchar	   ***package_ids,
+					     gchar	    **upgrade_id,
 					     GError	    **error);
-gchar		 **pk_offline_get_scheduled_package_ids (GError **error);
-gchar		  *pk_offline_get_scheduled_upgrade_id (GError **error);
 PkOfflineApplyMode pk_offline_get_apply_mode (GKeyFile	   *conf,
 					      PkOfflineKind kind);
 gboolean	   pk_offline_schedule (PkOfflineKind	   kind,
@@ -96,12 +90,8 @@ gboolean	   pk_offline_schedule (PkOfflineKind	   kind,
 					GError		 **error);
 gboolean	   pk_offline_trigger (PkOfflineAction action,
 				       GError	     **error);
-gboolean	   pk_offline_can_register (void);
-gboolean	   pk_offline_set_registered (gboolean registered,
-					      GError **error);
 gboolean	   pk_offline_expire_schedule (GError **error);
 gboolean	   pk_offline_cancel (GError **error);
-gboolean	   pk_offline_remove_own_triggers (GError **error);
 
 gboolean	   pk_offline_clear_results (GError **error);
 gboolean	   pk_offline_expire_results (GError **error);

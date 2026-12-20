@@ -193,19 +193,30 @@ pk_offline_update_progress_cb (PkProgress *progress, PkProgressType type, gpoint
 	}
 }
 
+/*
+ * pk_offline_update_leave_update_mode:
+ * @action: %PK_OFFLINE_ACTION_REBOOT or %PK_OFFLINE_ACTION_POWER_OFF
+ *
+ * Asks systemd to reboot or to power off the system after the offline update.
+ */
 static int
-pk_offline_update_reboot (void)
+pk_offline_update_leave_update_mode (PkOfflineAction action)
 {
+	gboolean power_off = action == PK_OFFLINE_ACTION_POWER_OFF;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GDBusConnection) connection = NULL;
 	g_autoptr(GVariant) val = NULL;
 
-	/* reboot using systemd */
-	sd_journal_print (LOG_INFO, "rebooting");
-	pk_offline_update_set_plymouth_mode ("reboot");
+	sd_journal_print (LOG_INFO, power_off ? "shutting down" : "rebooting");
+	pk_offline_update_set_plymouth_mode (power_off ? "shutdown" : "reboot");
+	if (power_off) {
+		/* TRANSLATORS: we've finished doing offline updates */
+		pk_offline_update_set_plymouth_msg (_("Shutting down after installing updates…"));
+	} else {
+		/* TRANSLATORS: we've finished doing offline updates */
+		pk_offline_update_set_plymouth_msg (_("Rebooting after installing updates…"));
+	}
 
-	/* TRANSLATORS: we've finished doing offline updates */
-	pk_offline_update_set_plymouth_msg (_("Rebooting after installing updates…"));
 	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
 	if (connection == NULL) {
 		sd_journal_print (LOG_WARNING,
@@ -219,53 +230,19 @@ pk_offline_update_reboot (void)
 	    "/org/freedesktop/systemd1",
 	    "org.freedesktop.systemd1.Manager",
 	    "StartUnit",
-	    g_variant_new ("(ss)", "reboot.target", "replace-irreversibly"),
+	    g_variant_new ("(ss)",
+			   power_off ? "poweroff.target" : "reboot.target",
+			   "replace-irreversibly"),
 	    NULL,
 	    G_DBUS_CALL_FLAGS_NONE,
 	    -1,
 	    NULL,
 	    &error);
 	if (val == NULL) {
-		sd_journal_print (LOG_WARNING, "Failed to reboot: %s", error->message);
-		return EXIT_FAILURE;
-	}
-
-	return EXIT_SUCCESS;
-}
-
-static int
-pk_offline_update_power_off (void)
-{
-	g_autoptr(GError) error = NULL;
-	g_autoptr(GDBusConnection) connection = NULL;
-	g_autoptr(GVariant) val = NULL;
-
-	/* reboot using systemd */
-	sd_journal_print (LOG_INFO, "shutting down");
-	pk_offline_update_set_plymouth_mode ("shutdown");
-	/* TRANSLATORS: we've finished doing offline updates */
-	pk_offline_update_set_plymouth_msg (_("Shutting down after installing updates…"));
-	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
-	if (connection == NULL) {
 		sd_journal_print (LOG_WARNING,
-				  "Failed to get system bus connection: %s",
+				  "Failed to %s: %s",
+				  power_off ? "power off" : "reboot",
 				  error->message);
-		return EXIT_FAILURE;
-	}
-	val = g_dbus_connection_call_sync (
-	    connection,
-	    "org.freedesktop.systemd1",
-	    "/org/freedesktop/systemd1",
-	    "org.freedesktop.systemd1.Manager",
-	    "StartUnit",
-	    g_variant_new ("(ss)", "poweroff.target", "replace-irreversibly"),
-	    NULL,
-	    G_DBUS_CALL_FLAGS_NONE,
-	    -1,
-	    NULL,
-	    &error);
-	if (val == NULL) {
-		sd_journal_print (LOG_WARNING, "Failed to power off: %s", error->message);
 		return EXIT_FAILURE;
 	}
 
@@ -546,7 +523,6 @@ main (int argc, char *argv[])
 	g_autofree gchar *upgrade_id = NULL;
 	g_auto(GStrv) package_ids = NULL;
 	g_autoptr(GMainLoop) loop = NULL;
-	g_autoptr(GFile) file = NULL;
 	g_autoptr(PkProgressBar) progressbar = NULL;
 	g_autoptr(PkTask) task = NULL;
 
@@ -588,14 +564,13 @@ main (int argc, char *argv[])
 	}
 
 	/* read what we are supposed to do, we can not ask for it again later */
-	ret = pk_offline_get_scheduled (&kind, NULL, &action, &transaction_flags, &error);
-	if (ret && kind == PK_OFFLINE_KIND_UPGRADE) {
-		upgrade_id = pk_offline_get_scheduled_upgrade_id (&error);
-		ret = upgrade_id != NULL;
-	} else if (ret) {
-		package_ids = pk_offline_get_scheduled_package_ids (&error);
-		ret = package_ids != NULL;
-	}
+	ret = pk_offline_get_scheduled (&kind,
+					NULL,
+					&action,
+					&transaction_flags,
+					&package_ids,
+					&upgrade_id,
+					&error);
 	if (!ret)
 		action = PK_OFFLINE_ACTION_REBOOT;
 
@@ -688,10 +663,8 @@ out:
 	pk_offline_update_set_running (FALSE);
 
 	/* we have to manually either restart or shutdown, unless systemd does it for us */
-	if (action == PK_OFFLINE_ACTION_REBOOT)
-		retval = pk_offline_update_reboot ();
-	else if (action == PK_OFFLINE_ACTION_POWER_OFF)
-		retval = pk_offline_update_power_off ();
+	if (action == PK_OFFLINE_ACTION_REBOOT || action == PK_OFFLINE_ACTION_POWER_OFF)
+		retval = pk_offline_update_leave_update_mode (action);
 
 	/* We must return success if we queued the shutdown or reboot
 	 * request, so the failure action specified by the unit is not

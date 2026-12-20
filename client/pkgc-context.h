@@ -72,7 +72,6 @@ typedef struct
 	GPtrArray     *commands;
 
 	/* Automatic Flags */
-	gboolean       simulate;
 	gboolean       is_tty;
 
 	/* Global Options */

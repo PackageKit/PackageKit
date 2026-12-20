@@ -124,31 +124,6 @@ pk_offline_get_filename (PkOfflineFile file)
 }
 
 /*
- * pk_offline_get_trigger_filename:
- *
- * Return value: the path of the trigger that makes systemd boot into the
- * offline update target: a symlink to the record, or a file that names it if
- * systemd applies registered updates
- **/
-const gchar *
-pk_offline_get_trigger_filename (void)
-{
-	return pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER);
-}
-
-/*
- * pk_offline_get_trigger_toplevel_filename:
- *
- * Return value: the path of the other trigger systemd looks for. We never
- * create it, but another update tool may have done so.
- **/
-const gchar *
-pk_offline_get_trigger_toplevel_filename (void)
-{
-	return pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER_TOPLEVEL);
-}
-
-/*
  * pk_offline_get_results_filename:
  *
  * Return value: the path of the keyfile holding the results of the last
@@ -223,13 +198,17 @@ pk_offline_changed (void)
 
 /**
  * pk_offline_trigger_is_ours:
+ * @filename: the path of a trigger for systemd
+ * @action: (out) (optional): the action a trigger file asks for after the update,
+ * %PK_OFFLINE_ACTION_UNKNOWN for a trigger symlink
  *
- * Check whether the trigger at @filename is there and was set up by us,
- * or by systemd for us: If so, it is either a link to our record, or a
- * file that names it.
+ * Checks whether the trigger at @filename exists and belongs to PackageKit: it
+ * is either a symlink to the PackageKit record, or a file that names the record
+ * as `PROVIDER=`. PackageKit writes such a file itself if systemd applies
+ * registered updates, and logind writes one when it applies a registered update.
  */
 static gboolean
-pk_offline_trigger_is_ours (const gchar *filename)
+pk_offline_trigger_is_ours (const gchar *filename, PkOfflineAction *action)
 {
 	GStatBuf st;
 	g_autofree gchar *data = NULL;
@@ -237,6 +216,8 @@ pk_offline_trigger_is_ours (const gchar *filename)
 	g_autofree gchar *target = g_file_read_link (filename, NULL);
 	g_auto(GStrv) lines = NULL;
 
+	if (action != NULL)
+		*action = PK_OFFLINE_ACTION_UNKNOWN;
 	if (target != NULL)
 		return g_strcmp0 (target, pk_offline_get_schedule_filename ()) == 0;
 	if (g_lstat (filename, &st) != 0 || !S_ISREG (st.st_mode) || st.st_size > 4096 ||
@@ -244,7 +225,15 @@ pk_offline_trigger_is_ours (const gchar *filename)
 		return FALSE;
 	provider = g_strdup_printf ("PROVIDER=%s", pk_offline_get_schedule_filename ());
 	lines = g_strsplit (data, "\n", -1);
-	return g_strv_contains ((const gchar *const *) lines, provider);
+	if (!g_strv_contains ((const gchar *const *) lines, provider))
+		return FALSE;
+	if (action != NULL) {
+		if (g_strv_contains ((const gchar *const *) lines, "ACTION=reboot"))
+			*action = PK_OFFLINE_ACTION_REBOOT;
+		else if (g_strv_contains ((const gchar *const *) lines, "ACTION=poweroff"))
+			*action = PK_OFFLINE_ACTION_POWER_OFF;
+	}
+	return TRUE;
 }
 
 /*
@@ -256,8 +245,11 @@ pk_offline_trigger_is_ours (const gchar *filename)
 gboolean
 pk_offline_has_trigger (void)
 {
-	return pk_offline_trigger_is_ours (pk_offline_get_trigger_filename ()) ||
-	       pk_offline_trigger_is_ours (pk_offline_get_trigger_toplevel_filename ());
+	return pk_offline_trigger_is_ours (pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER),
+					   NULL) ||
+	       pk_offline_trigger_is_ours (
+		   pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER_TOPLEVEL),
+		   NULL);
 }
 
 /*
@@ -269,12 +261,13 @@ pk_offline_has_trigger (void)
 gboolean
 pk_offline_has_foreign_trigger (void)
 {
-	const gchar *triggers[] = { pk_offline_get_trigger_filename (),
-				    pk_offline_get_trigger_toplevel_filename () };
+	const gchar *triggers[] = { pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER),
+				    pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER_TOPLEVEL) };
 	GStatBuf st;
 
 	for (guint i = 0; i < G_N_ELEMENTS (triggers); i++) {
-		if (g_lstat (triggers[i], &st) == 0 && !pk_offline_trigger_is_ours (triggers[i]))
+		if (g_lstat (triggers[i], &st) == 0 &&
+		    !pk_offline_trigger_is_ours (triggers[i], NULL))
 			return TRUE;
 	}
 	return FALSE;
@@ -309,7 +302,7 @@ pk_offline_delete_file (const gchar *filename, GError **error)
  * which case a trigger is a file instead of a symlink, and we leave the one of
  * another update tool alone
  **/
-gboolean
+static gboolean
 pk_offline_can_register (void)
 {
 	return g_file_test (pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION_DIR),
@@ -326,14 +319,12 @@ pk_offline_can_register (void)
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
-gboolean
+static gboolean
 pk_offline_set_registered (gboolean registered, GError **error)
 {
 	const gchar *filename = pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION);
 	g_autofree gchar *dirname = NULL;
 	g_autofree gchar *filename_tmp = NULL;
-
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
 	if (!registered)
 		return pk_offline_delete_file (filename, error);
@@ -359,33 +350,25 @@ pk_offline_set_registered (gboolean registered, GError **error)
 	return TRUE;
 }
 
-/* removes the trigger for systemd, no matter which update tool set it up */
-static gboolean
-pk_offline_remove_triggers (GError **error)
-{
-	return pk_offline_delete_file (pk_offline_get_trigger_filename (), error) &&
-	       pk_offline_delete_file (pk_offline_get_trigger_toplevel_filename (), error);
-}
-
 /*
- * pk_offline_remove_own_triggers:
+ * pk_offline_remove_triggers:
+ * @only_own: %TRUE to keep a trigger that another update tool has set up
  * @error: A #GError or %NULL
  *
- * Removes the trigger for systemd, unless another update tool has set it up.
+ * Removes the triggers for systemd.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
-gboolean
-pk_offline_remove_own_triggers (GError **error)
+static gboolean
+pk_offline_remove_triggers (gboolean only_own, GError **error)
 {
-	const gchar *triggers[] = { pk_offline_get_trigger_filename (),
-				    pk_offline_get_trigger_toplevel_filename () };
-
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+	const gchar *triggers[] = { pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER),
+				    pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER_TOPLEVEL) };
 
 	for (guint i = 0; i < G_N_ELEMENTS (triggers); i++) {
-		if (pk_offline_trigger_is_ours (triggers[i]) &&
-		    !pk_offline_delete_file (triggers[i], error))
+		if (only_own && !pk_offline_trigger_is_ours (triggers[i], NULL))
+			continue;
+		if (!pk_offline_delete_file (triggers[i], error))
 			return FALSE;
 	}
 	return TRUE;
@@ -497,30 +480,6 @@ pk_offline_get_pending (gchar ***package_ids,
 	return TRUE;
 }
 
-/* the action in a trigger file as systemd writes it, which is what we write as
- * well if systemd applies registered updates */
-static PkOfflineAction
-pk_offline_get_trigger_file_action (void)
-{
-	g_autofree gchar *data = NULL;
-	g_auto(GStrv) lines = NULL;
-
-	if (!pk_offline_trigger_is_ours (pk_offline_get_trigger_filename ()) ||
-	    !g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_IS_REGULAR) ||
-	    g_file_test (pk_offline_get_trigger_filename (), G_FILE_TEST_IS_SYMLINK) ||
-	    !g_file_get_contents (pk_offline_get_trigger_filename (), &data, NULL, NULL))
-		return PK_OFFLINE_ACTION_UNKNOWN;
-
-	lines = g_strsplit (data, "\n", -1);
-	for (guint i = 0; lines[i] != NULL; i++) {
-		if (g_strcmp0 (lines[i], "ACTION=reboot") == 0)
-			return PK_OFFLINE_ACTION_REBOOT;
-		if (g_strcmp0 (lines[i], "ACTION=poweroff") == 0)
-			return PK_OFFLINE_ACTION_POWER_OFF;
-	}
-	return PK_OFFLINE_ACTION_UNKNOWN;
-}
-
 /*
  * pk_offline_get_scheduled:
  * @kind: (out) (optional): what is scheduled
@@ -529,6 +488,10 @@ pk_offline_get_trigger_file_action (void)
  * %PK_OFFLINE_ACTION_UNKNOWN without a trigger
  * @transaction_flags: (out) (optional): the transaction flags it is applied
  * with, a subset of %PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS
+ * @package_ids: (out) (optional) (transfer full): the package IDs of a
+ * scheduled update, %NULL for a system upgrade
+ * @upgrade_id: (out) (optional) (transfer full): the ID of a scheduled system
+ * upgrade, %NULL for an update
  * @error: A #GError or %NULL
  *
  * Reads the record of what has been scheduled. If there is nothing scheduled,
@@ -542,6 +505,8 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 			  gboolean *triggered,
 			  PkOfflineAction *action,
 			  PkBitfield *transaction_flags,
+			  gchar ***package_ids,
+			  gchar **upgrade_id,
 			  GError **error)
 {
 	PkBitfield transaction_flags_tmp = 0;
@@ -551,9 +516,9 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 	PkOfflineAction action_trigger;
 	gboolean has_trigger;
 	g_autofree gchar *data = NULL;
-	g_autofree gchar *upgrade_id = NULL;
+	g_autofree gchar *upgrade_id_tmp = NULL;
 	g_auto(GStrv) lines = NULL;
-	g_auto(GStrv) package_ids = NULL;
+	g_auto(GStrv) package_ids_tmp = NULL;
 	g_autoptr(GError) error_local = NULL;
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
@@ -583,17 +548,25 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 		}
 	}
 
-	/* a trigger file has the action in it, a trigger symlink leaves it to us */
-	action_trigger = pk_offline_get_trigger_file_action ();
+	/* A trigger file names the action, with a trigger symlink the action
+	 * is the one in the record. Only the trigger in /etc is written by
+	 * PackageKit or logind. */
+	has_trigger = pk_offline_trigger_is_ours (pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER),
+						  &action_trigger);
 	if (action_trigger != PK_OFFLINE_ACTION_UNKNOWN)
 		action_tmp = action_trigger;
+	has_trigger = has_trigger || pk_offline_trigger_is_ours (
+					 pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER_TOPLEVEL),
+					 NULL);
 
-	if (pk_offline_get_pending (&package_ids, &upgrade_id, &transaction_flags_tmp, NULL)) {
-		has_content = (kind_tmp == PK_OFFLINE_KIND_UPDATE && package_ids != NULL) ||
-			      (kind_tmp == PK_OFFLINE_KIND_UPGRADE && upgrade_id != NULL);
+	if (pk_offline_get_pending (&package_ids_tmp,
+				    &upgrade_id_tmp,
+				    &transaction_flags_tmp,
+				    NULL)) {
+		has_content = (kind_tmp == PK_OFFLINE_KIND_UPDATE && package_ids_tmp != NULL) ||
+			      (kind_tmp == PK_OFFLINE_KIND_UPGRADE && upgrade_id_tmp != NULL);
 	}
 
-	has_trigger = pk_offline_has_trigger ();
 	if (!has_content || (has_trigger && action_tmp != PK_OFFLINE_ACTION_REBOOT &&
 			     action_tmp != PK_OFFLINE_ACTION_POWER_OFF)) {
 		g_set_error (error,
@@ -612,69 +585,15 @@ pk_offline_get_scheduled (PkOfflineKind *kind,
 		*action = has_trigger ? action_tmp : PK_OFFLINE_ACTION_UNKNOWN;
 	if (transaction_flags != NULL)
 		*transaction_flags = transaction_flags_tmp;
+	if (package_ids != NULL)
+		*package_ids = kind_tmp == PK_OFFLINE_KIND_UPDATE
+				   ? g_steal_pointer (&package_ids_tmp)
+				   : NULL;
+	if (upgrade_id != NULL)
+		*upgrade_id = kind_tmp == PK_OFFLINE_KIND_UPGRADE
+				  ? g_steal_pointer (&upgrade_id_tmp)
+				  : NULL;
 	return TRUE;
-}
-
-/*
- * pk_offline_get_scheduled_package_ids:
- * @error: A #GError or %NULL
- *
- * Gets the package-ids of the update that is scheduled. If no update is
- * scheduled, %PK_OFFLINE_ERROR_NO_DATA is set.
- *
- * Return value: (transfer full): array of package-ids, or %NULL and @error set
- **/
-gchar **
-pk_offline_get_scheduled_package_ids (GError **error)
-{
-	PkOfflineKind kind;
-	g_auto(GStrv) package_ids = NULL;
-
-	g_return_val_if_fail (error == NULL || *error == NULL, NULL);
-
-	if (!pk_offline_get_scheduled (&kind, NULL, NULL, NULL, error))
-		return NULL;
-	if (kind != PK_OFFLINE_KIND_UPDATE) {
-		g_set_error_literal (error,
-				     PK_OFFLINE_ERROR,
-				     PK_OFFLINE_ERROR_NO_DATA,
-				     "No offline update is scheduled");
-		return NULL;
-	}
-	if (!pk_offline_get_pending (&package_ids, NULL, NULL, error))
-		return NULL;
-	return g_steal_pointer (&package_ids);
-}
-
-/*
- * pk_offline_get_scheduled_upgrade_id:
- * @error: A #GError or %NULL
- *
- * Gets the ID of the system upgrade that is scheduled. If there is none,
- * %PK_OFFLINE_ERROR_NO_DATA is set.
- *
- * Return value: (transfer full): the upgrade ID, or %NULL and @error set
- **/
-gchar *
-pk_offline_get_scheduled_upgrade_id (GError **error)
-{
-	PkOfflineKind kind;
-	g_autofree gchar *upgrade_id = NULL;
-
-	g_return_val_if_fail (error == NULL || *error == NULL, NULL);
-
-	if (!pk_offline_get_scheduled (&kind, NULL, NULL, NULL, error))
-		return NULL;
-	if (kind != PK_OFFLINE_KIND_UPGRADE) {
-		g_set_error_literal (error,
-				     PK_OFFLINE_ERROR,
-				     PK_OFFLINE_ERROR_NO_DATA,
-				     "No offline system upgrade is scheduled");
-		return NULL;
-	}
-	if (!pk_offline_get_pending (NULL, &upgrade_id, NULL, error))
-		return NULL;
-	return g_steal_pointer (&upgrade_id);
 }
 
 /**
@@ -712,8 +631,13 @@ pk_offline_is_scheduled (PkOfflineKind kind,
 	g_autofree gchar *upgrade_id_old = NULL;
 	g_auto(GStrv) package_ids_old = NULL;
 
-	if (!pk_offline_get_scheduled (&kind_old, NULL, NULL, &transaction_flags_old, NULL) ||
-	    !pk_offline_get_pending (&package_ids_old, &upgrade_id_old, NULL, NULL))
+	if (!pk_offline_get_scheduled (&kind_old,
+				       NULL,
+				       NULL,
+				       &transaction_flags_old,
+				       &package_ids_old,
+				       &upgrade_id_old,
+				       NULL))
 		return FALSE;
 	if (kind_old != kind || transaction_flags_old != transaction_flags)
 		return FALSE;
@@ -807,7 +731,7 @@ pk_offline_do_schedule (PkOfflineKind kind,
 		return pk_offline_set_registered (TRUE, error);
 
 	/* whoever set up the trigger wanted something else to be applied */
-	if (!pk_offline_remove_own_triggers (error))
+	if (!pk_offline_remove_triggers (TRUE, error))
 		return FALSE;
 
 	g_key_file_set_list_separator (keyfile, ',');
@@ -898,7 +822,7 @@ static gboolean
 pk_offline_do_trigger (PkOfflineAction action, GError **error)
 {
 	const gchar *filename = pk_offline_get_schedule_filename ();
-	const gchar *filename_trigger = pk_offline_get_trigger_filename ();
+	const gchar *filename_trigger = pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER);
 	g_autofree gchar *data = NULL;
 	g_auto(GStrv) lines = NULL;
 	g_autoptr(GString) data_new = NULL;
@@ -913,7 +837,7 @@ pk_offline_do_trigger (PkOfflineAction action, GError **error)
 	}
 
 	/* a damaged record is as good as none */
-	if (!pk_offline_get_scheduled (NULL, NULL, NULL, NULL, NULL)) {
+	if (!pk_offline_get_scheduled (NULL, NULL, NULL, NULL, NULL, NULL, NULL)) {
 		g_set_error_literal (error,
 				     PK_OFFLINE_ERROR,
 				     PK_OFFLINE_ERROR_NO_DATA,
@@ -938,7 +862,7 @@ pk_offline_do_trigger (PkOfflineAction action, GError **error)
 					   filename,
 					   action == PK_OFFLINE_ACTION_POWER_OFF ? "poweroff"
 										 : "reboot");
-		return pk_offline_remove_own_triggers (error) &&
+		return pk_offline_remove_triggers (TRUE, error) &&
 		       pk_offline_write_file (filename_trigger, trigger, error);
 	}
 
@@ -958,7 +882,7 @@ pk_offline_do_trigger (PkOfflineAction action, GError **error)
 		return FALSE;
 
 	/* in place of the trigger of any other update tool */
-	if (!pk_offline_remove_triggers (error))
+	if (!pk_offline_remove_triggers (FALSE, error))
 		return FALSE;
 	if (symlink (filename, filename_trigger) != 0) {
 		g_set_error (error,
@@ -1015,8 +939,7 @@ pk_offline_cancel (GError **error)
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = (pk_offline_can_register () ? pk_offline_remove_own_triggers (error)
-					  : pk_offline_remove_triggers (error)) &&
+	ret = pk_offline_remove_triggers (pk_offline_can_register (), error) &&
 	      pk_offline_remove_record (error);
 	pk_offline_changed ();
 	return ret;
@@ -1050,49 +973,21 @@ pk_offline_expire_schedule (GError **error)
 	 * trigger as a regular file, which becomes the state file early on */
 	if (g_lstat (pk_offline_get_filename (PK_OFFLINE_FILE_REGISTRATION), &st) == 0 ||
 	    g_file_test (pk_offline_get_systemd_state_filename (), G_FILE_TEST_EXISTS) ||
-	    (g_lstat (pk_offline_get_trigger_filename (), &st) == 0 && S_ISREG (st.st_mode)))
+	    (g_lstat (pk_offline_get_filename (PK_OFFLINE_FILE_TRIGGER), &st) == 0 &&
+	     S_ISREG (st.st_mode)))
 		return TRUE;
 
 	return pk_offline_remove_record (error);
 }
 
 /*
- * pk_offline_invalidate:
- * @kind: what is outdated
- * @error: A #GError or %NULL
- *
- * Unschedules the update or system upgrade, if one of this kind is scheduled.
- * Unlike cancelling, this leaves the trigger of another update tool alone, as
- * it happens without anybody asking for it.
- *
- * Return value: %TRUE for success, else %FALSE and @error set
- **/
-gboolean
-pk_offline_invalidate (PkOfflineKind kind, GError **error)
-{
-	PkOfflineKind kind_scheduled;
-	gboolean ret;
-
-	g_return_val_if_fail (kind == PK_OFFLINE_KIND_UPDATE || kind == PK_OFFLINE_KIND_UPGRADE,
-			      FALSE);
-	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-
-	/* nobody can apply a damaged record, so that one may go as well */
-	if (pk_offline_get_scheduled (&kind_scheduled, NULL, NULL, NULL, NULL) &&
-	    kind_scheduled != kind)
-		return TRUE;
-	ret = pk_offline_remove_own_triggers (error) && pk_offline_remove_record (error);
-	pk_offline_changed ();
-	return ret;
-}
-
-/*
  * pk_offline_invalidate_all:
  * @error: A #GError or %NULL
  *
- * Unschedules whatever is scheduled, because the installed packages are not
- * the ones it was prepared for anymore, or because it can not be applied for
- * some other reason.
+ * Unschedules the scheduled update or system upgrade, because the installed
+ * packages or the repositories have changed since it was downloaded, or because
+ * it can not be applied for another reason. Unlike pk_offline_cancel(), this
+ * leaves the trigger of another update tool alone, as nobody has asked for it.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  **/
@@ -1103,7 +998,7 @@ pk_offline_invalidate_all (GError **error)
 
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
-	ret = pk_offline_remove_own_triggers (error) && pk_offline_remove_record (error);
+	ret = pk_offline_remove_triggers (TRUE, error) && pk_offline_remove_record (error);
 	pk_offline_changed ();
 	return ret;
 }
@@ -1189,11 +1084,17 @@ pk_offline_handle_transaction (PkRoleEnum role, PkBitfield transaction_flags, Pk
 
 	switch (role) {
 	case PK_ROLE_ENUM_GET_UPDATES: {
-		/* if there are no updates then the scheduled one is of no use, and
-		 * the UI should not offer update & reboot */
+		/* Without any updates left, a scheduled update is of no use and
+		 * the UI should not offer update & reboot. A scheduled system
+		 * upgrade stays, and a damaged record is removed as nobody can
+		 * apply it. */
+		PkOfflineKind kind;
 		g_autoptr(GPtrArray) updates = pk_results_get_package_array (results);
-		if (success && updates->len == 0)
-			ret = pk_offline_invalidate (PK_OFFLINE_KIND_UPDATE, &error);
+
+		if (success && updates->len == 0 &&
+		    (!pk_offline_get_scheduled (&kind, NULL, NULL, NULL, NULL, NULL, NULL) ||
+		     kind == PK_OFFLINE_KIND_UPDATE))
+			ret = pk_offline_invalidate_all (&error);
 		break;
 	}
 	case PK_ROLE_ENUM_REPO_SET_DATA:
@@ -1324,8 +1225,13 @@ pk_offline_scheduled_to_variant (void)
 	g_auto(GStrv) package_ids = NULL;
 
 	g_variant_dict_init (&dict, NULL);
-	if (pk_offline_get_scheduled (&kind, &triggered, &action, &transaction_flags, &error) &&
-	    pk_offline_get_pending (&package_ids, &upgrade_id, NULL, &error)) {
+	if (pk_offline_get_scheduled (&kind,
+				      &triggered,
+				      &action,
+				      &transaction_flags,
+				      &package_ids,
+				      &upgrade_id,
+				      &error)) {
 		g_variant_dict_insert (&dict, "kind", "u", (guint32) kind);
 		if (kind == PK_OFFLINE_KIND_UPDATE)
 			g_variant_dict_insert (&dict, "package-ids", "^as", package_ids);
