@@ -19,37 +19,49 @@
 
 
 __pkgcli_commandlist="
-    backend
-    history
-    search
-    list
-    show
-    list-dependencies
-    list-requiring
-    what-provides
-    files
-    list-updates
-    show-update
-    resolve
-    organization
-    show-os-upgrade
-    last-time
-    refresh
-    install
-    remove
-    update
-    upgrade
-    download
-    offline-update
-    trust-key
-    repair
-    yield
-    repo-list
-    repo-enable
-    repo-disable
-    repo-remove
-    monitor
-    "
+	backend
+	history
+	search
+	list
+	show
+	list-dependencies
+	list-requiring
+	what-provides
+	files
+	list-updates
+	show-update
+	resolve
+	organization
+	list-os-upgrades
+	last-time
+	refresh
+	install
+	remove
+	update
+	upgrade-os
+	download
+	offline-update
+	trust-key
+	repair
+	yield
+	repo-list
+	repo-enable
+	repo-disable
+	repo-remove
+	monitor
+	"
+
+__pkgcli_global_options="
+	--version
+	--help
+	--quiet
+	--verbose
+	--json
+	--no-color
+	--yes
+	--filter
+	--background
+	"
 
 __pkgclicomp ()
 {
@@ -69,24 +81,34 @@ __pkgclicomp ()
 	return
 }
 
-_pkgcli_search ()
+# Completes the options of a command, and its first argument if that is one of
+# a fixed set of words.
+#   $1: the options of the command
+#   $2: the words that are valid as first argument, if any
+#   $3: the index of the command in COMP_WORDS
+__pkgcli_command ()
 {
-	local i c=1 command
+	local i c=$(($3 + 1)) has_argument=
+
+	case "${COMP_WORDS[COMP_CWORD]}" in
+	--*=*) COMPREPLY=(); return ;;
+	-*)    __pkgclicomp "$1 --help"; return ;;
+	esac
+
+	# the words are only offered for the first argument
 	while [ $c -lt $COMP_CWORD ]; do
 		i="${COMP_WORDS[c]}"
 		case "$i" in
-            name|details|group|file)
-			command="$i"
-			break
-			;;
+		-*) ;;
+		*)  has_argument=1; break ;;
 		esac
-		c=$((++c))
+		c=$((c + 1))
 	done
-
-	if [ $c -eq $COMP_CWORD -a -z "$command" ]; then
-        __pkgclicomp "name details group file"
-    fi
-    return
+	if [ -z "$has_argument" -a -n "$2" ]; then
+		__pkgclicomp "$2"
+	else
+		COMPREPLY=()
+	fi
 }
 
 _pkgcli ()
@@ -96,41 +118,43 @@ _pkgcli ()
 	while [ $c -lt $COMP_CWORD ]; do
 		i="${COMP_WORDS[c]}"
 		case "$i" in
-		--version|--help|--verbose|-v|-n|-h|-?) ;;
+		# the filter is the only global option that takes a value
+		--filter|-f) c=$((c + 1)) ;;
+		-*) ;;
 		*) command="$i"; break ;;
 		esac
-		c=$((++c))
+		c=$((c + 1))
 	done
 
-    if [ $c -eq $COMP_CWORD -a -z "$command" ]; then
+	if [ -z "$command" ]; then
+		# the value of the filter option is free text
+		case "${COMP_WORDS[COMP_CWORD-1]}" in
+		--filter|-f) COMPREPLY=(); return ;;
+		esac
+
 		case "${COMP_WORDS[COMP_CWORD]}" in
 		--*=*) COMPREPLY=() ;;
-		--*)   __pkgclicomp "
-			--version
-			--filter
-			--verbose
-            --help
-			"
-			;;
-        -*) __pkgclicomp "
-            -v
-            -n
-            -h
-            -?
-			--version
-			--verbose
-            --help
-            --filter
-            "
-            ;;
+		-*)    __pkgclicomp "$__pkgcli_global_options" ;;
 		*)     __pkgclicomp "$__pkgcli_commandlist" ;;
 		esac
 		return
 	fi
 
 	case "$command" in
-	search)      _pkgcli_search ;;
-	*)           COMPREPLY=() ;;
+	search)            __pkgcli_command "" "name details file group" $c ;;
+	history)           __pkgcli_command "--details" "" $c ;;
+	list-dependencies) __pkgcli_command "--recursive" "" $c ;;
+	list-requiring)    __pkgcli_command "--recursive" "" $c ;;
+	refresh)           __pkgcli_command "--cache-age" "force" $c ;;
+	install)           __pkgcli_command "--download-only --allow-downgrade
+	                                     --allow-reinstall --allow-untrusted
+	                                     --no-autoremove" "" $c ;;
+	remove)            __pkgcli_command "--no-autoremove --purge" "" $c ;;
+	update)            __pkgcli_command "--download-only --allow-downgrade --purge" "" $c ;;
+	upgrade-os)        __pkgcli_command "--download-only --offline" "" $c ;;
+	offline-update)    __pkgcli_command "" "prepare trigger cancel status" $c ;;
+	repo-remove)       __pkgcli_command "--autoremove" "" $c ;;
+	*)                 __pkgcli_command "" "" $c ;;
 	esac
 }
 
