@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "Language-Team: Friulian <https://hosted.weblate.org/projects/packagekit/translations/fur/>\n"
 "Language: fur\n"
 "MIME-Version: 1.0\n"
@@ -17,40 +17,40 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
-#: client/pk-offline-update.c:166
+#: client/pk-offline-update.c:167
 #, c-format
 msgid "%i%%"
 msgstr ""
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing OS upgrades
-#: client/pk-offline-update.c:172
+#: client/pk-offline-update.c:173
 msgid "Installing System Upgrade"
 msgstr "Instalazion avanzament di sisteme"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing updates
-#: client/pk-offline-update.c:176
+#: client/pk-offline-update.c:177
 msgid "Installing Updates"
 msgstr "Instalazion inzornaments"
 
 #. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:207
-msgid "Rebooting after installing updates…"
-msgstr "Si torne a inviâ daspò la instalazion dai inzornaments…"
-
-#. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:246
+#: client/pk-offline-update.c:214
 msgid "Shutting down after installing updates…"
 msgstr "Si distude daspò la instalazion dai inzornaments…"
 
+#. TRANSLATORS: we've finished doing offline updates
+#: client/pk-offline-update.c:217
+msgid "Rebooting after installing updates…"
+msgstr "Si torne a inviâ daspò la instalazion dai inzornaments…"
+
 #. TRANSLATORS: we've started doing offline updates
-#: client/pk-offline-update.c:392
+#: client/pk-offline-update.c:434
 msgid "Installing updates; this could take a while..."
 msgstr "Instalazion dai inzornaments; al podarès tirâle a dilunc..."
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
-#: client/pk-offline-update.c:430
+#: client/pk-offline-update.c:465
 #, fuzzy
 #| msgid "Installing system upgrade; this could take a while..."
 msgid "Installing operating system upgrade; this could take a while..."
@@ -63,319 +63,346 @@ msgid "The daemon crashed mid-transaction!"
 msgstr "Il demoni al è colassât tal mieç de transazion!"
 
 #. TRANSLATORS: command line argument, do we just download or apply changes
-#: client/pkgc-manage.c:44
-msgid "Prepare the transaction by downloading packages only"
-msgstr "Prepare la transazion dome discjariant i pachets"
+#: client/pkgc-manage.c:83
+msgid "Only download the packages, do not change anything"
+msgstr ""
+
+#. TRANSLATORS: command line argument, apply the changes in the offline update mode
+#: client/pkgc-manage.c:90
+msgid "Download everything and schedule it to be applied offline, while the system restarts"
+msgstr ""
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
-#: client/pkgc-manage.c:51
+#: client/pkgc-manage.c:97
 #, fuzzy
 msgid "Allow package downgrades"
 msgstr "Permet di regredî i pachets vie pe transazion"
 
 #. TRANSLATORS: command line argument, do we allow package re-installations
-#: client/pkgc-manage.c:58
+#: client/pkgc-manage.c:104
 #, fuzzy
 msgid "Allow package re-installations"
 msgstr "Permet di tornâ a instalâ i pachets vie pe transazion"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:65
+#: client/pkgc-manage.c:111
 #, fuzzy
 msgid "Allow installation of untrusted packages"
 msgstr "Instale une version plui vecje dal pachet instalât"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:72
+#: client/pkgc-manage.c:118
 #, fuzzy
 #| msgid "Automatically remove unused dependencies"
 msgid "Do not automatically remove unused dependencies"
 msgstr "Gjave in automatic lis dipendencis no dopradis"
 
 #. TRANSLATORS: command line argument, remove configuration files too
-#: client/pkgc-manage.c:79
+#: client/pkgc-manage.c:125
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
 msgstr ""
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "Maximum metadata cache age in seconds (default: 3 days)"
 msgstr ""
 
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "SECONDS"
 msgstr ""
 
-#: client/pkgc-manage.c:156
+#: client/pkgc-manage.c:204
 #, fuzzy
 #| msgid "Please restart the computer to complete the update."
 msgid "A system restart is required to complete the changes."
 msgstr "Par plasê, torne invie il computer par completâ l'inzornament."
 
-#: client/pkgc-manage.c:161
+#: client/pkgc-manage.c:209
 #, fuzzy
 #| msgid "Please logout and login to complete the update."
 msgid "You need to log out and back in to complete the changes."
 msgstr "Par plasê, jes e torne jentre par completâ l'inzornament."
 
-#: client/pkgc-manage.c:167
+#: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli refresh
-#: client/pkgc-manage.c:250
+#: client/pkgc-manage.c:298
 #, fuzzy
 msgid "Refresh the package metadata cache."
 msgstr "Inzorne la cache"
 
-#: client/pkgc-manage.c:276
+#: client/pkgc-manage.c:324
 msgid "Package metadata refreshed"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli install
-#: client/pkgc-manage.c:301
+#: client/pkgc-manage.c:349
 msgid "Install one or more packages or local package files."
 msgstr ""
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
 #. TRANSLATORS: We were unable to find a package for installation.
-#: client/pkgc-manage.c:363 client/pkgc-manage.c:377
+#: client/pkgc-manage.c:411 client/pkgc-manage.c:425
 #, fuzzy, c-format
 msgid "Could not find any available package: %s"
 msgstr "Chest strument nol à podût cjatâ cualsisei pachet disponibil: %s"
 
-#: client/pkgc-manage.c:382
+#: client/pkgc-manage.c:430
 #, fuzzy
 msgid "The selected package is already installed."
 msgstr "I pachets chi sot a son stâts instalâts:"
 
-#: client/pkgc-manage.c:438 client/pkgc-util.c:1702
+#: client/pkgc-manage.c:486 client/pkgc-util.c:1702
 #, fuzzy, c-format
 msgid "Package not found: %s"
 msgstr "Pachet no cjatât"
 
 #. TRANSLATORS: Description for pkgcli remove
-#: client/pkgc-manage.c:479
+#: client/pkgc-manage.c:527
 msgid "Remove one or more packages from the system."
 msgstr ""
 
-#: client/pkgc-manage.c:500
+#: client/pkgc-manage.c:548
 #, fuzzy, c-format
 msgid "Could not find installed packages: %s"
 msgstr "Chest strument nol à podût cjatâ il pachet: %s"
 
 #. TRANSLATORS: Description for pkgcli download
-#: client/pkgc-manage.c:542
+#: client/pkgc-manage.c:590
 msgid "Download packages to the specified directory without installing."
 msgstr ""
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
-#: client/pkgc-manage.c:555 client/pkgc-query.c:545 client/pkgc-query.c:889
+#: client/pkgc-manage.c:603 client/pkgc-query.c:545 client/pkgc-query.c:889
 #, fuzzy, c-format
 msgid "Could not find packages: %s"
 msgstr "Chest strument nol à podût cjatâ il pachet: %s"
 
-#: client/pkgc-manage.c:563
+#: client/pkgc-manage.c:611
 #, c-format
 msgid "Directory does not exist: %s"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli update
-#: client/pkgc-manage.c:607
+#: client/pkgc-manage.c:655
 msgid "Update all packages or specific packages to their latest versions."
 msgstr ""
 
-#: client/pkgc-manage.c:630
+#: client/pkgc-manage.c:678
 #, fuzzy, c-format
 msgid "Could not find packages to update: %s"
 msgstr "Chest strument nol à podût cjatâ il pachet: %s"
 
-#: client/pkgc-manage.c:660 client/pkgc-manage.c:934
+#: client/pkgc-manage.c:708 client/pkgc-manage.c:1035
 #, fuzzy, c-format
 msgid "Failed to get updates: %s"
 msgstr "No si è rivâts a otignî il stât dal demoni"
 
-#: client/pkgc-manage.c:672 client/pkgc-manage.c:942
+#: client/pkgc-manage.c:720 client/pkgc-manage.c:1043
 #, fuzzy
 msgid "No packages require updating"
 msgstr "Nissun pachet al à bisugne di inzornâsi ae gnove version."
 
+#: client/pkgc-manage.c:758 client/pkgc-manage.c:895
+#, fuzzy
+msgid "No offline update is scheduled."
+msgstr "Nete il messaç di inzornament fûr rêt"
+
+#: client/pkgc-manage.c:761
+#, fuzzy, c-format
+msgid "Failed to trigger offline update: %s"
+msgstr "Fâs tacâ i inzornaments fûr rêt"
+
+#: client/pkgc-manage.c:765
+#, fuzzy
+msgid "Offline update triggered. It is applied on the next boot."
+msgstr "Fâs tacâ i inzornaments fûr rêt"
+
+#. TRANSLATORS: Do not translate "offline-update trigger"
+#: client/pkgc-manage.c:786
+msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
+msgstr ""
+
+#: client/pkgc-manage.c:792
+msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
+msgstr ""
+
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
-#: client/pkgc-manage.c:708
+#: client/pkgc-manage.c:816
 msgid ""
 "Upgrade the operating system to the release with the given upgrade ID.\n"
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
 
-#: client/pkgc-manage.c:750
+#. TRANSLATORS: two command line options that exclude each other
+#: client/pkgc-manage.c:829
+#, c-format
+msgid "The options %s and %s can not be used together."
+msgstr ""
+
+#: client/pkgc-manage.c:876
 #, fuzzy, c-format
-msgid "Failed to read offline update action: %s"
+msgid "Failed to read the offline update status: %s"
 msgstr "Fâs tacâ i inzornaments fûr rêt"
 
-#: client/pkgc-manage.c:760
-#, fuzzy
-msgid "Offline update is not triggered."
-msgstr "Nete il messaç di inzornament fûr rêt"
-
-#: client/pkgc-manage.c:769
+#: client/pkgc-manage.c:885
 #, fuzzy, c-format
 msgid "Offline update is triggered. Action after update: %s"
 msgstr "Fâs tacâ i inzornaments fûr rêt"
 
-#. TRANSLATORS: Packages that were prepared for an offline update
-#: client/pkgc-manage.c:780
-#, fuzzy
-msgid "Prepared packages:"
-msgstr "Inzornaments preparâts:"
+#: client/pkgc-manage.c:888
+msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
+msgstr ""
 
-#: client/pkgc-manage.c:794
+#: client/pkgc-manage.c:892
 #, fuzzy
-msgid "No offline update is prepared."
+msgid "Offline update is scheduled, but not triggered."
 msgstr "Nete il messaç di inzornament fûr rêt"
 
-#: client/pkgc-manage.c:797
-#, fuzzy, c-format
-msgid "Failed to read prepared offline updates: %s"
-msgstr "Fâs tacâ i inzornaments fûr rêt"
+#. TRANSLATORS: Packages that are scheduled for an offline update
+#: client/pkgc-manage.c:909
+#, fuzzy
+msgid "Scheduled packages:"
+msgstr "Inzornaments preparâts:"
 
-#: client/pkgc-manage.c:808
+#. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
+#: client/pkgc-manage.c:925
+#, fuzzy, c-format
+#| msgid "Getting system upgrades"
+msgid "Scheduled system upgrade: %s"
+msgstr "Recupar avanzaments di sisteme"
+
+#: client/pkgc-manage.c:931
 #, fuzzy
 msgid "No results from last offline update available."
 msgstr "Daûr a discjariâ lis informazions sul inzornament"
 
-#: client/pkgc-manage.c:815
+#: client/pkgc-manage.c:938
 #, fuzzy, c-format
 msgid "Last offline update failed: %s: %s"
 msgstr "Nete il messaç di inzornament fûr rêt"
 
-#: client/pkgc-manage.c:822
+#: client/pkgc-manage.c:945
 #, fuzzy
 msgid "Last offline update completed successfully"
 msgstr "Nete il messaç di inzornament fûr rêt"
 
-#: client/pkgc-manage.c:832
+#: client/pkgc-manage.c:955
 #, fuzzy, c-format
 msgid "Updated: %s"
 msgstr "Inzornât"
 
-#: client/pkgc-manage.c:856
-#, fuzzy, c-format
-msgid "Failed to trigger offline update: %s"
-msgstr "Fâs tacâ i inzornaments fûr rêt"
-
-#: client/pkgc-manage.c:860
-msgid "Offline update scheduled. System will update on next reboot."
-msgstr ""
-
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
-#: client/pkgc-manage.c:880
+#: client/pkgc-manage.c:979
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
 "You can select one of these requests:\n"
-"  prepare - prepare an offline update and trigger it (default)\n"
-"  trigger - trigger a (manually prepared) offline update\n"
-"  cancel  - cancel a planned offline update\n"
-"  status  - show status information about a prepared or finished offline update"
+"  prepare - download all updates and schedule them as offline update (default)\n"
+"  trigger - make the next boot apply the scheduled offline update\n"
+"  cancel  - cancel the scheduled offline update\n"
+"  status  - show status information about a scheduled or finished offline update"
 msgstr ""
 
-#: client/pkgc-manage.c:902
+#: client/pkgc-manage.c:1006
 #, fuzzy, c-format
 msgid "Failed to cancel offline update: %s"
 msgstr "No si è rivâts a analizâ i argoments"
 
-#: client/pkgc-manage.c:906
+#: client/pkgc-manage.c:1010
 #, fuzzy
 msgid "Offline update cancelled"
 msgstr "Nete il messaç di inzornament fûr rêt"
 
-#: client/pkgc-manage.c:963
+#: client/pkgc-manage.c:1064
 #, fuzzy, c-format
 msgid "Unknown offline-update request: %s"
 msgstr "Nete il messaç di inzornament fûr rêt"
 
 #. TRANSLATORS: Description for pkgcli trust-key
-#: client/pkgc-manage.c:984
+#: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1019
+#: client/pkgc-manage.c:1120
 msgid "Attempt to repair the package management system."
 msgstr ""
 
-#: client/pkgc-manage.c:1035
+#: client/pkgc-manage.c:1136
 msgid "System repaired successfully"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli yield
-#: client/pkgc-manage.c:1057
+#: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1067
+#: client/pkgc-manage.c:1168
 #, fuzzy, c-format
 msgid "Failed to make the daemon yield: %s"
 msgstr "No si è rivâts a cjariâ il motôr di gjestion"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1087
+#: client/pkgc-manage.c:1188
 msgid "Refresh package metadata"
 msgstr ""
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1094
+#: client/pkgc-manage.c:1195
 #, fuzzy
 msgid "Install packages"
 msgstr "Instale pachet"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1101
+#: client/pkgc-manage.c:1202
 #, fuzzy
 msgid "Remove packages"
 msgstr "Gjave pachet"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1108
+#: client/pkgc-manage.c:1209
 #, fuzzy
 msgid "Update packages"
 msgstr "Inzornament dai pachets"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1115
+#: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1122
+#: client/pkgc-manage.c:1223
 #, fuzzy
 msgid "Download packages"
 msgstr "Daûr a discjariâ i pachets"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1129
+#: client/pkgc-manage.c:1230
 #, fuzzy
 msgid "Manage offline system updates"
 msgstr "No son pachets di inzornâ"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
-#: client/pkgc-manage.c:1136
+#: client/pkgc-manage.c:1237
 #, fuzzy
 msgid "Trust a package signing key"
 msgstr "Instalazion firme"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1143
+#: client/pkgc-manage.c:1244
 #, fuzzy
 msgid "Repair package system"
 msgstr "Comede il sisteme"
 
 #. TRANSLATORS: Description for yield command in pkgcli help
-#: client/pkgc-manage.c:1150
+#: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
@@ -1286,15 +1313,56 @@ msgstr "La autenticazion e je necessarie par instalâ software"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install untrusted or
-#. unrecognised packages, as allowing users to do this without a
-#. password would be a massive security hole.
+#. unrecognised packages from a repository, as allowing users to do
+#. this without a password would be a massive security hole.
+#. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:59
-msgid "Install untrusted local file"
+#: data/policy/org.freedesktop.packagekit.policy.in:60
+#, fuzzy
+#| msgid "Install signed package"
+msgid "Install untrusted package"
+msgstr "Instale pachet firmât"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:61
+msgid "Authentication is required to install untrusted software"
+msgstr "La autenticazion e je necessarie par instalâ software no fidât"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file. Unlike a package from a repository, the file is
+#. something the user brought along: even with a valid signature
+#. it can be an outdated version with known security issues, or
+#. come from a source the administrator never enabled.
+#. - This is not retained, as whoever may do this without a password
+#. can choose what gets installed on the system as root.
+#: data/policy/org.freedesktop.packagekit.policy.in:81
+#, fuzzy
+#| msgid "Install package"
+msgid "Install local package file"
+msgstr "Instale pachet"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:82
+#, fuzzy
+#| msgid "Authentication is required to install software"
+msgid "Authentication is required to install a local package file"
+msgstr "La autenticazion e je necessarie par instalâ software"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file that is not trusted. Nothing is known about where
+#. such a file comes from, and its scripts run as root, so allowing
+#. this without a password is equivalent to handing out root access.
+#. - This is not retained as each package should be authenticated.
+#: data/policy/org.freedesktop.packagekit.policy.in:99
+#, fuzzy
+#| msgid "Install untrusted local file"
+msgid "Install untrusted local package file"
 msgstr "Instale il file locâl no fidât"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:60
-msgid "Authentication is required to install untrusted software"
+#: data/policy/org.freedesktop.packagekit.policy.in:100
+#, fuzzy
+#| msgid "Authentication is required to install untrusted software"
+msgid "Authentication is required to install an untrusted local package file"
 msgstr "La autenticazion e je necessarie par instalâ software no fidât"
 
 #. SECURITY
@@ -1303,11 +1371,11 @@ msgstr "La autenticazion e je necessarie par instalâ software no fidât"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:78
+#: data/policy/org.freedesktop.packagekit.policy.in:118
 msgid "Install already installed package again"
 msgstr "Torne instale il pachet za instalât"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:79
+#: data/policy/org.freedesktop.packagekit.policy.in:119
 msgid "Authentication is required to reinstall software"
 msgstr "La autenticazion e je necessarie par tornâ a instalâ software"
 
@@ -1317,11 +1385,11 @@ msgstr "La autenticazion e je necessarie par tornâ a instalâ software"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:96
+#: data/policy/org.freedesktop.packagekit.policy.in:136
 msgid "Install older version of installed package"
 msgstr "Instale une version plui vecje dal pachet instalât"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:97
+#: data/policy/org.freedesktop.packagekit.policy.in:137
 msgid "Authentication is required to downgrade software"
 msgstr "La autenticazion e je necessarie par regredî software"
 
@@ -1330,11 +1398,11 @@ msgstr "La autenticazion e je necessarie par regredî software"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:114
+#: data/policy/org.freedesktop.packagekit.policy.in:154
 msgid "Trust a key used for signing software"
 msgstr "Fidâsi di une clâf doprade par firmâ il software"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:115
+#: data/policy/org.freedesktop.packagekit.policy.in:155
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "La autenticazion e je necessarie par considerâ fidade une clâf doprade par firmâ software"
 
@@ -1343,11 +1411,11 @@ msgstr "La autenticazion e je necessarie par considerâ fidade une clâf doprade
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:131
+#: data/policy/org.freedesktop.packagekit.policy.in:171
 msgid "Accept EULA"
 msgstr "Acete EULA"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:132
+#: data/policy/org.freedesktop.packagekit.policy.in:172
 msgid "Authentication is required to accept a EULA"
 msgstr "La autenticazion e je necessarie par acetâ une EULA"
 
@@ -1364,11 +1432,11 @@ msgstr "La autenticazion e je necessarie par acetâ une EULA"
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:195 src/pk-direct.c:464
 msgid "Remove package"
 msgstr "Gjave pachet"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:156
+#: data/policy/org.freedesktop.packagekit.policy.in:196
 msgid "Authentication is required to remove software"
 msgstr "La autenticazion e je necessarie par gjavâ software"
 
@@ -1378,11 +1446,11 @@ msgstr "La autenticazion e je necessarie par gjavâ software"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:174
+#: data/policy/org.freedesktop.packagekit.policy.in:214
 msgid "Update software"
 msgstr "Inzorne software"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:175
+#: data/policy/org.freedesktop.packagekit.policy.in:215
 msgid "Authentication is required to update software"
 msgstr "La autenticazion e je necessarie par inzornâ software"
 
@@ -1390,33 +1458,33 @@ msgstr "La autenticazion e je necessarie par inzornâ software"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:190
+#: data/policy/org.freedesktop.packagekit.policy.in:230
 msgid "Change software repository parameters"
 msgstr "Cambie i parametris dal dipuesit software"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:191
+#: data/policy/org.freedesktop.packagekit.policy.in:231
 msgid "Authentication is required to change software repository parameters"
 msgstr "La autenticazion e je necessarie par cambiâ i parametris di un dipuesit software"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:205
+#: data/policy/org.freedesktop.packagekit.policy.in:245
 msgid "Refresh system repositories"
 msgstr "Inzorne i dipuesits di sisteme"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:206
+#: data/policy/org.freedesktop.packagekit.policy.in:246
 msgid "Authentication is required to refresh the system repositories"
 msgstr "La autenticazion e je necessarie par inzornâ i dipuesits di sisteme"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:220
+#: data/policy/org.freedesktop.packagekit.policy.in:260
 msgid "Set network proxy"
 msgstr "Stabilìs proxy di rêt"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:221
+#: data/policy/org.freedesktop.packagekit.policy.in:261
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "La autenticazion e je necessarie par stabilî il proxy di rêt doprât par discjariâ software"
 
@@ -1424,12 +1492,14 @@ msgstr "La autenticazion e je necessarie par stabilî il proxy di rêt doprât p
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:236
+#. - If untrusted packages are allowed for the upgrade, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:278
 #, fuzzy
 msgid "Upgrade the operating system"
 msgstr "Avanze di version il sisteme"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:237
+#: data/policy/org.freedesktop.packagekit.policy.in:279
 msgid "Authentication is required to upgrade the operating system"
 msgstr "La autenticazion e je necessarie par avanzâ di version il sisteme operatîf"
 
@@ -1437,40 +1507,60 @@ msgstr "La autenticazion e je necessarie par avanzâ di version il sisteme opera
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:252
+#. - If untrusted packages are allowed for the repair, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:296
 msgid "Repair System"
 msgstr "Comede il sisteme"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:253
+#: data/policy/org.freedesktop.packagekit.policy.in:297
 msgid "Authentication is required to repair the installed software"
 msgstr "La autenticazion e je necessarie par comedâ il software instalât"
 
 #. SECURITY:
-#. - Normal users are able to ask updates to be installed at
-#. early boot time without a password.
-#. SECURITY:
-#. - Normal users require admin authentication to upgrade the system
-#. to a new distribution since this can make the system unbootable or
-#. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:267
-#: data/policy/org.freedesktop.packagekit.policy.in:283
-msgid "Trigger offline updates"
-msgstr "Fâs tacâ i inzornaments fûr rêt"
+#. - Normal users are able to schedule updates to be installed
+#. offline, and to cancel updates again, without a password.
+#: data/policy/org.freedesktop.packagekit.policy.in:311
+#, fuzzy
+msgid "Schedule or cancel offline updates"
+msgstr "No si è rivâts a analizâ i argoments"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:268
-#: data/policy/org.freedesktop.packagekit.policy.in:284
-msgid "Authentication is required to trigger offline updates"
+#: data/policy/org.freedesktop.packagekit.policy.in:312
+#, fuzzy
+#| msgid "Authentication is required to trigger offline updates"
+msgid "Authentication is required to schedule or cancel offline updates"
 msgstr "La autenticazion e je necessarie par fâ partî i inzornaments fûr rêt"
 
 #. SECURITY:
-#. - Normal users are able to clear the updates message that is
-#. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:298
-msgid "Clear offline update message"
-msgstr "Nete il messaç di inzornament fûr rêt"
+#. - Normal users require admin authentication to upgrade the system
+#. to a new distribution since this can make the system unbootable or
+#. stop other applications from working. Cancelling an upgrade that
+#. an admin has scheduled needs the same authentication.
+#: data/policy/org.freedesktop.packagekit.policy.in:328
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Schedule or cancel an offline upgrade of the operating system"
+msgstr "La autenticazion e je necessarie par avanzâ di version il sisteme operatîf"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:299
-msgid "Authentication is required to clear the offline updates message"
+#: data/policy/org.freedesktop.packagekit.policy.in:329
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
+msgstr "La autenticazion e je necessarie par avanzâ di version il sisteme operatîf"
+
+#. SECURITY:
+#. - Normal users are able to clear the results of the last offline
+#. update, which are shown once it has been applied.
+#: data/policy/org.freedesktop.packagekit.policy.in:343
+#, fuzzy
+#| msgid "Trigger offline updates"
+msgid "Clear the results of offline updates"
+msgstr "Fâs tacâ i inzornaments fûr rêt"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:344
+#, fuzzy
+#| msgid "Authentication is required to clear the offline updates message"
+msgid "Authentication is required to clear the results of offline updates"
 msgstr "La autenticazion e je necessarie par netâ il messaç di inzornament fûr rêt"
 
 #: lib/pk-console-private.c:737
@@ -1549,7 +1639,7 @@ msgstr "Daûr a gjavâ i pachets"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1205
 msgid "Downloading packages"
 msgstr "Daûr a discjariâ i pachets"
 
@@ -1682,282 +1772,282 @@ msgid "Show debugging options"
 msgstr "Mostre opzions di debug"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:935
+#: lib/pk-enum.c:936
 msgid "Blocked"
 msgstr "Blocât"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:939 lib/pk-enum.c:1057
+#: lib/pk-enum.c:940 lib/pk-enum.c:1058
 msgid "Installed"
 msgstr "Instalât"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:943
+#: lib/pk-enum.c:944
 msgid "Available"
 msgstr "Disponibil"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:947
+#: lib/pk-enum.c:948
 #, fuzzy
 msgid "Install"
 msgstr "Instalât"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:951
+#: lib/pk-enum.c:952
 #, fuzzy
 msgid "Remove"
 msgstr "Gjavât"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:955
+#: lib/pk-enum.c:956
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "Tornât a instalâ"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:959
+#: lib/pk-enum.c:960
 #, fuzzy
 msgid "Obsolete"
 msgstr "Deventât sorpassât"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:963
+#: lib/pk-enum.c:964
 #, fuzzy
 msgid "Downgrade"
 msgstr "Discjariât"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:967
+#: lib/pk-enum.c:968
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "Al inzorne"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:971
+#: lib/pk-enum.c:972
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "Sigurece"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:975
+#: lib/pk-enum.c:976
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "Miorament"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1000
+#: lib/pk-enum.c:1001
 msgid "Downloading"
 msgstr "Discjariament"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1004
+#: lib/pk-enum.c:1005
 msgid "Updating"
 msgstr "Inzornament"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
+#: lib/pk-enum.c:1009 lib/pk-enum.c:1144
 msgid "Installing"
 msgstr "Instalazion"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
+#: lib/pk-enum.c:1013 lib/pk-enum.c:1140
 msgid "Removing"
 msgstr "Rimozion"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:1017
 msgid "Cleaning up"
 msgstr "Netisie"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:1021
 msgid "Obsoleting"
 msgstr "Si rint sorpassât"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:1025
 msgid "Reinstalling"
 msgstr "Si torne a instalâ"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1049
+#: lib/pk-enum.c:1050
 msgid "Downloaded"
 msgstr "Discjariât"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1053
+#: lib/pk-enum.c:1054
 msgid "Updated"
 msgstr "Inzornât"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1061
+#: lib/pk-enum.c:1062
 msgid "Removed"
 msgstr "Gjavât"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1065
+#: lib/pk-enum.c:1066
 msgid "Cleaned up"
 msgstr "Netât"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1069
+#: lib/pk-enum.c:1070
 msgid "Obsoleted"
 msgstr "Deventât sorpassât"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1074
 msgid "Reinstalled"
 msgstr "Tornât a instalâ"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1098
+#: lib/pk-enum.c:1099
 msgid "Unknown role type"
 msgstr "Gjenar di azion no cognossût"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1102
+#: lib/pk-enum.c:1103
 msgid "Getting dependencies"
 msgstr "Recupar des dipendencis"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1106
+#: lib/pk-enum.c:1107
 msgid "Getting update details"
 msgstr "Recupar dai detais di inzornament"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1111
+#: lib/pk-enum.c:1112
 msgid "Getting details"
 msgstr "Recupar dai detais"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1115
+#: lib/pk-enum.c:1116
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "Recupar des dipendencis"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1119
+#: lib/pk-enum.c:1120
 msgid "Getting updates"
 msgstr "Recupar dai inzornaments"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1123
+#: lib/pk-enum.c:1124
 msgid "Searching by details"
 msgstr "Ricercje par detais"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1127
+#: lib/pk-enum.c:1128
 msgid "Searching by file"
 msgstr "Ricercje par file"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1131
+#: lib/pk-enum.c:1132
 msgid "Searching groups"
 msgstr "Ricercje par grups"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1135
+#: lib/pk-enum.c:1136
 msgid "Searching by name"
 msgstr "Ricercje par non"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1147
+#: lib/pk-enum.c:1148
 msgid "Installing files"
 msgstr "Instalazion dai file"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1151
+#: lib/pk-enum.c:1152
 msgid "Refreshing cache"
 msgstr "Inzornament de cache"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1155
+#: lib/pk-enum.c:1156
 msgid "Updating packages"
 msgstr "Inzornament dai pachets"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1159
+#: lib/pk-enum.c:1160
 msgid "Canceling"
 msgstr "Anulament"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1163
+#: lib/pk-enum.c:1164
 msgid "Getting repositories"
 msgstr "Recupar dai dipuesits"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1167
+#: lib/pk-enum.c:1168
 msgid "Modifying repository"
 msgstr "Modifiche dipuesit"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1172
 msgid "Setting data"
 msgstr "Impostazion dai dâts"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1176
 msgid "Removing repository"
 msgstr "Rimozion dal dipuesit"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1180
 msgid "Resolving"
 msgstr "Risoluzion"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1185
 msgid "Getting file list"
 msgstr "Recupar liste dai file"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1189
 msgid "Getting provides"
 msgstr "Recupar dai pachets furnîts"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1193
 msgid "Trusting signing key"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1197
 msgid "Getting packages"
 msgstr "Recupar dai pachets"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1201
 msgid "Accepting EULA"
 msgstr "Acetazion EULA"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1209
 msgid "Getting system upgrades"
 msgstr "Recupar avanzaments di sisteme"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1212
+#: lib/pk-enum.c:1213
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "Recupar des transazions"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1216
+#: lib/pk-enum.c:1217
 #, fuzzy
 msgid "Upgrading the system"
 msgstr "Avanze di version il sisteme"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1221
 #, fuzzy
 msgid "Repairing system"
 msgstr "Comede il sisteme"
@@ -2158,158 +2248,171 @@ msgid "The transaction did not proceed."
 msgstr "La transazion no je stade eseguide."
 
 #. TRANSLATORS: this is a command alias
-#: src/pk-direct.c:98
+#: src/pk-direct.c:99
 #, c-format
 msgid "Alias to %s"
 msgstr "Alias a %s"
 
-#: src/pk-direct.c:165
+#: src/pk-direct.c:166
 msgid "Command not found, valid commands are:"
 msgstr "Comant no cjatât, i comants valits a son:"
 
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
-#: src/pk-direct.c:410 src/pk-main.c:123
+#: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
 msgstr "Motôr di gjestion dai pachets di doprâ, p.e. dnf"
 
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
 msgstr ""
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "Use this configuration file instead of the default"
 msgstr ""
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:432
+#: src/pk-direct.c:434
 msgid "Refresh the cache"
 msgstr "Inzorne la cache"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:437
+#: src/pk-direct.c:439
 msgid "Refresh the cache (forced)"
 msgstr "Inzorne la cache (sfuarçât)"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:442
+#: src/pk-direct.c:444
 msgid "Search by names"
 msgstr "Cîr par nons"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:447
+#: src/pk-direct.c:449
 msgid "Search by details"
 msgstr "Cîr par detais"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:452
+#: src/pk-direct.c:454
 msgid "Search by files"
 msgstr "Cîr par file"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:457
+#: src/pk-direct.c:459
 msgid "Install package"
 msgstr "Instale pachet"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:467
+#: src/pk-direct.c:469
 msgid "Set repository options"
 msgstr "Stabilìs opzions dal dipuesit"
 
 #. TRANSLATORS: program name
-#: src/pk-direct.c:478
+#: src/pk-direct.c:480
 msgid "PackageKit"
 msgstr "PackageKit"
 
 #. TRANSLATORS: the user didn't read the man page
-#: src/pk-direct.c:484
+#: src/pk-direct.c:486
 msgid "Failed to parse arguments"
 msgstr "No si è rivâts a analizâ i argoments"
 
 #. TRANSLATORS: probably not yet installed
-#: src/pk-direct.c:493
+#: src/pk-direct.c:495
 msgid "Failed to load the config file"
 msgstr "No si è rivâts a cjariâ il file di configurazion"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-direct.c:525
+#: src/pk-direct.c:531
 msgid "Failed to load the backend"
 msgstr "No si è rivâts a cjariâ il motôr di gjestion"
 
 #. TRANSLATORS: cannot unload the backend the user specified
-#: src/pk-direct.c:576
+#: src/pk-direct.c:582
 msgid "Failed to unload the backend"
 msgstr "No si è rivâts a molâ vie il motôr di gjestion"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
-#: src/pk-main.c:126
+#: src/pk-main.c:125
 msgid "Disable the idle timer"
 msgstr "Disabilite il contadôr di inativitât"
 
 #. TRANSLATORS: show version
-#: src/pk-main.c:129
+#: src/pk-main.c:128
 msgid "Show version and exit"
 msgstr "Mostre la version e jes"
 
 #. TRANSLATORS: exit after we've started up, used for user profiling
-#: src/pk-main.c:132
+#: src/pk-main.c:131
 msgid "Exit after a small delay"
 msgstr "Jes daspò un piçul ritart"
 
 #. TRANSLATORS: exit straight away, used for automatic profiling
-#: src/pk-main.c:135
+#: src/pk-main.c:134
 msgid "Exit after the engine has loaded"
 msgstr "Jes daspò che il motôr al è stât cjariât"
 
 #. TRANSLATORS: don't unset environment variables, used for debugging
-#: src/pk-main.c:138
+#: src/pk-main.c:137
 msgid "Don't clear environment on startup"
 msgstr "No sta netâ l'ambient al inviament"
 
 #. TRANSLATORS: describing the service that is running
-#: src/pk-main.c:163
+#: src/pk-main.c:162
 msgid "PackageKit service"
 msgstr "Servizi PackageKit"
 
 #. TRANSLATORS: The placeholder is an error message
-#: src/pk-main.c:192
+#: src/pk-main.c:191
 #, fuzzy, c-format
 msgid "Failed to load config file: %s"
 msgstr "No si è rivâts a cjariâ il file di configurazion"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:240
+#: src/pk-main.c:239
 #, fuzzy, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "No si è rivâts a analizâ i argoments"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:259
+#: src/pk-main.c:258
 #, fuzzy, c-format
 msgid "Failed to load the backend: %s"
 msgstr "No si è rivâts a cjariâ il motôr di gjestion"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2839
+#: src/pk-transaction.c:2758
 msgid "The software is not from a trusted source."
 msgstr "Il software al rive di une sorzint no fidade."
 
-#: src/pk-transaction.c:2847
+#: src/pk-transaction.c:2766
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "No sta inzornâ chest pachet, gjavât che tu sedis sigûr/sigure che al sedi afidabil."
 
-#: src/pk-transaction.c:2849
+#: src/pk-transaction.c:2768
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "No sta inzornâ chescj pachets, gjavât che tu sedis sigûr/sigure che a sedin afidabii."
 
-#: src/pk-transaction.c:2860
+#: src/pk-transaction.c:2779
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "No sta instalâ chest pachet, gjavât che tu sedis sigûr/sigure che al sedi afidabil."
 
-#: src/pk-transaction.c:2862
+#: src/pk-transaction.c:2781
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "No sta instalâ chescj pachets, gjavât che tu sedis sigûr/sigure che a sedin afidabii."
+
+#~ msgid "Prepare the transaction by downloading packages only"
+#~ msgstr "Prepare la transazion dome discjariant i pachets"
+
+#, fuzzy, c-format
+#~ msgid "Failed to read prepared offline updates: %s"
+#~ msgstr "Fâs tacâ i inzornaments fûr rêt"
+
+#~ msgid "Trigger offline updates"
+#~ msgstr "Fâs tacâ i inzornaments fûr rêt"
+
+#~ msgid "Clear offline update message"
+#~ msgstr "Nete il messaç di inzornament fûr rêt"
 
 #, fuzzy
 #~ msgid "Install a package signature for GPG verification."
@@ -2693,9 +2796,4 @@ msgstr "No sta instalâ chescj pachets, gjavât che tu sedis sigûr/sigure che a
 #, fuzzy
 #~| msgid "Trigger offline updates"
 #~ msgid "Trigger offline update"
-#~ msgstr "Fâs tacâ i inzornaments fûr rêt"
-
-#, fuzzy
-#~| msgid "Trigger offline updates"
-#~ msgid "Cancel offline update"
 #~ msgstr "Fâs tacâ i inzornaments fûr rêt"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "Language-Team: Malayalam <https://hosted.weblate.org/projects/packagekit/translations/ml/>\n"
 "Language: ml\n"
 "MIME-Version: 1.0\n"
@@ -17,43 +17,43 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
-#: client/pk-offline-update.c:166
+#: client/pk-offline-update.c:167
 #, c-format
 msgid "%i%%"
 msgstr ""
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing OS upgrades
-#: client/pk-offline-update.c:172
+#: client/pk-offline-update.c:173
 #, fuzzy
 msgid "Installing System Upgrade"
 msgstr "ഒപ്പു് ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing updates
-#: client/pk-offline-update.c:176
+#: client/pk-offline-update.c:177
 #, fuzzy
 msgid "Installing Updates"
 msgstr "പരിഷ്കാരങ്ങള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:207
+#: client/pk-offline-update.c:214
+msgid "Shutting down after installing updates…"
+msgstr ""
+
+#. TRANSLATORS: we've finished doing offline updates
+#: client/pk-offline-update.c:217
 #, fuzzy
 msgid "Rebooting after installing updates…"
 msgstr "പരിഷ്കാരങ്ങള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
-#. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:246
-msgid "Shutting down after installing updates…"
-msgstr ""
-
 #. TRANSLATORS: we've started doing offline updates
-#: client/pk-offline-update.c:392
+#: client/pk-offline-update.c:434
 msgid "Installing updates; this could take a while..."
 msgstr ""
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
-#: client/pk-offline-update.c:430
+#: client/pk-offline-update.c:465
 msgid "Installing operating system upgrade; this could take a while..."
 msgstr ""
 
@@ -64,314 +64,340 @@ msgid "The daemon crashed mid-transaction!"
 msgstr "ഡെമണ്‍ തകര്‍ന്നിരിക്കുന്നു!"
 
 #. TRANSLATORS: command line argument, do we just download or apply changes
-#: client/pkgc-manage.c:44
-msgid "Prepare the transaction by downloading packages only"
+#: client/pkgc-manage.c:83
+msgid "Only download the packages, do not change anything"
+msgstr ""
+
+#. TRANSLATORS: command line argument, apply the changes in the offline update mode
+#: client/pkgc-manage.c:90
+msgid "Download everything and schedule it to be applied offline, while the system restarts"
 msgstr ""
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
-#: client/pkgc-manage.c:51
+#: client/pkgc-manage.c:97
 #, fuzzy
 msgid "Allow package downgrades"
 msgstr "താഴെ പറയുന്ന പാക്കേജുകള്‍ ഡൌണ്‍ഗ്രേഡ് ചെയ്യേണ്ടതുണ്ടു്:"
 
 #. TRANSLATORS: command line argument, do we allow package re-installations
-#: client/pkgc-manage.c:58
+#: client/pkgc-manage.c:104
 #, fuzzy
 msgid "Allow package re-installations"
 msgstr "താഴെ പറയുന്ന പാക്കേജുകള്‍ വീണ്ടും ഇന്‍സ്റ്റോള്‍ ചെയ്യേണ്ടതുണ്ടു്:"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:65
+#: client/pkgc-manage.c:111
 #, fuzzy
 msgid "Allow installation of untrusted packages"
 msgstr "ഒപ്പിട്ട പാക്കേജ് ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:72
+#: client/pkgc-manage.c:118
 msgid "Do not automatically remove unused dependencies"
 msgstr ""
 
 #. TRANSLATORS: command line argument, remove configuration files too
-#: client/pkgc-manage.c:79
+#: client/pkgc-manage.c:125
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
 msgstr ""
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "Maximum metadata cache age in seconds (default: 3 days)"
 msgstr ""
 
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "SECONDS"
 msgstr ""
 
-#: client/pkgc-manage.c:156
+#: client/pkgc-manage.c:204
 #, fuzzy
 #| msgid "Please restart the computer to complete the update."
 msgid "A system restart is required to complete the changes."
 msgstr "പരിഷ്കരണങ്ങള്‍ പൂര്‍ത്തിയാക്കുന്നതിനായി ദയവായി നിങ്ങളുടെ കമ്പ്യൂട്ടര്‍ വീണ്ടും ആരംഭിക്കുക."
 
-#: client/pkgc-manage.c:161
+#: client/pkgc-manage.c:209
 #, fuzzy
 #| msgid "Please logout and login to complete the update."
 msgid "You need to log out and back in to complete the changes."
 msgstr "പരിഷ്കരണങ്ങള്‍ പൂര്‍ത്തിയാക്കുന്നതിനായി ദയവായി ലോഗൌട്ട് ചെയ്ത് ലോഗിന്‍ ചെയ്യുക."
 
-#: client/pkgc-manage.c:167
+#: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli refresh
-#: client/pkgc-manage.c:250
+#: client/pkgc-manage.c:298
 #, fuzzy
 msgid "Refresh the package metadata cache."
 msgstr "കാഷ് പുതുക്കുന്നു"
 
-#: client/pkgc-manage.c:276
+#: client/pkgc-manage.c:324
 msgid "Package metadata refreshed"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli install
-#: client/pkgc-manage.c:301
+#: client/pkgc-manage.c:349
 msgid "Install one or more packages or local package files."
 msgstr ""
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
 #. TRANSLATORS: We were unable to find a package for installation.
-#: client/pkgc-manage.c:363 client/pkgc-manage.c:377
+#: client/pkgc-manage.c:411 client/pkgc-manage.c:425
 #, fuzzy, c-format
 msgid "Could not find any available package: %s"
 msgstr "ലഭ്യമായ പാക്കേജ് കണ്ടുപിടിക്കുവാന്‍ ഈ പ്രയോഗത്തിനു് സാധ്യമായില്ല: %s"
 
-#: client/pkgc-manage.c:382
+#: client/pkgc-manage.c:430
 #, fuzzy
 msgid "The selected package is already installed."
 msgstr "താഴെ പറയുന്ന പാക്കേജുകള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യേണ്ടതാണു്:"
 
-#: client/pkgc-manage.c:438 client/pkgc-util.c:1702
+#: client/pkgc-manage.c:486 client/pkgc-util.c:1702
 #, fuzzy, c-format
 msgid "Package not found: %s"
 msgstr "പാക്കേജ്കിറ്റ് നിരീക്ഷകന്‍"
 
 #. TRANSLATORS: Description for pkgcli remove
-#: client/pkgc-manage.c:479
+#: client/pkgc-manage.c:527
 msgid "Remove one or more packages from the system."
 msgstr ""
 
-#: client/pkgc-manage.c:500
+#: client/pkgc-manage.c:548
 #, fuzzy, c-format
 msgid "Could not find installed packages: %s"
 msgstr "പാക്കേജ് കണ്ടുപിടിക്കുവാന്‍ ഈ പ്രയോഗത്തിനു് സാധ്യമായില്ല: %s"
 
 #. TRANSLATORS: Description for pkgcli download
-#: client/pkgc-manage.c:542
+#: client/pkgc-manage.c:590
 msgid "Download packages to the specified directory without installing."
 msgstr ""
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
-#: client/pkgc-manage.c:555 client/pkgc-query.c:545 client/pkgc-query.c:889
+#: client/pkgc-manage.c:603 client/pkgc-query.c:545 client/pkgc-query.c:889
 #, fuzzy, c-format
 msgid "Could not find packages: %s"
 msgstr "പാക്കേജ് കണ്ടുപിടിക്കുവാന്‍ ഈ പ്രയോഗത്തിനു് സാധ്യമായില്ല: %s"
 
-#: client/pkgc-manage.c:563
+#: client/pkgc-manage.c:611
 #, c-format
 msgid "Directory does not exist: %s"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli update
-#: client/pkgc-manage.c:607
+#: client/pkgc-manage.c:655
 msgid "Update all packages or specific packages to their latest versions."
 msgstr ""
 
-#: client/pkgc-manage.c:630
+#: client/pkgc-manage.c:678
 #, fuzzy, c-format
 msgid "Could not find packages to update: %s"
 msgstr "പാക്കേജ് കണ്ടുപിടിക്കുവാന്‍ ഈ പ്രയോഗത്തിനു് സാധ്യമായില്ല: %s"
 
-#: client/pkgc-manage.c:660 client/pkgc-manage.c:934
+#: client/pkgc-manage.c:708 client/pkgc-manage.c:1035
 #, fuzzy, c-format
 msgid "Failed to get updates: %s"
 msgstr "ഡെമണ്‍ അവസ്ഥ ലഭ്യമാക്കുന്നതില്‍ പരാജയം"
 
-#: client/pkgc-manage.c:672 client/pkgc-manage.c:942
+#: client/pkgc-manage.c:720 client/pkgc-manage.c:1043
 #, fuzzy
 msgid "No packages require updating"
 msgstr "പാക്കേജിന്റ് പേരു് ആവശ്യമുണ്ടു്"
 
+#: client/pkgc-manage.c:758 client/pkgc-manage.c:895
+#, fuzzy
+msgid "No offline update is scheduled."
+msgstr "പരിഷ്കരണ വിവരം ഡൌണ്‍ലോട് ചെയ്യുന്നു"
+
+#: client/pkgc-manage.c:761
+#, fuzzy, c-format
+msgid "Failed to trigger offline update: %s"
+msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
+
+#: client/pkgc-manage.c:765
+#, fuzzy
+msgid "Offline update triggered. It is applied on the next boot."
+msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
+
+#. TRANSLATORS: Do not translate "offline-update trigger"
+#: client/pkgc-manage.c:786
+msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
+msgstr ""
+
+#: client/pkgc-manage.c:792
+msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
+msgstr ""
+
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
-#: client/pkgc-manage.c:708
+#: client/pkgc-manage.c:816
 msgid ""
 "Upgrade the operating system to the release with the given upgrade ID.\n"
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
 
-#: client/pkgc-manage.c:750
-#, fuzzy, c-format
-msgid "Failed to read offline update action: %s"
-msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
-
-#: client/pkgc-manage.c:760
-msgid "Offline update is not triggered."
+#. TRANSLATORS: two command line options that exclude each other
+#: client/pkgc-manage.c:829
+#, c-format
+msgid "The options %s and %s can not be used together."
 msgstr ""
 
-#: client/pkgc-manage.c:769
+#: client/pkgc-manage.c:876
+#, fuzzy, c-format
+msgid "Failed to read the offline update status: %s"
+msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
+
+#: client/pkgc-manage.c:885
 #, fuzzy, c-format
 msgid "Offline update is triggered. Action after update: %s"
 msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
 
-#. TRANSLATORS: Packages that were prepared for an offline update
-#: client/pkgc-manage.c:780
+#: client/pkgc-manage.c:888
+msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
+msgstr ""
+
+#: client/pkgc-manage.c:892
+msgid "Offline update is scheduled, but not triggered."
+msgstr ""
+
+#. TRANSLATORS: Packages that are scheduled for an offline update
+#: client/pkgc-manage.c:909
 #, fuzzy
-msgid "Prepared packages:"
+msgid "Scheduled packages:"
 msgstr "പാക്കേജുകള്‍ പരിഷ്കരിക്കുന്നു"
 
-#: client/pkgc-manage.c:794
-#, fuzzy
-msgid "No offline update is prepared."
-msgstr "പരിഷ്കരണ വിവരം ഡൌണ്‍ലോട് ചെയ്യുന്നു"
-
-#: client/pkgc-manage.c:797
+#. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
+#: client/pkgc-manage.c:925
 #, fuzzy, c-format
-msgid "Failed to read prepared offline updates: %s"
-msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
+msgid "Scheduled system upgrade: %s"
+msgstr "പരിഷ്കരണങ്ങള്‍ ലഭ്യമാകുന്നു"
 
-#: client/pkgc-manage.c:808
+#: client/pkgc-manage.c:931
 #, fuzzy
 msgid "No results from last offline update available."
 msgstr "പരിഷ്കരണ വിവരം ഡൌണ്‍ലോട് ചെയ്യുന്നു"
 
-#: client/pkgc-manage.c:815
+#: client/pkgc-manage.c:938
 #, fuzzy, c-format
 msgid "Last offline update failed: %s: %s"
 msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
 
-#: client/pkgc-manage.c:822
+#: client/pkgc-manage.c:945
 msgid "Last offline update completed successfully"
 msgstr ""
 
-#: client/pkgc-manage.c:832
+#: client/pkgc-manage.c:955
 #, fuzzy, c-format
 msgid "Updated: %s"
 msgstr "പരിഷ്കരിച്ചിരിക്കുന്നു"
 
-#: client/pkgc-manage.c:856
-#, fuzzy, c-format
-msgid "Failed to trigger offline update: %s"
-msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
-
-#: client/pkgc-manage.c:860
-msgid "Offline update scheduled. System will update on next reboot."
-msgstr ""
-
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
-#: client/pkgc-manage.c:880
+#: client/pkgc-manage.c:979
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
 "You can select one of these requests:\n"
-"  prepare - prepare an offline update and trigger it (default)\n"
-"  trigger - trigger a (manually prepared) offline update\n"
-"  cancel  - cancel a planned offline update\n"
-"  status  - show status information about a prepared or finished offline update"
+"  prepare - download all updates and schedule them as offline update (default)\n"
+"  trigger - make the next boot apply the scheduled offline update\n"
+"  cancel  - cancel the scheduled offline update\n"
+"  status  - show status information about a scheduled or finished offline update"
 msgstr ""
 
-#: client/pkgc-manage.c:902
+#: client/pkgc-manage.c:1006
 #, fuzzy, c-format
 msgid "Failed to cancel offline update: %s"
 msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
 
-#: client/pkgc-manage.c:906
+#: client/pkgc-manage.c:1010
 msgid "Offline update cancelled"
 msgstr ""
 
-#: client/pkgc-manage.c:963
+#: client/pkgc-manage.c:1064
 #, c-format
 msgid "Unknown offline-update request: %s"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli trust-key
-#: client/pkgc-manage.c:984
+#: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1019
+#: client/pkgc-manage.c:1120
 msgid "Attempt to repair the package management system."
 msgstr ""
 
-#: client/pkgc-manage.c:1035
+#: client/pkgc-manage.c:1136
 msgid "System repaired successfully"
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli yield
-#: client/pkgc-manage.c:1057
+#: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1067
+#: client/pkgc-manage.c:1168
 #, fuzzy, c-format
 msgid "Failed to make the daemon yield: %s"
 msgstr "PackageKit-മായി ബന്ധപ്പെടുവാന്‍ സാധിച്ചില്ല"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1087
+#: client/pkgc-manage.c:1188
 msgid "Refresh package metadata"
 msgstr ""
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1094
+#: client/pkgc-manage.c:1195
 #, fuzzy
 msgid "Install packages"
 msgstr "പാക്കേജുകള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1101
+#: client/pkgc-manage.c:1202
 #, fuzzy
 msgid "Remove packages"
 msgstr "പാക്കേജ് നീക്കം ചെയ്യുക"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1108
+#: client/pkgc-manage.c:1209
 #, fuzzy
 msgid "Update packages"
 msgstr "പാക്കേജുകള്‍ പരിഷ്കരിക്കുന്നു"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1115
+#: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1122
+#: client/pkgc-manage.c:1223
 #, fuzzy
 msgid "Download packages"
 msgstr "പാക്കേജുകള്‍ ഡൌണ്‍ലോട് ചെയ്യുന്നു"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1129
+#: client/pkgc-manage.c:1230
 #, fuzzy
 msgid "Manage offline system updates"
 msgstr "താഴെ പറയുന്ന പാക്കേജുകള്‍ പരിഷ്കരിക്കേണ്ടതുണ്ടു്:"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
-#: client/pkgc-manage.c:1136
+#: client/pkgc-manage.c:1237
 #, fuzzy
 msgid "Trust a package signing key"
 msgstr "ഒപ്പു് ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1143
+#: client/pkgc-manage.c:1244
 #, fuzzy
 msgid "Repair package system"
 msgstr "പാക്കേജുകള്‍ നീക്കം ചെയ്യുന്നു"
 
 #. TRANSLATORS: Description for yield command in pkgcli help
-#: client/pkgc-manage.c:1150
+#: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
@@ -1278,16 +1304,54 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 
 #. SECURITY:
 #. - Normal users require admin authentication to install untrusted or
-#. unrecognised packages, as allowing users to do this without a
-#. password would be a massive security hole.
+#. unrecognised packages from a repository, as allowing users to do
+#. this without a password would be a massive security hole.
+#. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:59
-msgid "Install untrusted local file"
-msgstr "അവിശ്വസനീയമായ ലോക്കല്‍ ഫയല്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
-
 #: data/policy/org.freedesktop.packagekit.policy.in:60
 #, fuzzy
+#| msgid "Install signed package"
+msgid "Install untrusted package"
+msgstr "ഒപ്പിട്ട പാക്കേജ് ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:61
+#, fuzzy
 msgid "Authentication is required to install untrusted software"
+msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file. Unlike a package from a repository, the file is
+#. something the user brought along: even with a valid signature
+#. it can be an outdated version with known security issues, or
+#. come from a source the administrator never enabled.
+#. - This is not retained, as whoever may do this without a password
+#. can choose what gets installed on the system as root.
+#: data/policy/org.freedesktop.packagekit.policy.in:81
+#, fuzzy
+msgid "Install local package file"
+msgstr "പാക്കേജുകള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:82
+#, fuzzy
+msgid "Authentication is required to install a local package file"
+msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file that is not trusted. Nothing is known about where
+#. such a file comes from, and its scripts run as root, so allowing
+#. this without a password is equivalent to handing out root access.
+#. - This is not retained as each package should be authenticated.
+#: data/policy/org.freedesktop.packagekit.policy.in:99
+#, fuzzy
+#| msgid "Install untrusted local file"
+msgid "Install untrusted local package file"
+msgstr "അവിശ്വസനീയമായ ലോക്കല്‍ ഫയല്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:100
+#, fuzzy
+msgid "Authentication is required to install an untrusted local package file"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
 #. SECURITY
@@ -1296,12 +1360,12 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:78
+#: data/policy/org.freedesktop.packagekit.policy.in:118
 #, fuzzy
 msgid "Install already installed package again"
 msgstr "ഒപ്പിട്ട പാക്കേജ് ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:79
+#: data/policy/org.freedesktop.packagekit.policy.in:119
 #, fuzzy
 msgid "Authentication is required to reinstall software"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1312,12 +1376,12 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:96
+#: data/policy/org.freedesktop.packagekit.policy.in:136
 #, fuzzy
 msgid "Install older version of installed package"
 msgstr "ഒപ്പിട്ട പാക്കേജ് ഇന്‍സ്റ്റോള്‍ ചെയ്യുക"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:97
+#: data/policy/org.freedesktop.packagekit.policy.in:137
 #, fuzzy
 msgid "Authentication is required to downgrade software"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1327,11 +1391,11 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:114
+#: data/policy/org.freedesktop.packagekit.policy.in:154
 msgid "Trust a key used for signing software"
 msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:115
+#: data/policy/org.freedesktop.packagekit.policy.in:155
 #, fuzzy
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില്ലാത്ത ഒരു ജോലി റദ്ദാക്കുന്നതിനായി ആധികാരികത ആവശ്യമുണ്ടു്"
@@ -1341,11 +1405,11 @@ msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില�
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:131
+#: data/policy/org.freedesktop.packagekit.policy.in:171
 msgid "Accept EULA"
 msgstr "EULA സ്വീകരിക്കുക"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:132
+#: data/policy/org.freedesktop.packagekit.policy.in:172
 msgid "Authentication is required to accept a EULA"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
@@ -1362,11 +1426,11 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:195 src/pk-direct.c:464
 msgid "Remove package"
 msgstr "പാക്കേജ് നീക്കം ചെയ്യുക"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:156
+#: data/policy/org.freedesktop.packagekit.policy.in:196
 #, fuzzy
 msgid "Authentication is required to remove software"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1377,12 +1441,12 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:174
+#: data/policy/org.freedesktop.packagekit.policy.in:214
 #, fuzzy
 msgid "Update software"
 msgstr "പരിഷ്കരിച്ച വാചകം"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:175
+#: data/policy/org.freedesktop.packagekit.policy.in:215
 #, fuzzy
 msgid "Authentication is required to update software"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1391,11 +1455,11 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:190
+#: data/policy/org.freedesktop.packagekit.policy.in:230
 msgid "Change software repository parameters"
 msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:191
+#: data/policy/org.freedesktop.packagekit.policy.in:231
 #, fuzzy
 msgid "Authentication is required to change software repository parameters"
 msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില്ലാത്ത ഒരു ജോലി റദ്ദാക്കുന്നതിനായി ആധികാരികത ആവശ്യമുണ്ടു്"
@@ -1403,12 +1467,12 @@ msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില�
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:205
+#: data/policy/org.freedesktop.packagekit.policy.in:245
 #, fuzzy
 msgid "Refresh system repositories"
 msgstr "റിപ്പോസിറ്ററികള്‍ ലഭ്യമാകുന്നു"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:206
+#: data/policy/org.freedesktop.packagekit.policy.in:246
 #, fuzzy
 msgid "Authentication is required to refresh the system repositories"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1416,11 +1480,11 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:220
+#: data/policy/org.freedesktop.packagekit.policy.in:260
 msgid "Set network proxy"
 msgstr "നെറ്റ്‌വര്‍ക്ക് പ്രോക്സി സജ്ജമാക്കുക"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:221
+#: data/policy/org.freedesktop.packagekit.policy.in:261
 #, fuzzy
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില്ലാത്ത ഒരു ജോലി റദ്ദാക്കുന്നതിനായി ആധികാരികത ആവശ്യമുണ്ടു്"
@@ -1429,12 +1493,14 @@ msgstr "നിങ്ങളായി ആരംഭിച്ചിട്ടില�
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:236
+#. - If untrusted packages are allowed for the upgrade, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:278
 #, fuzzy
 msgid "Upgrade the operating system"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:237
+#: data/policy/org.freedesktop.packagekit.policy.in:279
 #, fuzzy
 msgid "Authentication is required to upgrade the operating system"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
@@ -1443,43 +1509,57 @@ msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായ
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:252
+#. - If untrusted packages are allowed for the repair, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:296
 msgid "Repair System"
 msgstr ""
 
-#: data/policy/org.freedesktop.packagekit.policy.in:253
+#: data/policy/org.freedesktop.packagekit.policy.in:297
 #, fuzzy
 msgid "Authentication is required to repair the installed software"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
 #. SECURITY:
-#. - Normal users are able to ask updates to be installed at
-#. early boot time without a password.
-#. SECURITY:
-#. - Normal users require admin authentication to upgrade the system
-#. to a new distribution since this can make the system unbootable or
-#. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:267
-#: data/policy/org.freedesktop.packagekit.policy.in:283
-msgid "Trigger offline updates"
-msgstr ""
-
-#: data/policy/org.freedesktop.packagekit.policy.in:268
-#: data/policy/org.freedesktop.packagekit.policy.in:284
+#. - Normal users are able to schedule updates to be installed
+#. offline, and to cancel updates again, without a password.
+#: data/policy/org.freedesktop.packagekit.policy.in:311
 #, fuzzy
-msgid "Authentication is required to trigger offline updates"
+msgid "Schedule or cancel offline updates"
+msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:312
+#, fuzzy
+msgid "Authentication is required to schedule or cancel offline updates"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
 #. SECURITY:
-#. - Normal users are able to clear the updates message that is
-#. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:298
-msgid "Clear offline update message"
-msgstr ""
-
-#: data/policy/org.freedesktop.packagekit.policy.in:299
+#. - Normal users require admin authentication to upgrade the system
+#. to a new distribution since this can make the system unbootable or
+#. stop other applications from working. Cancelling an upgrade that
+#. an admin has scheduled needs the same authentication.
+#: data/policy/org.freedesktop.packagekit.policy.in:328
 #, fuzzy
-msgid "Authentication is required to clear the offline updates message"
+msgid "Schedule or cancel an offline upgrade of the operating system"
+msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:329
+#, fuzzy
+msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
+msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
+
+#. SECURITY:
+#. - Normal users are able to clear the results of the last offline
+#. update, which are shown once it has been applied.
+#: data/policy/org.freedesktop.packagekit.policy.in:343
+#, fuzzy
+#| msgid "Installing updates"
+msgid "Clear the results of offline updates"
+msgstr "പരിഷ്കാരങ്ങള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:344
+#, fuzzy
+msgid "Authentication is required to clear the results of offline updates"
 msgstr "ഒരു EULA സ്വീകരിക്കുന്നതിനായി ആവശ്യമുള്ള ആധികാരികത"
 
 #: lib/pk-console-private.c:737
@@ -1558,7 +1638,7 @@ msgstr "പാക്കേജുകള്‍ നീക്കം ചെയ്യ�
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1205
 msgid "Downloading packages"
 msgstr "പാക്കേജുകള്‍ ഡൌണ്‍ലോട് ചെയ്യുന്നു"
 
@@ -1692,284 +1772,284 @@ msgid "Show debugging options"
 msgstr "ഡീബഗ്ഗിങിനുള്ള ഉപാധികള്‍ കാണിക്കുക"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:935
+#: lib/pk-enum.c:936
 msgid "Blocked"
 msgstr "തടസ്സപ്പെട്ടതു്"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:939 lib/pk-enum.c:1057
+#: lib/pk-enum.c:940 lib/pk-enum.c:1058
 msgid "Installed"
 msgstr "ഇന്‍സ്റ്റോള്‍ ചെയ്തിരിക്കുന്ന"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:943
+#: lib/pk-enum.c:944
 msgid "Available"
 msgstr "ലഭ്യം"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:947
+#: lib/pk-enum.c:948
 #, fuzzy
 msgid "Install"
 msgstr "ഇന്‍സ്റ്റോള്‍ ചെയ്തിരിക്കുന്ന"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:951
+#: lib/pk-enum.c:952
 #, fuzzy
 msgid "Remove"
 msgstr "നീക്കം ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:955
+#: lib/pk-enum.c:956
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "വീണ്ടും ഇന്‍സ്റ്റോള്‍ ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:959
+#: lib/pk-enum.c:960
 #, fuzzy
 msgid "Obsolete"
 msgstr "വേണ്ടെന്നുവച്ചിരിക്കുന്നു"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:963
+#: lib/pk-enum.c:964
 #, fuzzy
 msgid "Downgrade"
 msgstr "ഡൌണ്‍ലോട് ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:967
+#: lib/pk-enum.c:968
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "പരിഷ്കരണങ്ങള്‍"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:971
+#: lib/pk-enum.c:972
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "സുരക്ഷാ"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:975
+#: lib/pk-enum.c:976
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "പുരോഗമിച്ചതു്"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1000
+#: lib/pk-enum.c:1001
 msgid "Downloading"
 msgstr "ഡൌണ്‍ലോട് ചെയ്യുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1004
+#: lib/pk-enum.c:1005
 msgid "Updating"
 msgstr "പരിഷ്കരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
+#: lib/pk-enum.c:1009 lib/pk-enum.c:1144
 msgid "Installing"
 msgstr "ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
+#: lib/pk-enum.c:1013 lib/pk-enum.c:1140
 msgid "Removing"
 msgstr "നീക്കം ചെയ്യുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:1017
 msgid "Cleaning up"
 msgstr "വെടിപ്പാക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:1021
 msgid "Obsoleting"
 msgstr "വേണ്ടെന്നുവയ്ക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:1025
 msgid "Reinstalling"
 msgstr "വീണ്ടും ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1049
+#: lib/pk-enum.c:1050
 msgid "Downloaded"
 msgstr "ഡൌണ്‍ലോട് ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1053
+#: lib/pk-enum.c:1054
 msgid "Updated"
 msgstr "പരിഷ്കരിച്ചിരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1061
+#: lib/pk-enum.c:1062
 msgid "Removed"
 msgstr "നീക്കം ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1065
+#: lib/pk-enum.c:1066
 msgid "Cleaned up"
 msgstr "വെടിപ്പാക്കിരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1069
+#: lib/pk-enum.c:1070
 msgid "Obsoleted"
 msgstr "വേണ്ടെന്നുവച്ചിരിക്കുന്നു"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1074
 msgid "Reinstalled"
 msgstr "വീണ്ടും ഇന്‍സ്റ്റോള്‍ ചെയ്തിരിക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1098
+#: lib/pk-enum.c:1099
 msgid "Unknown role type"
 msgstr "അപരിചിതമായ റോള്‍ രീതി"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1102
+#: lib/pk-enum.c:1103
 msgid "Getting dependencies"
 msgstr "ഡിപെന്‍ഡന്‍സികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1106
+#: lib/pk-enum.c:1107
 msgid "Getting update details"
 msgstr "പരിഷ്കരണങ്ങളുടെ വിശദാംശം ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1111
+#: lib/pk-enum.c:1112
 msgid "Getting details"
 msgstr "വിശദാംശങ്ങള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1115
+#: lib/pk-enum.c:1116
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "ഡിപെന്‍ഡന്‍സികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1119
+#: lib/pk-enum.c:1120
 msgid "Getting updates"
 msgstr "പരിഷ്കാരങ്ങള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1123
+#: lib/pk-enum.c:1124
 msgid "Searching by details"
 msgstr "വിശദാംശങ്ങള്‍ അനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1127
+#: lib/pk-enum.c:1128
 msgid "Searching by file"
 msgstr "ഫയലുകള്‍ അനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1131
+#: lib/pk-enum.c:1132
 msgid "Searching groups"
 msgstr "ഗ്രൂപ്പുകള്‍ അനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1135
+#: lib/pk-enum.c:1136
 msgid "Searching by name"
 msgstr "പേരനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1147
+#: lib/pk-enum.c:1148
 msgid "Installing files"
 msgstr "ഫയലുകള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1151
+#: lib/pk-enum.c:1152
 msgid "Refreshing cache"
 msgstr "കാഷ് പുതുക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1155
+#: lib/pk-enum.c:1156
 msgid "Updating packages"
 msgstr "പാക്കേജുകള്‍ പരിഷ്കരിക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1159
+#: lib/pk-enum.c:1160
 msgid "Canceling"
 msgstr "റദ്ദാക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1163
+#: lib/pk-enum.c:1164
 msgid "Getting repositories"
 msgstr "റിപ്പോസിറ്ററികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1167
+#: lib/pk-enum.c:1168
 #, fuzzy
 msgid "Modifying repository"
 msgstr "റിപ്പോസിറ്ററികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1172
 msgid "Setting data"
 msgstr "ഡേറ്റാ സജ്ജമാക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1176
 #, fuzzy
 msgid "Removing repository"
 msgstr "റിപ്പോസിറ്ററികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1180
 msgid "Resolving"
 msgstr "പരിഹരിക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1185
 msgid "Getting file list"
 msgstr "ഫയലുകളുടെ പട്ടിക ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1189
 msgid "Getting provides"
 msgstr "ലഭ്യമാകുന്നവ നല്‍കുന്നതു്"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1193
 msgid "Trusting signing key"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1197
 msgid "Getting packages"
 msgstr "പാക്കേജുകള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1201
 msgid "Accepting EULA"
 msgstr "EULA സ്വീകരിക്കുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1209
 #, fuzzy
 msgid "Getting system upgrades"
 msgstr "പരിഷ്കരണങ്ങള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1212
+#: lib/pk-enum.c:1213
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "ഇടപാടുകള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1216
+#: lib/pk-enum.c:1217
 msgid "Upgrading the system"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1221
 msgid "Repairing system"
 msgstr ""
 
@@ -2171,170 +2251,174 @@ msgid "The transaction did not proceed."
 msgstr "ഇടപാടു് തുടര്‍ന്നില്ല."
 
 #. TRANSLATORS: this is a command alias
-#: src/pk-direct.c:98
+#: src/pk-direct.c:99
 #, c-format
 msgid "Alias to %s"
 msgstr ""
 
-#: src/pk-direct.c:165
+#: src/pk-direct.c:166
 msgid "Command not found, valid commands are:"
 msgstr ""
 
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
-#: src/pk-direct.c:410 src/pk-main.c:123
+#: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
 msgstr "ഉപയോഗിക്കുന്നതിനായി ബാക്കെന്‍ഡ് പാക്കേജ് ചെയ്യുന്നു, ഉദാ. dummy"
 
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
 msgstr ""
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "Use this configuration file instead of the default"
 msgstr ""
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:432
+#: src/pk-direct.c:434
 #, fuzzy
 msgid "Refresh the cache"
 msgstr "കാഷ് പുതുക്കുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:437
+#: src/pk-direct.c:439
 #, fuzzy
 msgid "Refresh the cache (forced)"
 msgstr "കാഷ് പുതുക്കുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:442
+#: src/pk-direct.c:444
 #, fuzzy
 msgid "Search by names"
 msgstr "പേരനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:447
+#: src/pk-direct.c:449
 #, fuzzy
 msgid "Search by details"
 msgstr "വിശദാംശങ്ങള്‍ അനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:452
+#: src/pk-direct.c:454
 #, fuzzy
 msgid "Search by files"
 msgstr "ഫയലുകള്‍ അനുസരിച്ചു് തെരയുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:457
+#: src/pk-direct.c:459
 #, fuzzy
 msgid "Install package"
 msgstr "പാക്കേജുകള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:467
+#: src/pk-direct.c:469
 #, fuzzy
 msgid "Set repository options"
 msgstr "റിപ്പോസിറ്ററികള്‍ ലഭ്യമാകുന്നു"
 
 #. TRANSLATORS: program name
-#: src/pk-direct.c:478
+#: src/pk-direct.c:480
 #, fuzzy
 msgid "PackageKit"
 msgstr "പാക്കേജ്കിറ്റ് നിരീക്ഷകന്‍"
 
 #. TRANSLATORS: the user didn't read the man page
-#: src/pk-direct.c:484
+#: src/pk-direct.c:486
 #, fuzzy
 msgid "Failed to parse arguments"
 msgstr "ഡെമണ്‍ അവസ്ഥ ലഭ്യമാക്കുന്നതില്‍ പരാജയം"
 
 #. TRANSLATORS: probably not yet installed
-#: src/pk-direct.c:493
+#: src/pk-direct.c:495
 #, fuzzy
 msgid "Failed to load the config file"
 msgstr "ഫയല്‍ കണ്ടുപിടിക്കുന്നതില്‍ പരാജയപ്പെട്ടു"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-direct.c:525
+#: src/pk-direct.c:531
 #, fuzzy
 msgid "Failed to load the backend"
 msgstr "PackageKit-മായി ബന്ധപ്പെടുവാന്‍ സാധിച്ചില്ല"
 
 #. TRANSLATORS: cannot unload the backend the user specified
-#: src/pk-direct.c:576
+#: src/pk-direct.c:582
 #, fuzzy
 msgid "Failed to unload the backend"
 msgstr "PackageKit-മായി ബന്ധപ്പെടുവാന്‍ സാധിച്ചില്ല"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
-#: src/pk-main.c:126
+#: src/pk-main.c:125
 msgid "Disable the idle timer"
 msgstr "ഐഡില്‍ ടൈമര്‍ പ്രവര്‍ത്തന രഹിതമാക്കുക"
 
 #. TRANSLATORS: show version
-#: src/pk-main.c:129
+#: src/pk-main.c:128
 msgid "Show version and exit"
 msgstr "പതിപ്പ് കാണിച്ചശേഷം പുറത്ത് കടക്കുക"
 
 #. TRANSLATORS: exit after we've started up, used for user profiling
-#: src/pk-main.c:132
+#: src/pk-main.c:131
 msgid "Exit after a small delay"
 msgstr "ഒരു ചെറിയ താമസത്തിനു് ശേഷം പുറത്ത് കടക്കുക"
 
 #. TRANSLATORS: exit straight away, used for automatic profiling
-#: src/pk-main.c:135
+#: src/pk-main.c:134
 msgid "Exit after the engine has loaded"
 msgstr "എഞ്ചിന്‍ ലഭ്യമാക്കിയ ശേഷം പുറത്ത് കടക്കുക"
 
 #. TRANSLATORS: don't unset environment variables, used for debugging
-#: src/pk-main.c:138
+#: src/pk-main.c:137
 msgid "Don't clear environment on startup"
 msgstr ""
 
 #. TRANSLATORS: describing the service that is running
-#: src/pk-main.c:163
+#: src/pk-main.c:162
 msgid "PackageKit service"
 msgstr "പാക്കേജ്കിറ്റ് സര്‍വീസ്"
 
 #. TRANSLATORS: The placeholder is an error message
-#: src/pk-main.c:192
+#: src/pk-main.c:191
 #, fuzzy, c-format
 msgid "Failed to load config file: %s"
 msgstr "ഫയല്‍ കണ്ടുപിടിക്കുന്നതില്‍ പരാജയപ്പെട്ടു"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:240
+#: src/pk-main.c:239
 #, fuzzy, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:259
+#: src/pk-main.c:258
 #, fuzzy, c-format
 msgid "Failed to load the backend: %s"
 msgstr "PackageKit-മായി ബന്ധപ്പെടുവാന്‍ സാധിച്ചില്ല"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2839
+#: src/pk-transaction.c:2758
 msgid "The software is not from a trusted source."
 msgstr "സോഫ്റ്റ്‌വെയര്‍ ഒരു ട്രസ്റ്റഡ് സോഴ്സില്‍ നിന്നുമല്ല."
 
-#: src/pk-transaction.c:2847
+#: src/pk-transaction.c:2766
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "ഈ പാക്കേജ് സുരക്ഷിതമാണു് എന്നുറപ്പു് വരുത്താതെ ഇതു് പരിഷ്കരിക്കരുത്."
 
-#: src/pk-transaction.c:2849
+#: src/pk-transaction.c:2768
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "ഈ പാക്കേജ് സുരക്ഷിതമാണു് എന്നുറപ്പു് വരുത്താതെ ഇതു് പരിഷ്കരിക്കരുത്."
 
-#: src/pk-transaction.c:2860
+#: src/pk-transaction.c:2779
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "ഈ പാക്കേജ് സുരക്ഷിതമാണു് എന്നുറപ്പു് വരുത്താതെ ഇതു് ഇന്‍സ്റ്റോള്‍ ചെയ്യരുതു്."
 
-#: src/pk-transaction.c:2862
+#: src/pk-transaction.c:2781
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "ഈ പാക്കേജ് സുരക്ഷിതമാണു് എന്നുറപ്പു് വരുത്താതെ ഇതു് ഇന്‍സ്റ്റോള്‍ ചെയ്യരുതു്."
+
+#, fuzzy, c-format
+#~ msgid "Failed to read prepared offline updates: %s"
+#~ msgstr "ലഭ്യമാക്കുന്നതില്‍ പരാജയം:"
 
 #, fuzzy
 #~ msgid "Install a package signature for GPG verification."
@@ -2679,8 +2763,3 @@ msgstr "ഈ പാക്കേജ് സുരക്ഷിതമാണു് എ
 #, fuzzy
 #~ msgid "List package dependencies"
 #~ msgstr "ഡിപെന്‍ഡന്‍സികള്‍ റിസോള്‍വ് ചെയ്യുന്നു"
-
-#, fuzzy
-#~| msgid "Installing updates"
-#~ msgid "Cancel offline update"
-#~ msgstr "പരിഷ്കാരങ്ങള്‍ ഇന്‍സ്റ്റോള്‍ ചെയ്യുന്നു"

@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "PO-Revision-Date: 2026-10-20 07:42+0000\n"
 "Last-Translator: taijuin Lee <taijuin@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/projects/packagekit/translations/zh_Hant/>\n"
@@ -26,40 +26,40 @@ msgstr ""
 "X-Generator: Weblate 2026.11.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
-#: client/pk-offline-update.c:166
+#: client/pk-offline-update.c:167
 #, c-format
 msgid "%i%%"
 msgstr "%i%%"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing OS upgrades
-#: client/pk-offline-update.c:172
+#: client/pk-offline-update.c:173
 msgid "Installing System Upgrade"
 msgstr "正在安裝系統升級"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing updates
-#: client/pk-offline-update.c:176
+#: client/pk-offline-update.c:177
 msgid "Installing Updates"
 msgstr "正在安裝更新"
 
 #. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:207
-msgid "Rebooting after installing updates…"
-msgstr "更新安裝完成，正重新開機…"
-
-#. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:246
+#: client/pk-offline-update.c:214
 msgid "Shutting down after installing updates…"
 msgstr "在安裝完更新後關機…"
 
+#. TRANSLATORS: we've finished doing offline updates
+#: client/pk-offline-update.c:217
+msgid "Rebooting after installing updates…"
+msgstr "更新安裝完成，正重新開機…"
+
 #. TRANSLATORS: we've started doing offline updates
-#: client/pk-offline-update.c:392
+#: client/pk-offline-update.c:434
 msgid "Installing updates; this could take a while..."
 msgstr "正在安裝更新；這會花上一段時間..."
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
-#: client/pk-offline-update.c:430
+#: client/pk-offline-update.c:465
 #, fuzzy
 #| msgid "Installing system upgrade; this could take a while..."
 msgid "Installing operating system upgrade; this could take a while..."
@@ -72,207 +72,253 @@ msgid "The daemon crashed mid-transaction!"
 msgstr "常駐程式在交易過程中當機了！"
 
 #. TRANSLATORS: command line argument, do we just download or apply changes
-#: client/pkgc-manage.c:44
-msgid "Prepare the transaction by downloading packages only"
-msgstr "僅下載軟體包以準備交易"
+#: client/pkgc-manage.c:83
+msgid "Only download the packages, do not change anything"
+msgstr ""
+
+#. TRANSLATORS: command line argument, apply the changes in the offline update mode
+#: client/pkgc-manage.c:90
+msgid "Download everything and schedule it to be applied offline, while the system restarts"
+msgstr ""
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
-#: client/pkgc-manage.c:51
+#: client/pkgc-manage.c:97
 msgid "Allow package downgrades"
 msgstr "允許軟體包降級"
 
 #. TRANSLATORS: command line argument, do we allow package re-installations
-#: client/pkgc-manage.c:58
+#: client/pkgc-manage.c:104
 msgid "Allow package re-installations"
 msgstr "允許重新安裝軟體包"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:65
+#: client/pkgc-manage.c:111
 msgid "Allow installation of untrusted packages"
 msgstr "允許安裝未受信任的軟體包"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:72
+#: client/pkgc-manage.c:118
 msgid "Do not automatically remove unused dependencies"
 msgstr "請不要自動刪除未使用的依賴項"
 
 #. TRANSLATORS: command line argument, remove configuration files too
-#: client/pkgc-manage.c:79
+#: client/pkgc-manage.c:125
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
 msgstr "在移除軟體包時，也請一併移除殘留資料（設定檔、資料庫等）"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "Maximum metadata cache age in seconds (default: 3 days)"
 msgstr "元資料快取最大保留時間（秒）（預設值：3 天）"
 
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "SECONDS"
 msgstr "秒"
 
-#: client/pkgc-manage.c:156
+#: client/pkgc-manage.c:204
 msgid "A system restart is required to complete the changes."
 msgstr "需要重新啟動系統才能完成變更。"
 
-#: client/pkgc-manage.c:161
+#: client/pkgc-manage.c:209
 msgid "You need to log out and back in to complete the changes."
 msgstr "您需要登出並重新登入才能完成變更。"
 
-#: client/pkgc-manage.c:167
+#: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
 msgstr "受影響的應用程式需要重新啟動才能完成變更。"
 
 #. TRANSLATORS: Description for pkgcli refresh
-#: client/pkgc-manage.c:250
+#: client/pkgc-manage.c:298
 msgid "Refresh the package metadata cache."
 msgstr "重新整理軟體包元資料快取。"
 
-#: client/pkgc-manage.c:276
+#: client/pkgc-manage.c:324
 msgid "Package metadata refreshed"
 msgstr "軟體包元資料已更新"
 
 #. TRANSLATORS: Description for pkgcli install
-#: client/pkgc-manage.c:301
+#: client/pkgc-manage.c:349
 msgid "Install one or more packages or local package files."
 msgstr "安裝一個或多個軟體包或本機軟體包檔案。"
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
 #. TRANSLATORS: We were unable to find a package for installation.
-#: client/pkgc-manage.c:363 client/pkgc-manage.c:377
+#: client/pkgc-manage.c:411 client/pkgc-manage.c:425
 #, c-format
 msgid "Could not find any available package: %s"
 msgstr "找不到任何可用的軟體包：%s"
 
-#: client/pkgc-manage.c:382
+#: client/pkgc-manage.c:430
 msgid "The selected package is already installed."
 msgstr "所選軟體包已安裝。"
 
-#: client/pkgc-manage.c:438 client/pkgc-util.c:1702
+#: client/pkgc-manage.c:486 client/pkgc-util.c:1702
 #, c-format
 msgid "Package not found: %s"
 msgstr "找不到軟體包：%s"
 
 #. TRANSLATORS: Description for pkgcli remove
-#: client/pkgc-manage.c:479
+#: client/pkgc-manage.c:527
 msgid "Remove one or more packages from the system."
 msgstr "從系統中移除一個或多個軟體包。"
 
-#: client/pkgc-manage.c:500
+#: client/pkgc-manage.c:548
 #, c-format
 msgid "Could not find installed packages: %s"
 msgstr "找不到已安裝的軟體包：%s"
 
 #. TRANSLATORS: Description for pkgcli download
-#: client/pkgc-manage.c:542
+#: client/pkgc-manage.c:590
 msgid "Download packages to the specified directory without installing."
 msgstr "將軟體包下載到指定目錄，但不進行安裝。"
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
-#: client/pkgc-manage.c:555 client/pkgc-query.c:545 client/pkgc-query.c:889
+#: client/pkgc-manage.c:603 client/pkgc-query.c:545 client/pkgc-query.c:889
 #, c-format
 msgid "Could not find packages: %s"
 msgstr "找不到軟體包：%s"
 
-#: client/pkgc-manage.c:563
+#: client/pkgc-manage.c:611
 #, c-format
 msgid "Directory does not exist: %s"
 msgstr "目錄不存在：%s"
 
 #. TRANSLATORS: Description for pkgcli update
-#: client/pkgc-manage.c:607
+#: client/pkgc-manage.c:655
 msgid "Update all packages or specific packages to their latest versions."
 msgstr "將所有軟體包或特定軟體包更新至最新版本。"
 
-#: client/pkgc-manage.c:630
+#: client/pkgc-manage.c:678
 #, c-format
 msgid "Could not find packages to update: %s"
 msgstr "找不到要更新的軟體包：%s"
 
-#: client/pkgc-manage.c:660 client/pkgc-manage.c:934
+#: client/pkgc-manage.c:708 client/pkgc-manage.c:1035
 #, c-format
 msgid "Failed to get updates: %s"
 msgstr "無法取得更新：%s"
 
-#: client/pkgc-manage.c:672 client/pkgc-manage.c:942
+#: client/pkgc-manage.c:720 client/pkgc-manage.c:1043
 msgid "No packages require updating"
 msgstr "沒有任何軟體包需要更新"
 
+#: client/pkgc-manage.c:758 client/pkgc-manage.c:895
+#, fuzzy
+#| msgid "No offline update is prepared."
+msgid "No offline update is scheduled."
+msgstr "未準備離線更新。"
+
+#: client/pkgc-manage.c:761
+#, c-format
+msgid "Failed to trigger offline update: %s"
+msgstr "無法觸發離線更新：%s"
+
+#: client/pkgc-manage.c:765
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update triggered. It is applied on the next boot."
+msgstr "已排定離線更新。系統將於下次重新啟動時進行更新。"
+
+#. TRANSLATORS: Do not translate "offline-update trigger"
+#: client/pkgc-manage.c:786
+msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
+msgstr ""
+
+#: client/pkgc-manage.c:792
+msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
+msgstr ""
+
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
-#: client/pkgc-manage.c:708
+#: client/pkgc-manage.c:816
 msgid ""
 "Upgrade the operating system to the release with the given upgrade ID.\n"
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
 
-#: client/pkgc-manage.c:750
+#. TRANSLATORS: two command line options that exclude each other
+#: client/pkgc-manage.c:829
 #, c-format
-msgid "Failed to read offline update action: %s"
+msgid "The options %s and %s can not be used together."
+msgstr ""
+
+#: client/pkgc-manage.c:876
+#, fuzzy, c-format
+#| msgid "Failed to read offline update action: %s"
+msgid "Failed to read the offline update status: %s"
 msgstr "讀取離線更新操作失敗：%s"
 
-#: client/pkgc-manage.c:760
-msgid "Offline update is not triggered."
-msgstr "離線更新未被觸發。"
-
-#: client/pkgc-manage.c:769
+#: client/pkgc-manage.c:885
 #, c-format
 msgid "Offline update is triggered. Action after update: %s"
 msgstr "已觸發離線更新。更新後的操作：%s"
 
-#. TRANSLATORS: Packages that were prepared for an offline update
-#: client/pkgc-manage.c:780
-msgid "Prepared packages:"
+#: client/pkgc-manage.c:888
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
+msgstr "已排定離線更新。系統將於下次重新啟動時進行更新。"
+
+#: client/pkgc-manage.c:892
+#, fuzzy
+#| msgid "Offline update is not triggered."
+msgid "Offline update is scheduled, but not triggered."
+msgstr "離線更新未被觸發。"
+
+#. TRANSLATORS: Packages that are scheduled for an offline update
+#: client/pkgc-manage.c:909
+#, fuzzy
+#| msgid "Prepared packages:"
+msgid "Scheduled packages:"
 msgstr "已準備好的軟體包："
 
-#: client/pkgc-manage.c:794
-msgid "No offline update is prepared."
-msgstr "未準備離線更新。"
+#. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
+#: client/pkgc-manage.c:925
+#, fuzzy, c-format
+#| msgid "Getting system upgrades"
+msgid "Scheduled system upgrade: %s"
+msgstr "正在取得系統升級"
 
-#: client/pkgc-manage.c:797
-#, c-format
-msgid "Failed to read prepared offline updates: %s"
-msgstr "讀取已準備好的離線更新失敗：%s"
-
-#: client/pkgc-manage.c:808
+#: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
 msgstr "沒有可用的上次離線更新結果。"
 
-#: client/pkgc-manage.c:815
+#: client/pkgc-manage.c:938
 #, c-format
 msgid "Last offline update failed: %s: %s"
 msgstr "上次離線更新失敗：%s：%s"
 
-#: client/pkgc-manage.c:822
+#: client/pkgc-manage.c:945
 msgid "Last offline update completed successfully"
 msgstr "上次離線更新已成功完成"
 
-#: client/pkgc-manage.c:832
+#: client/pkgc-manage.c:955
 #, c-format
 msgid "Updated: %s"
 msgstr "已更新：%s"
 
-#: client/pkgc-manage.c:856
-#, c-format
-msgid "Failed to trigger offline update: %s"
-msgstr "無法觸發離線更新：%s"
-
-#: client/pkgc-manage.c:860
-msgid "Offline update scheduled. System will update on next reboot."
-msgstr "已排定離線更新。系統將於下次重新啟動時進行更新。"
-
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
-#: client/pkgc-manage.c:880
+#: client/pkgc-manage.c:979
+#, fuzzy
+#| msgid ""
+#| "Trigger & manage offline system updates.\n"
+#| "\n"
+#| "You can select one of these requests:\n"
+#| "  prepare - prepare an offline update and trigger it (default)\n"
+#| "  trigger - trigger a (manually prepared) offline update\n"
+#| "  cancel  - cancel a planned offline update\n"
+#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
 "You can select one of these requests:\n"
-"  prepare - prepare an offline update and trigger it (default)\n"
-"  trigger - trigger a (manually prepared) offline update\n"
-"  cancel  - cancel a planned offline update\n"
-"  status  - show status information about a prepared or finished offline update"
+"  prepare - download all updates and schedule them as offline update (default)\n"
+"  trigger - make the next boot apply the scheduled offline update\n"
+"  cancel  - cancel the scheduled offline update\n"
+"  status  - show status information about a scheduled or finished offline update"
 msgstr ""
 "觸發並管理離線系統更新。\n"
 "\n"
@@ -282,94 +328,94 @@ msgstr ""
 "  cancel  - 取消已排定的離線更新\n"
 "  status  - 顯示已準備或已完成之離線更新的狀態資訊"
 
-#: client/pkgc-manage.c:902
+#: client/pkgc-manage.c:1006
 #, c-format
 msgid "Failed to cancel offline update: %s"
 msgstr "無法取消離線更新：%s"
 
-#: client/pkgc-manage.c:906
+#: client/pkgc-manage.c:1010
 msgid "Offline update cancelled"
 msgstr "離線更新已取消"
 
-#: client/pkgc-manage.c:963
+#: client/pkgc-manage.c:1064
 #, c-format
 msgid "Unknown offline-update request: %s"
 msgstr "未知的離線更新請求：%s"
 
 #. TRANSLATORS: Description for pkgcli trust-key
-#: client/pkgc-manage.c:984
+#: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1019
+#: client/pkgc-manage.c:1120
 msgid "Attempt to repair the package management system."
 msgstr "嘗試修復軟體包管理系統。"
 
-#: client/pkgc-manage.c:1035
+#: client/pkgc-manage.c:1136
 msgid "System repaired successfully"
 msgstr "系統已成功修復"
 
 #. TRANSLATORS: Description for pkgcli yield
-#: client/pkgc-manage.c:1057
+#: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1067
+#: client/pkgc-manage.c:1168
 #, fuzzy, c-format
 #| msgid "Failed to load the backend: %s"
 msgid "Failed to make the daemon yield: %s"
 msgstr "載入後端失敗：%s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1087
+#: client/pkgc-manage.c:1188
 msgid "Refresh package metadata"
 msgstr "重新整理軟體包元資料"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1094
+#: client/pkgc-manage.c:1195
 msgid "Install packages"
 msgstr "安裝軟體包"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1101
+#: client/pkgc-manage.c:1202
 msgid "Remove packages"
 msgstr "移除軟體包"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1108
+#: client/pkgc-manage.c:1209
 msgid "Update packages"
 msgstr "更新軟體包"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1115
+#: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1122
+#: client/pkgc-manage.c:1223
 msgid "Download packages"
 msgstr "下載軟體包"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1129
+#: client/pkgc-manage.c:1230
 msgid "Manage offline system updates"
 msgstr "管理離線系統更新"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
-#: client/pkgc-manage.c:1136
+#: client/pkgc-manage.c:1237
 #, fuzzy
 #| msgid "Install package signature"
 msgid "Trust a package signing key"
 msgstr "安裝軟體包簽章"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1143
+#: client/pkgc-manage.c:1244
 msgid "Repair package system"
 msgstr "維修軟體包系統"
 
 #. TRANSLATORS: Description for yield command in pkgcli help
-#: client/pkgc-manage.c:1150
+#: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
@@ -1239,15 +1285,56 @@ msgstr "安裝軟體需要進行身分驗證"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install untrusted or
-#. unrecognised packages, as allowing users to do this without a
-#. password would be a massive security hole.
+#. unrecognised packages from a repository, as allowing users to do
+#. this without a password would be a massive security hole.
+#. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:59
-msgid "Install untrusted local file"
+#: data/policy/org.freedesktop.packagekit.policy.in:60
+#, fuzzy
+#| msgid "Install signed package"
+msgid "Install untrusted package"
+msgstr "安裝已簽署的軟體包"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:61
+msgid "Authentication is required to install untrusted software"
+msgstr "安裝未受信任的軟體需要進行身分驗證"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file. Unlike a package from a repository, the file is
+#. something the user brought along: even with a valid signature
+#. it can be an outdated version with known security issues, or
+#. come from a source the administrator never enabled.
+#. - This is not retained, as whoever may do this without a password
+#. can choose what gets installed on the system as root.
+#: data/policy/org.freedesktop.packagekit.policy.in:81
+#, fuzzy
+#| msgid "Install package"
+msgid "Install local package file"
+msgstr "安裝軟體包"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:82
+#, fuzzy
+#| msgid "Authentication is required to install software"
+msgid "Authentication is required to install a local package file"
+msgstr "安裝軟體需要進行身分驗證"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file that is not trusted. Nothing is known about where
+#. such a file comes from, and its scripts run as root, so allowing
+#. this without a password is equivalent to handing out root access.
+#. - This is not retained as each package should be authenticated.
+#: data/policy/org.freedesktop.packagekit.policy.in:99
+#, fuzzy
+#| msgid "Install untrusted local file"
+msgid "Install untrusted local package file"
 msgstr "安裝未信任的本地檔案"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:60
-msgid "Authentication is required to install untrusted software"
+#: data/policy/org.freedesktop.packagekit.policy.in:100
+#, fuzzy
+#| msgid "Authentication is required to install untrusted software"
+msgid "Authentication is required to install an untrusted local package file"
 msgstr "安裝未受信任的軟體需要進行身分驗證"
 
 #. SECURITY
@@ -1256,11 +1343,11 @@ msgstr "安裝未受信任的軟體需要進行身分驗證"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:78
+#: data/policy/org.freedesktop.packagekit.policy.in:118
 msgid "Install already installed package again"
 msgstr "再次安裝已安裝過的軟體包"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:79
+#: data/policy/org.freedesktop.packagekit.policy.in:119
 msgid "Authentication is required to reinstall software"
 msgstr "重新安裝軟體需要進行身分驗證"
 
@@ -1270,11 +1357,11 @@ msgstr "重新安裝軟體需要進行身分驗證"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:96
+#: data/policy/org.freedesktop.packagekit.policy.in:136
 msgid "Install older version of installed package"
 msgstr "安裝已安裝軟體包的舊版"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:97
+#: data/policy/org.freedesktop.packagekit.policy.in:137
 msgid "Authentication is required to downgrade software"
 msgstr "降級軟體需要進行身分驗證"
 
@@ -1283,11 +1370,11 @@ msgstr "降級軟體需要進行身分驗證"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:114
+#: data/policy/org.freedesktop.packagekit.policy.in:154
 msgid "Trust a key used for signing software"
 msgstr "信任用來簽署軟體的金鑰"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:115
+#: data/policy/org.freedesktop.packagekit.policy.in:155
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "要將用於簽署軟體的金鑰視為可信需要進行身分驗證"
 
@@ -1296,11 +1383,11 @@ msgstr "要將用於簽署軟體的金鑰視為可信需要進行身分驗證"
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:131
+#: data/policy/org.freedesktop.packagekit.policy.in:171
 msgid "Accept EULA"
 msgstr "接受終端使用者授權條款合約 (EULA)"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:132
+#: data/policy/org.freedesktop.packagekit.policy.in:172
 msgid "Authentication is required to accept a EULA"
 msgstr "接受終端使用者授權合約 (EULA) 需要進行身分驗證"
 
@@ -1317,11 +1404,11 @@ msgstr "接受終端使用者授權合約 (EULA) 需要進行身分驗證"
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:195 src/pk-direct.c:464
 msgid "Remove package"
 msgstr "移除軟體包"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:156
+#: data/policy/org.freedesktop.packagekit.policy.in:196
 msgid "Authentication is required to remove software"
 msgstr "移除軟體需要進行身分驗證"
 
@@ -1331,11 +1418,11 @@ msgstr "移除軟體需要進行身分驗證"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:174
+#: data/policy/org.freedesktop.packagekit.policy.in:214
 msgid "Update software"
 msgstr "更新軟體"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:175
+#: data/policy/org.freedesktop.packagekit.policy.in:215
 msgid "Authentication is required to update software"
 msgstr "更新軟體需要進行身分驗證"
 
@@ -1343,33 +1430,33 @@ msgstr "更新軟體需要進行身分驗證"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:190
+#: data/policy/org.freedesktop.packagekit.policy.in:230
 msgid "Change software repository parameters"
 msgstr "變更軟體庫參數"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:191
+#: data/policy/org.freedesktop.packagekit.policy.in:231
 msgid "Authentication is required to change software repository parameters"
 msgstr "變更軟體庫參數需要進行身分驗證"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:205
+#: data/policy/org.freedesktop.packagekit.policy.in:245
 msgid "Refresh system repositories"
 msgstr "重整系統軟體庫"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:206
+#: data/policy/org.freedesktop.packagekit.policy.in:246
 msgid "Authentication is required to refresh the system repositories"
 msgstr "更新系統軟體庫資訊需要進行身分驗證"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:220
+#: data/policy/org.freedesktop.packagekit.policy.in:260
 msgid "Set network proxy"
 msgstr "設定網路代理伺服器"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:221
+#: data/policy/org.freedesktop.packagekit.policy.in:261
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "設定用於下載軟體的網路代理伺服器需要進行身分驗證"
 
@@ -1377,13 +1464,15 @@ msgstr "設定用於下載軟體的網路代理伺服器需要進行身分驗證
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:236
+#. - If untrusted packages are allowed for the upgrade, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:278
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrade the operating system"
 msgstr "升級系統"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:237
+#: data/policy/org.freedesktop.packagekit.policy.in:279
 msgid "Authentication is required to upgrade the operating system"
 msgstr "升級作業系統需要進行身分驗證"
 
@@ -1391,40 +1480,61 @@ msgstr "升級作業系統需要進行身分驗證"
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:252
+#. - If untrusted packages are allowed for the repair, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:296
 msgid "Repair System"
 msgstr "修復系統"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:253
+#: data/policy/org.freedesktop.packagekit.policy.in:297
 msgid "Authentication is required to repair the installed software"
 msgstr "修復已安裝的軟體需要進行身分驗證"
 
 #. SECURITY:
-#. - Normal users are able to ask updates to be installed at
-#. early boot time without a password.
-#. SECURITY:
-#. - Normal users require admin authentication to upgrade the system
-#. to a new distribution since this can make the system unbootable or
-#. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:267
-#: data/policy/org.freedesktop.packagekit.policy.in:283
-msgid "Trigger offline updates"
-msgstr "觸發離線更新"
+#. - Normal users are able to schedule updates to be installed
+#. offline, and to cancel updates again, without a password.
+#: data/policy/org.freedesktop.packagekit.policy.in:311
+#, fuzzy
+#| msgid "Failed to cancel offline update: %s"
+msgid "Schedule or cancel offline updates"
+msgstr "無法取消離線更新：%s"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:268
-#: data/policy/org.freedesktop.packagekit.policy.in:284
-msgid "Authentication is required to trigger offline updates"
+#: data/policy/org.freedesktop.packagekit.policy.in:312
+#, fuzzy
+#| msgid "Authentication is required to trigger offline updates"
+msgid "Authentication is required to schedule or cancel offline updates"
 msgstr "觸發離線更新需要進行身分驗證"
 
 #. SECURITY:
-#. - Normal users are able to clear the updates message that is
-#. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:298
-msgid "Clear offline update message"
-msgstr "清理離線更新訊息"
+#. - Normal users require admin authentication to upgrade the system
+#. to a new distribution since this can make the system unbootable or
+#. stop other applications from working. Cancelling an upgrade that
+#. an admin has scheduled needs the same authentication.
+#: data/policy/org.freedesktop.packagekit.policy.in:328
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Schedule or cancel an offline upgrade of the operating system"
+msgstr "升級作業系統需要進行身分驗證"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:299
-msgid "Authentication is required to clear the offline updates message"
+#: data/policy/org.freedesktop.packagekit.policy.in:329
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
+msgstr "升級作業系統需要進行身分驗證"
+
+#. SECURITY:
+#. - Normal users are able to clear the results of the last offline
+#. update, which are shown once it has been applied.
+#: data/policy/org.freedesktop.packagekit.policy.in:343
+#, fuzzy
+#| msgid "Trigger offline updates"
+msgid "Clear the results of offline updates"
+msgstr "觸發離線更新"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:344
+#, fuzzy
+#| msgid "Authentication is required to clear the offline updates message"
+msgid "Authentication is required to clear the results of offline updates"
 msgstr "清除離線更新訊息需要進行身分驗證"
 
 #: lib/pk-console-private.c:737
@@ -1503,7 +1613,7 @@ msgstr "正在移除軟體包"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1205
 msgid "Downloading packages"
 msgstr "正在下載軟體包"
 
@@ -1636,267 +1746,267 @@ msgid "Show debugging options"
 msgstr "顯示除錯選項"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:935
+#: lib/pk-enum.c:936
 msgid "Blocked"
 msgstr "已阻擋"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:939 lib/pk-enum.c:1057
+#: lib/pk-enum.c:940 lib/pk-enum.c:1058
 msgid "Installed"
 msgstr "已安裝"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:943
+#: lib/pk-enum.c:944
 msgid "Available"
 msgstr "可用"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:947
+#: lib/pk-enum.c:948
 msgid "Install"
 msgstr "安裝"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:951
+#: lib/pk-enum.c:952
 msgid "Remove"
 msgstr "移除"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:955
+#: lib/pk-enum.c:956
 msgid "Reinstall"
 msgstr "重新安裝"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:959
+#: lib/pk-enum.c:960
 msgid "Obsolete"
 msgstr "廢棄"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:963
+#: lib/pk-enum.c:964
 msgid "Downgrade"
 msgstr "降級"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:967
+#: lib/pk-enum.c:968
 msgid "Update"
 msgstr "更新"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:971
+#: lib/pk-enum.c:972
 msgid "Security update"
 msgstr "安全性更新"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:975
+#: lib/pk-enum.c:976
 msgid "Enhancement update"
 msgstr "增強更新"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1000
+#: lib/pk-enum.c:1001
 msgid "Downloading"
 msgstr "正在下載"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1004
+#: lib/pk-enum.c:1005
 msgid "Updating"
 msgstr "正在更新"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
+#: lib/pk-enum.c:1009 lib/pk-enum.c:1144
 msgid "Installing"
 msgstr "正在安裝"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
+#: lib/pk-enum.c:1013 lib/pk-enum.c:1140
 msgid "Removing"
 msgstr "正在移除"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:1017
 msgid "Cleaning up"
 msgstr "正在清理"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:1021
 msgid "Obsoleting"
 msgstr "正在廢棄"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:1025
 msgid "Reinstalling"
 msgstr "正在重新安裝"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1049
+#: lib/pk-enum.c:1050
 msgid "Downloaded"
 msgstr "已下載"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1053
+#: lib/pk-enum.c:1054
 msgid "Updated"
 msgstr "已更新"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1061
+#: lib/pk-enum.c:1062
 msgid "Removed"
 msgstr "已移除"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1065
+#: lib/pk-enum.c:1066
 msgid "Cleaned up"
 msgstr "已清理"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1069
+#: lib/pk-enum.c:1070
 msgid "Obsoleted"
 msgstr "已廢棄"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1074
 msgid "Reinstalled"
 msgstr "已重新安裝"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1098
+#: lib/pk-enum.c:1099
 msgid "Unknown role type"
 msgstr "未知的任務類型"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1102
+#: lib/pk-enum.c:1103
 msgid "Getting dependencies"
 msgstr "正在取得相容性"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1106
+#: lib/pk-enum.c:1107
 msgid "Getting update details"
 msgstr "正在取得更新詳細資訊"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1111
+#: lib/pk-enum.c:1112
 msgid "Getting details"
 msgstr "正在取得詳細資訊"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1115
+#: lib/pk-enum.c:1116
 msgid "Getting dependents"
 msgstr "正在取得依賴項目"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1119
+#: lib/pk-enum.c:1120
 msgid "Getting updates"
 msgstr "正在取得更新"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1123
+#: lib/pk-enum.c:1124
 msgid "Searching by details"
 msgstr "正在依詳細資訊搜尋"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1127
+#: lib/pk-enum.c:1128
 msgid "Searching by file"
 msgstr "正在依檔案搜尋"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1131
+#: lib/pk-enum.c:1132
 msgid "Searching groups"
 msgstr "正在搜尋群組"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1135
+#: lib/pk-enum.c:1136
 msgid "Searching by name"
 msgstr "正在依名稱搜尋"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1147
+#: lib/pk-enum.c:1148
 msgid "Installing files"
 msgstr "正在安裝檔案"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1151
+#: lib/pk-enum.c:1152
 msgid "Refreshing cache"
 msgstr "正在重新整理快取"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1155
+#: lib/pk-enum.c:1156
 msgid "Updating packages"
 msgstr "正在更新軟體包"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1159
+#: lib/pk-enum.c:1160
 msgid "Canceling"
 msgstr "正在取消"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1163
+#: lib/pk-enum.c:1164
 msgid "Getting repositories"
 msgstr "正在取得軟體庫"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1167
+#: lib/pk-enum.c:1168
 msgid "Modifying repository"
 msgstr "正在修改軟體庫"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1172
 msgid "Setting data"
 msgstr "正在設定資料"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1176
 msgid "Removing repository"
 msgstr "正在移除軟體庫"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1180
 msgid "Resolving"
 msgstr "正在解析"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1185
 msgid "Getting file list"
 msgstr "正在取得檔案清單"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1189
 msgid "Getting provides"
 msgstr "正在取得提供什麼"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1193
 msgid "Trusting signing key"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1197
 msgid "Getting packages"
 msgstr "正在取得軟體包"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1201
 msgid "Accepting EULA"
 msgstr "正在接受終端使用者授權合約 (EULA)"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1209
 msgid "Getting system upgrades"
 msgstr "正在取得系統升級"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1212
+#: lib/pk-enum.c:1213
 msgid "Getting transaction history"
 msgstr "正在取得交易紀錄"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1216
+#: lib/pk-enum.c:1217
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrading the system"
 msgstr "升級系統"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1221
 msgid "Repairing system"
 msgstr "正在修復系統"
 
@@ -2092,158 +2202,171 @@ msgid "The transaction did not proceed."
 msgstr "交易未能完成。"
 
 #. TRANSLATORS: this is a command alias
-#: src/pk-direct.c:98
+#: src/pk-direct.c:99
 #, c-format
 msgid "Alias to %s"
 msgstr "%s 的別名"
 
-#: src/pk-direct.c:165
+#: src/pk-direct.c:166
 msgid "Command not found, valid commands are:"
 msgstr "找不到指令，有效的指令為："
 
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
-#: src/pk-direct.c:410 src/pk-main.c:123
+#: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
 msgstr "要使用的軟體包後端程式，例如：dummy"
 
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
 msgstr "檔案"
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "Use this configuration file instead of the default"
 msgstr "請使用此設定檔，而非預設的設定檔"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:432
+#: src/pk-direct.c:434
 msgid "Refresh the cache"
 msgstr "重新整理快取"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:437
+#: src/pk-direct.c:439
 msgid "Refresh the cache (forced)"
 msgstr "重新整理快取（強制）"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:442
+#: src/pk-direct.c:444
 msgid "Search by names"
 msgstr "依名稱搜尋"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:447
+#: src/pk-direct.c:449
 msgid "Search by details"
 msgstr "依詳細資訊搜尋"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:452
+#: src/pk-direct.c:454
 msgid "Search by files"
 msgstr "依檔案搜尋"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:457
+#: src/pk-direct.c:459
 msgid "Install package"
 msgstr "安裝軟體包"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:467
+#: src/pk-direct.c:469
 msgid "Set repository options"
 msgstr "設定軟體庫選項"
 
 #. TRANSLATORS: program name
-#: src/pk-direct.c:478
+#: src/pk-direct.c:480
 msgid "PackageKit"
 msgstr "PackageKit"
 
 #. TRANSLATORS: the user didn't read the man page
-#: src/pk-direct.c:484
+#: src/pk-direct.c:486
 msgid "Failed to parse arguments"
 msgstr "引數解析失敗"
 
 #. TRANSLATORS: probably not yet installed
-#: src/pk-direct.c:493
+#: src/pk-direct.c:495
 msgid "Failed to load the config file"
 msgstr "載入組態檔失敗"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-direct.c:525
+#: src/pk-direct.c:531
 msgid "Failed to load the backend"
 msgstr "載入後端失敗"
 
 #. TRANSLATORS: cannot unload the backend the user specified
-#: src/pk-direct.c:576
+#: src/pk-direct.c:582
 msgid "Failed to unload the backend"
 msgstr "無法卸載後端"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
-#: src/pk-main.c:126
+#: src/pk-main.c:125
 msgid "Disable the idle timer"
 msgstr "停用閒置計時器"
 
 #. TRANSLATORS: show version
-#: src/pk-main.c:129
+#: src/pk-main.c:128
 msgid "Show version and exit"
 msgstr "顯示版本並離開"
 
 #. TRANSLATORS: exit after we've started up, used for user profiling
-#: src/pk-main.c:132
+#: src/pk-main.c:131
 msgid "Exit after a small delay"
 msgstr "經過一段短暫延遲後便離開"
 
 #. TRANSLATORS: exit straight away, used for automatic profiling
-#: src/pk-main.c:135
+#: src/pk-main.c:134
 msgid "Exit after the engine has loaded"
 msgstr "引擎載入後離開"
 
 #. TRANSLATORS: don't unset environment variables, used for debugging
-#: src/pk-main.c:138
+#: src/pk-main.c:137
 msgid "Don't clear environment on startup"
 msgstr "啟動時不要清理環境變數"
 
 #. TRANSLATORS: describing the service that is running
-#: src/pk-main.c:163
+#: src/pk-main.c:162
 msgid "PackageKit service"
 msgstr "PackageKit 服務"
 
 #. TRANSLATORS: The placeholder is an error message
-#: src/pk-main.c:192
+#: src/pk-main.c:191
 #, c-format
 msgid "Failed to load config file: %s"
 msgstr "載入組態檔失敗：%s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:240
+#: src/pk-main.c:239
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "解析 auto 失敗：%s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:259
+#: src/pk-main.c:258
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "載入後端失敗：%s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2839
+#: src/pk-transaction.c:2758
 msgid "The software is not from a trusted source."
 msgstr "此軟體並非來自可信來源。"
 
-#: src/pk-transaction.c:2847
+#: src/pk-transaction.c:2766
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "請不要更新此軟體包，除非您確定這樣做是安全的。"
 
-#: src/pk-transaction.c:2849
+#: src/pk-transaction.c:2768
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "請不要更新這些軟體包，除非您確定這樣做是安全的。"
 
-#: src/pk-transaction.c:2860
+#: src/pk-transaction.c:2779
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "請不要安裝此軟體包，除非您確定這樣做是安全的。"
 
-#: src/pk-transaction.c:2862
+#: src/pk-transaction.c:2781
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "請不要安裝這些軟體包，除非您確定這樣做是安全的。"
+
+#~ msgid "Prepare the transaction by downloading packages only"
+#~ msgstr "僅下載軟體包以準備交易"
+
+#, c-format
+#~ msgid "Failed to read prepared offline updates: %s"
+#~ msgstr "讀取已準備好的離線更新失敗：%s"
+
+#~ msgid "Trigger offline updates"
+#~ msgstr "觸發離線更新"
+
+#~ msgid "Clear offline update message"
+#~ msgstr "清理離線更新訊息"
 
 #~ msgid "Install a package signature for GPG verification."
 #~ msgstr "安裝用於 GPG 驗證的軟體包簽章。"
@@ -2657,9 +2780,4 @@ msgstr "請不要安裝這些軟體包，除非您確定這樣做是安全的。
 #, fuzzy
 #~| msgid "Trigger offline updates"
 #~ msgid "Trigger offline update"
-#~ msgstr "觸發離線更新"
-
-#, fuzzy
-#~| msgid "Trigger offline updates"
-#~ msgid "Cancel offline update"
 #~ msgstr "觸發離線更新"

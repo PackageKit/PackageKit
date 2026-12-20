@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "PO-Revision-Date: 2026-11-17 00:51+0000\n"
 "Last-Translator: \"Λευτέρης Τ.\" <lefteristr@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/packagekit/translations/el/>\n"
@@ -25,40 +25,40 @@ msgstr ""
 "X-Generator: Weblate 2026.12.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
-#: client/pk-offline-update.c:166
+#: client/pk-offline-update.c:167
 #, c-format
 msgid "%i%%"
 msgstr "%i%%"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing OS upgrades
-#: client/pk-offline-update.c:172
+#: client/pk-offline-update.c:173
 msgid "Installing System Upgrade"
 msgstr "Εγκατάσταση ενημερώσεων συστήματος"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing updates
-#: client/pk-offline-update.c:176
+#: client/pk-offline-update.c:177
 msgid "Installing Updates"
 msgstr "Εγκατάσταση ενημερώσεων"
 
 #. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:207
-msgid "Rebooting after installing updates…"
-msgstr "Επανεκκίνηση μετά την εγκατάσταση ενημερώσεων…"
-
-#. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:246
+#: client/pk-offline-update.c:214
 msgid "Shutting down after installing updates…"
 msgstr "Τερματισμός λειτουργίας μετά την εγκατάσταση ενημερώσεων…"
 
+#. TRANSLATORS: we've finished doing offline updates
+#: client/pk-offline-update.c:217
+msgid "Rebooting after installing updates…"
+msgstr "Επανεκκίνηση μετά την εγκατάσταση ενημερώσεων…"
+
 #. TRANSLATORS: we've started doing offline updates
-#: client/pk-offline-update.c:392
+#: client/pk-offline-update.c:434
 msgid "Installing updates; this could take a while..."
 msgstr "Εγκατάσταση ενημερώσεων, αυτό μπορεί να πάρει λίγη ώρα..."
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
-#: client/pk-offline-update.c:430
+#: client/pk-offline-update.c:465
 msgid "Installing operating system upgrade; this could take a while..."
 msgstr "Εγκατάσταση ενημερώσεων λειτουργικού συστήματος, αυτό μπορεί να πάρει λίγη ώρα..."
 
@@ -69,135 +69,166 @@ msgid "The daemon crashed mid-transaction!"
 msgstr "Η υπηρεσία κατέρρευσε κατά τη διάρκεια της εργασίας!"
 
 #. TRANSLATORS: command line argument, do we just download or apply changes
-#: client/pkgc-manage.c:44
-msgid "Prepare the transaction by downloading packages only"
-msgstr "Ετοιμασία της συναλλαγής κάνοντας μόνο λήψη των πακέτων"
+#: client/pkgc-manage.c:83
+msgid "Only download the packages, do not change anything"
+msgstr ""
+
+#. TRANSLATORS: command line argument, apply the changes in the offline update mode
+#: client/pkgc-manage.c:90
+msgid "Download everything and schedule it to be applied offline, while the system restarts"
+msgstr ""
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
-#: client/pkgc-manage.c:51
+#: client/pkgc-manage.c:97
 msgid "Allow package downgrades"
 msgstr "Να επιτρέπεται η υποβάθμιση εκδόσεων πακέτου"
 
 #. TRANSLATORS: command line argument, do we allow package re-installations
-#: client/pkgc-manage.c:58
+#: client/pkgc-manage.c:104
 msgid "Allow package re-installations"
 msgstr "Να επιτρέπεται η επανεγκατάσταση πακέτων"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:65
+#: client/pkgc-manage.c:111
 msgid "Allow installation of untrusted packages"
 msgstr "Να επιτρέπεται η εγκατάσταση μη αξιόπιστων πακέτων"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:72
+#: client/pkgc-manage.c:118
 msgid "Do not automatically remove unused dependencies"
 msgstr "Να μην αφαιρούνται αυτόματα οι μη χρησιμοποιούμενες εξαρτήσεις"
 
 #. TRANSLATORS: command line argument, remove configuration files too
-#: client/pkgc-manage.c:79
+#: client/pkgc-manage.c:125
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
 msgstr "Επίσης, αφαιρέστε τα υπολειμματικά δεδομένα (αρχεία config, βάσεις δεδομένων κ.λπ.) κατά την αφαίρεση των πακέτων"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "Maximum metadata cache age in seconds (default: 3 days)"
 msgstr "Μέγιστη ηλικία κρυφής μνήμης μεταδεδομένων σε δευτερόλεπτα (προεπιλογή: 3 ημέρες)"
 
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "SECONDS"
 msgstr "ΔΕΥΤΕΡΟΛΕΠΤΑ"
 
-#: client/pkgc-manage.c:156
+#: client/pkgc-manage.c:204
 msgid "A system restart is required to complete the changes."
 msgstr "Απαιτείται επανεκκίνηση συστήματος για την ολοκλήρωση των αλλαγών."
 
-#: client/pkgc-manage.c:161
+#: client/pkgc-manage.c:209
 msgid "You need to log out and back in to complete the changes."
 msgstr "Πρέπει να αποσυνδεθείτε και να συνδεθείτε ξανά για να ολοκληρώσετε τις αλλαγές."
 
-#: client/pkgc-manage.c:167
+#: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
 msgstr "Οι επηρεαζόμενες εφαρμογές πρέπει να επανεκκινηθούν για να ολοκληρώσουν τις αλλαγές."
 
 #. TRANSLATORS: Description for pkgcli refresh
-#: client/pkgc-manage.c:250
+#: client/pkgc-manage.c:298
 msgid "Refresh the package metadata cache."
 msgstr "Ανανέωση της κρυφής μνήμης μεταδεδομένων πακέτου."
 
-#: client/pkgc-manage.c:276
+#: client/pkgc-manage.c:324
 msgid "Package metadata refreshed"
 msgstr "Τα μεταδεδομένα πακέτου ανανεώθηκαν"
 
 #. TRANSLATORS: Description for pkgcli install
-#: client/pkgc-manage.c:301
+#: client/pkgc-manage.c:349
 msgid "Install one or more packages or local package files."
 msgstr "Εγκαταστήστε ένα ή περισσότερα πακέτα ή τοπικά αρχεία πακέτου."
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
 #. TRANSLATORS: We were unable to find a package for installation.
-#: client/pkgc-manage.c:363 client/pkgc-manage.c:377
+#: client/pkgc-manage.c:411 client/pkgc-manage.c:425
 #, c-format
 msgid "Could not find any available package: %s"
 msgstr "Δεν ήταν δυνατή η εύρεση κανενός διαθέσιμου πακέτου: %s"
 
-#: client/pkgc-manage.c:382
+#: client/pkgc-manage.c:430
 msgid "The selected package is already installed."
 msgstr "Το επιλεγμένο πακέτο είναι ήδη εγκατεστημένο."
 
-#: client/pkgc-manage.c:438 client/pkgc-util.c:1702
+#: client/pkgc-manage.c:486 client/pkgc-util.c:1702
 #, c-format
 msgid "Package not found: %s"
 msgstr "Δεν βρέθηκε το πακέτο: %s"
 
 #. TRANSLATORS: Description for pkgcli remove
-#: client/pkgc-manage.c:479
+#: client/pkgc-manage.c:527
 msgid "Remove one or more packages from the system."
 msgstr "Αφαιρέστε ένα ή περισσότερα πακέτα από το σύστημα."
 
-#: client/pkgc-manage.c:500
+#: client/pkgc-manage.c:548
 #, c-format
 msgid "Could not find installed packages: %s"
 msgstr "Δεν ήταν δυνατή η εύρεση εγκατεστημένων πακέτων: %s"
 
 #. TRANSLATORS: Description for pkgcli download
-#: client/pkgc-manage.c:542
+#: client/pkgc-manage.c:590
 msgid "Download packages to the specified directory without installing."
 msgstr "Κατεβάστε τα πακέτα στον συγκεκριμένο κατάλογο χωρίς εγκατάσταση."
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
-#: client/pkgc-manage.c:555 client/pkgc-query.c:545 client/pkgc-query.c:889
+#: client/pkgc-manage.c:603 client/pkgc-query.c:545 client/pkgc-query.c:889
 #, c-format
 msgid "Could not find packages: %s"
 msgstr "Δεν ήταν δυνατή η εύρεση πακέτων: %s"
 
-#: client/pkgc-manage.c:563
+#: client/pkgc-manage.c:611
 #, c-format
 msgid "Directory does not exist: %s"
 msgstr "Ο κατάλογος δεν υπάρχει: %s"
 
 #. TRANSLATORS: Description for pkgcli update
-#: client/pkgc-manage.c:607
+#: client/pkgc-manage.c:655
 msgid "Update all packages or specific packages to their latest versions."
 msgstr "Ενημερώστε όλα τα πακέτα ή συγκεκριμένα πακέτα στις τελευταίες εκδόσεις τους."
 
-#: client/pkgc-manage.c:630
+#: client/pkgc-manage.c:678
 #, c-format
 msgid "Could not find packages to update: %s"
 msgstr "Δεν ήταν δυνατή η εύρεση πακέτων για ενημέρωση: %s"
 
-#: client/pkgc-manage.c:660 client/pkgc-manage.c:934
+#: client/pkgc-manage.c:708 client/pkgc-manage.c:1035
 #, c-format
 msgid "Failed to get updates: %s"
 msgstr "Αποτυχία απόκτησης ενημερώσεων: %s"
 
-#: client/pkgc-manage.c:672 client/pkgc-manage.c:942
+#: client/pkgc-manage.c:720 client/pkgc-manage.c:1043
 msgid "No packages require updating"
 msgstr "Κανένα πακέτο δεν χρειάζεται ενημέρωση."
 
+#: client/pkgc-manage.c:758 client/pkgc-manage.c:895
+#, fuzzy
+#| msgid "No offline update is prepared."
+msgid "No offline update is scheduled."
+msgstr "Δεν είναι έτοιμη καμία ενημέρωση εκτός σύνδεσης."
+
+#: client/pkgc-manage.c:761
+#, c-format
+msgid "Failed to trigger offline update: %s"
+msgstr "Αποτυχία ενεργοποίησης ενημέρωσης εκτός σύνδεσης: %s"
+
+#: client/pkgc-manage.c:765
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update triggered. It is applied on the next boot."
+msgstr "Προγραμματισμένη ενημέρωση εκτός σύνδεσης. Το σύστημα θα ενημερωθεί στην επόμενη επανεκκίνηση."
+
+#. TRANSLATORS: Do not translate "offline-update trigger"
+#: client/pkgc-manage.c:786
+msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
+msgstr ""
+
+#: client/pkgc-manage.c:792
+msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
+msgstr ""
+
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
-#: client/pkgc-manage.c:708
+#: client/pkgc-manage.c:816
 msgid ""
 "Upgrade the operating system to the release with the given upgrade ID.\n"
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
@@ -207,72 +238,87 @@ msgstr ""
 "Τα διαθέσιμα αναγνωριστικά αναβάθμισης εμφανίζονται με το `list-os-upgrades`.\n"
 "Αυτή η εντολή δεν ενημερώνει τα πακέτα για την τρέχουσα κυκλοφορία, χρησιμοποιήστε το `update` γι΄ αυτό."
 
-#: client/pkgc-manage.c:750
+#. TRANSLATORS: two command line options that exclude each other
+#: client/pkgc-manage.c:829
 #, c-format
-msgid "Failed to read offline update action: %s"
+msgid "The options %s and %s can not be used together."
+msgstr ""
+
+#: client/pkgc-manage.c:876
+#, fuzzy, c-format
+#| msgid "Failed to read offline update action: %s"
+msgid "Failed to read the offline update status: %s"
 msgstr "Αποτυχία ανάγνωσης ενέργειας ενημέρωσης εκτός σύνδεσης: %s"
 
-#: client/pkgc-manage.c:760
-msgid "Offline update is not triggered."
-msgstr "Η ενημέρωση εκτός σύνδεσης δεν ενεργοποιήθηκε."
-
-#: client/pkgc-manage.c:769
+#: client/pkgc-manage.c:885
 #, c-format
 msgid "Offline update is triggered. Action after update: %s"
 msgstr "Ενεργοποιήθηκε ενημέρωση εκτός σύνδεσης. Ενέργεια μετά την ενημέρωση: %s"
 
-#. TRANSLATORS: Packages that were prepared for an offline update
-#: client/pkgc-manage.c:780
-msgid "Prepared packages:"
+#: client/pkgc-manage.c:888
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
+msgstr "Προγραμματισμένη ενημέρωση εκτός σύνδεσης. Το σύστημα θα ενημερωθεί στην επόμενη επανεκκίνηση."
+
+#: client/pkgc-manage.c:892
+#, fuzzy
+#| msgid "Offline update is not triggered."
+msgid "Offline update is scheduled, but not triggered."
+msgstr "Η ενημέρωση εκτός σύνδεσης δεν ενεργοποιήθηκε."
+
+#. TRANSLATORS: Packages that are scheduled for an offline update
+#: client/pkgc-manage.c:909
+#, fuzzy
+#| msgid "Prepared packages:"
+msgid "Scheduled packages:"
 msgstr "Έτοιμα πακέτα:"
 
-#: client/pkgc-manage.c:794
-msgid "No offline update is prepared."
-msgstr "Δεν είναι έτοιμη καμία ενημέρωση εκτός σύνδεσης."
+#. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
+#: client/pkgc-manage.c:925
+#, fuzzy, c-format
+#| msgid "Getting system upgrades"
+msgid "Scheduled system upgrade: %s"
+msgstr "Αποκτούνται οι αναβαθμίσεις συστήματος"
 
-#: client/pkgc-manage.c:797
-#, c-format
-msgid "Failed to read prepared offline updates: %s"
-msgstr "Αποτυχία ανάγνωσης έτοιμων ενημερώσεων εκτός σύνδεσης: %s"
-
-#: client/pkgc-manage.c:808
+#: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
 msgstr "Κανένα αποτέλεσμα από την τελευταία ενημέρωση εκτός σύνδεσης."
 
-#: client/pkgc-manage.c:815
+#: client/pkgc-manage.c:938
 #, c-format
 msgid "Last offline update failed: %s: %s"
 msgstr "Η τελευταία ενημέρωση εκτός σύνδεσης απέτυχε: %s: %s"
 
-#: client/pkgc-manage.c:822
+#: client/pkgc-manage.c:945
 msgid "Last offline update completed successfully"
 msgstr "Η τελευταία ενημέρωση εκτός σύνδεσης ολοκληρώθηκε με επιτυχία"
 
-#: client/pkgc-manage.c:832
+#: client/pkgc-manage.c:955
 #, c-format
 msgid "Updated: %s"
 msgstr "Ενημερώθηκε: %s"
 
-#: client/pkgc-manage.c:856
-#, c-format
-msgid "Failed to trigger offline update: %s"
-msgstr "Αποτυχία ενεργοποίησης ενημέρωσης εκτός σύνδεσης: %s"
-
-#: client/pkgc-manage.c:860
-msgid "Offline update scheduled. System will update on next reboot."
-msgstr "Προγραμματισμένη ενημέρωση εκτός σύνδεσης. Το σύστημα θα ενημερωθεί στην επόμενη επανεκκίνηση."
-
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
-#: client/pkgc-manage.c:880
+#: client/pkgc-manage.c:979
+#, fuzzy
+#| msgid ""
+#| "Trigger & manage offline system updates.\n"
+#| "\n"
+#| "You can select one of these requests:\n"
+#| "  prepare - prepare an offline update and trigger it (default)\n"
+#| "  trigger - trigger a (manually prepared) offline update\n"
+#| "  cancel  - cancel a planned offline update\n"
+#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
 "You can select one of these requests:\n"
-"  prepare - prepare an offline update and trigger it (default)\n"
-"  trigger - trigger a (manually prepared) offline update\n"
-"  cancel  - cancel a planned offline update\n"
-"  status  - show status information about a prepared or finished offline update"
+"  prepare - download all updates and schedule them as offline update (default)\n"
+"  trigger - make the next boot apply the scheduled offline update\n"
+"  cancel  - cancel the scheduled offline update\n"
+"  status  - show status information about a scheduled or finished offline update"
 msgstr ""
 "Ενεργοποιήστε & διαχειριστείτε τις εκτός σύνδεσης ενημερώσεις συστήματος\n"
 "\n"
@@ -282,94 +328,94 @@ msgstr ""
 "  cancel  - ακυρώστε μια προγραμματισμένη εκτός σύνδεσης ενημέρωση\n"
 "  status  - εμφάνιση πληροφοριών κατάστασης για μια έτοιμη ή ολοκληρωμένη εκτός σύνδεσης ενημέρωση"
 
-#: client/pkgc-manage.c:902
+#: client/pkgc-manage.c:1006
 #, c-format
 msgid "Failed to cancel offline update: %s"
 msgstr "Αποτυχία ακύρωσης εκτός σύνδεσης ενημέρωση: %s"
 
-#: client/pkgc-manage.c:906
+#: client/pkgc-manage.c:1010
 msgid "Offline update cancelled"
 msgstr "Η εκτός σύνδεσης ενημέρωση ακυρώθηκε"
 
-#: client/pkgc-manage.c:963
+#: client/pkgc-manage.c:1064
 #, c-format
 msgid "Unknown offline-update request: %s"
 msgstr "Άγνωστο άιτημα εκτός σύνδεσης ενημέρωσης: %s"
 
 #. TRANSLATORS: Description for pkgcli trust-key
-#: client/pkgc-manage.c:984
+#: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1019
+#: client/pkgc-manage.c:1120
 msgid "Attempt to repair the package management system."
 msgstr "Προσπάθεια επισκευής του συστήματος διαχείρισης πακέτων."
 
-#: client/pkgc-manage.c:1035
+#: client/pkgc-manage.c:1136
 msgid "System repaired successfully"
 msgstr "Το σύστημα επισκευάστηκε με επιτυχία"
 
 #. TRANSLATORS: Description for pkgcli yield
-#: client/pkgc-manage.c:1057
+#: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1067
+#: client/pkgc-manage.c:1168
 #, fuzzy, c-format
 #| msgid "Failed to load the backend: %s"
 msgid "Failed to make the daemon yield: %s"
 msgstr "Αποτυχία φόρτωσης συστήματος υποστήριξης: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1087
+#: client/pkgc-manage.c:1188
 msgid "Refresh package metadata"
 msgstr "Ανανέωση μεταδεδομένων πακέτων"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1094
+#: client/pkgc-manage.c:1195
 msgid "Install packages"
 msgstr "Εγκατάσταση πακέτων"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1101
+#: client/pkgc-manage.c:1202
 msgid "Remove packages"
 msgstr "Αφαίρεση πακέτων"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1108
+#: client/pkgc-manage.c:1209
 msgid "Update packages"
 msgstr "Ενημέρωση πακέτων"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1115
+#: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
 msgstr "Αναβάθμιση του λειτουργικού συστήματος σε μια νέα κυκλοφορία"
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1122
+#: client/pkgc-manage.c:1223
 msgid "Download packages"
 msgstr "Λήψη πακέτων"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1129
+#: client/pkgc-manage.c:1230
 msgid "Manage offline system updates"
 msgstr "Διαχείριση εκτός σύνδεσης ενημερώσεων συστήματος"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
-#: client/pkgc-manage.c:1136
+#: client/pkgc-manage.c:1237
 #, fuzzy
 #| msgid "Install package signature"
 msgid "Trust a package signing key"
 msgstr "Εγκατάσταση υπογραφής πακέτου"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1143
+#: client/pkgc-manage.c:1244
 msgid "Repair package system"
 msgstr "Επιδιόρθωση του πακέτου σύστημα"
 
 #. TRANSLATORS: Description for yield command in pkgcli help
-#: client/pkgc-manage.c:1150
+#: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
@@ -1219,15 +1265,56 @@ msgstr "Απαιτείται πιστοποίηση για την εγκατάσ
 
 #. SECURITY:
 #. - Normal users require admin authentication to install untrusted or
-#. unrecognised packages, as allowing users to do this without a
-#. password would be a massive security hole.
+#. unrecognised packages from a repository, as allowing users to do
+#. this without a password would be a massive security hole.
+#. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:59
-msgid "Install untrusted local file"
+#: data/policy/org.freedesktop.packagekit.policy.in:60
+#, fuzzy
+#| msgid "Install signed package"
+msgid "Install untrusted package"
+msgstr "Εγκατάσταση υπογεγραμμένου πακέτου"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:61
+msgid "Authentication is required to install untrusted software"
+msgstr "Απαιτείται πιστοποίηση για την εγκατάσταση αναξιόπιστου λογισμικού"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file. Unlike a package from a repository, the file is
+#. something the user brought along: even with a valid signature
+#. it can be an outdated version with known security issues, or
+#. come from a source the administrator never enabled.
+#. - This is not retained, as whoever may do this without a password
+#. can choose what gets installed on the system as root.
+#: data/policy/org.freedesktop.packagekit.policy.in:81
+#, fuzzy
+#| msgid "Install package"
+msgid "Install local package file"
+msgstr "Εγκατάσταση πακέτου"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:82
+#, fuzzy
+#| msgid "Authentication is required to install software"
+msgid "Authentication is required to install a local package file"
+msgstr "Απαιτείται πιστοποίηση για την εγκατάσταση του λογισμικού"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file that is not trusted. Nothing is known about where
+#. such a file comes from, and its scripts run as root, so allowing
+#. this without a password is equivalent to handing out root access.
+#. - This is not retained as each package should be authenticated.
+#: data/policy/org.freedesktop.packagekit.policy.in:99
+#, fuzzy
+#| msgid "Install untrusted local file"
+msgid "Install untrusted local package file"
 msgstr "Εγκατάσταση μη έμπιστου τοπικού αρχείου"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:60
-msgid "Authentication is required to install untrusted software"
+#: data/policy/org.freedesktop.packagekit.policy.in:100
+#, fuzzy
+#| msgid "Authentication is required to install untrusted software"
+msgid "Authentication is required to install an untrusted local package file"
 msgstr "Απαιτείται πιστοποίηση για την εγκατάσταση αναξιόπιστου λογισμικού"
 
 #. SECURITY
@@ -1236,11 +1323,11 @@ msgstr "Απαιτείται πιστοποίηση για την εγκατάσ
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:78
+#: data/policy/org.freedesktop.packagekit.policy.in:118
 msgid "Install already installed package again"
 msgstr "Εγκαταστάση ξανά ενός εγκατεστημένου πακέτου"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:79
+#: data/policy/org.freedesktop.packagekit.policy.in:119
 msgid "Authentication is required to reinstall software"
 msgstr "Απαιτείται πιστοποίηση για την επανεγκατάσταση του λογισμικού"
 
@@ -1250,11 +1337,11 @@ msgstr "Απαιτείται πιστοποίηση για την επανεγκ
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:96
+#: data/policy/org.freedesktop.packagekit.policy.in:136
 msgid "Install older version of installed package"
 msgstr "Εγκατάσταση παλιότερης έκδοσης του εγκατεστημένου πακέτου"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:97
+#: data/policy/org.freedesktop.packagekit.policy.in:137
 msgid "Authentication is required to downgrade software"
 msgstr "Απαιτείται πιστοποίηση για την υποβάθμιση του λογισμικού"
 
@@ -1263,11 +1350,11 @@ msgstr "Απαιτείται πιστοποίηση για την υποβάθμ
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:114
+#: data/policy/org.freedesktop.packagekit.policy.in:154
 msgid "Trust a key used for signing software"
 msgstr "Εμπιστευθείτε ένα κλειδί που χρησιμοποιείται για την υπογραφή λογισμικού"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:115
+#: data/policy/org.freedesktop.packagekit.policy.in:155
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "Απαιτείται πιστοποίηση για να θεωρήσετε ένα κλειδί που χρησιμοποιείται για την υπογραφή λογισμικού ως έμπιστο"
 
@@ -1276,11 +1363,11 @@ msgstr "Απαιτείται πιστοποίηση για να θεωρήσετ
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:131
+#: data/policy/org.freedesktop.packagekit.policy.in:171
 msgid "Accept EULA"
 msgstr "Αποδοχή άδειας χρήσης (EULA)"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:132
+#: data/policy/org.freedesktop.packagekit.policy.in:172
 msgid "Authentication is required to accept a EULA"
 msgstr "Απαιτείται πιστοποίηση για την αποδοχή της άδειας χρήσης (EULA)"
 
@@ -1297,11 +1384,11 @@ msgstr "Απαιτείται πιστοποίηση για την αποδοχή
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:195 src/pk-direct.c:464
 msgid "Remove package"
 msgstr "Αφαίρεση πακέτου"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:156
+#: data/policy/org.freedesktop.packagekit.policy.in:196
 msgid "Authentication is required to remove software"
 msgstr "Απαιτείται πιστοποίηση για την αφαίρεση του λογισμικού"
 
@@ -1311,11 +1398,11 @@ msgstr "Απαιτείται πιστοποίηση για την αφαίρεσ
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:174
+#: data/policy/org.freedesktop.packagekit.policy.in:214
 msgid "Update software"
 msgstr "Ενημέρωση λογισμικού"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:175
+#: data/policy/org.freedesktop.packagekit.policy.in:215
 msgid "Authentication is required to update software"
 msgstr "Απαιτείται πιστοποίηση για την ενημέρωση του λογισμικού"
 
@@ -1323,33 +1410,33 @@ msgstr "Απαιτείται πιστοποίηση για την ενημέρω
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:190
+#: data/policy/org.freedesktop.packagekit.policy.in:230
 msgid "Change software repository parameters"
 msgstr "Αλλαγή παραμέτρων του αποθετηρίου λογισμικού"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:191
+#: data/policy/org.freedesktop.packagekit.policy.in:231
 msgid "Authentication is required to change software repository parameters"
 msgstr "Απαιτείται ταυτοποίηση για την αλλαγή παραμέτρων αποθετηρίου λογισμικού"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:205
+#: data/policy/org.freedesktop.packagekit.policy.in:245
 msgid "Refresh system repositories"
 msgstr "Ανανέωση αποθετηρίων συστήματος"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:206
+#: data/policy/org.freedesktop.packagekit.policy.in:246
 msgid "Authentication is required to refresh the system repositories"
 msgstr "Απαιτείται ταυτοποίηση για την ανανέωση των αποθετηρίων συστήματος"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:220
+#: data/policy/org.freedesktop.packagekit.policy.in:260
 msgid "Set network proxy"
 msgstr "Ορισμός διαμεσολαβητή δικτύου"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:221
+#: data/policy/org.freedesktop.packagekit.policy.in:261
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "Απαιτείται πιστοποίηση για τον ορισμό του διαμεσολαβητή δικτύου που χρησιμοποιείται για τη λήψη λογισμικού"
 
@@ -1357,11 +1444,13 @@ msgstr "Απαιτείται πιστοποίηση για τον ορισμό �
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:236
+#. - If untrusted packages are allowed for the upgrade, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:278
 msgid "Upgrade the operating system"
 msgstr "Αναβάθμιση του λειτουργικού συστήματος"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:237
+#: data/policy/org.freedesktop.packagekit.policy.in:279
 msgid "Authentication is required to upgrade the operating system"
 msgstr "Απαιτείται ταυτοποίηση για την αναβάθμιση του λειτουργικού συστήματος"
 
@@ -1369,40 +1458,61 @@ msgstr "Απαιτείται ταυτοποίηση για την αναβάθμ
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:252
+#. - If untrusted packages are allowed for the repair, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:296
 msgid "Repair System"
 msgstr "Επιδιόρθωση συστήματος"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:253
+#: data/policy/org.freedesktop.packagekit.policy.in:297
 msgid "Authentication is required to repair the installed software"
 msgstr "Απαιτείται πιστοποίηση για την επιδιόρθωση του εγκατεστημένου λογισμικού"
 
 #. SECURITY:
-#. - Normal users are able to ask updates to be installed at
-#. early boot time without a password.
-#. SECURITY:
-#. - Normal users require admin authentication to upgrade the system
-#. to a new distribution since this can make the system unbootable or
-#. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:267
-#: data/policy/org.freedesktop.packagekit.policy.in:283
-msgid "Trigger offline updates"
-msgstr "Ενεργοποίηση ενημερώσεων εκτός σύνδεσης"
+#. - Normal users are able to schedule updates to be installed
+#. offline, and to cancel updates again, without a password.
+#: data/policy/org.freedesktop.packagekit.policy.in:311
+#, fuzzy
+#| msgid "Failed to cancel offline update: %s"
+msgid "Schedule or cancel offline updates"
+msgstr "Αποτυχία ακύρωσης εκτός σύνδεσης ενημέρωση: %s"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:268
-#: data/policy/org.freedesktop.packagekit.policy.in:284
-msgid "Authentication is required to trigger offline updates"
+#: data/policy/org.freedesktop.packagekit.policy.in:312
+#, fuzzy
+#| msgid "Authentication is required to trigger offline updates"
+msgid "Authentication is required to schedule or cancel offline updates"
 msgstr "Απαιτείται πιστοποίηση για την ενεργοποίηση ενημερώσεων εκτός σύνδεσης"
 
 #. SECURITY:
-#. - Normal users are able to clear the updates message that is
-#. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:298
-msgid "Clear offline update message"
-msgstr "Εκκαθάριση μηνύματος ενημερώσεων εκτός σύνδεσης"
+#. - Normal users require admin authentication to upgrade the system
+#. to a new distribution since this can make the system unbootable or
+#. stop other applications from working. Cancelling an upgrade that
+#. an admin has scheduled needs the same authentication.
+#: data/policy/org.freedesktop.packagekit.policy.in:328
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Schedule or cancel an offline upgrade of the operating system"
+msgstr "Απαιτείται ταυτοποίηση για την αναβάθμιση του λειτουργικού συστήματος"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:299
-msgid "Authentication is required to clear the offline updates message"
+#: data/policy/org.freedesktop.packagekit.policy.in:329
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
+msgstr "Απαιτείται ταυτοποίηση για την αναβάθμιση του λειτουργικού συστήματος"
+
+#. SECURITY:
+#. - Normal users are able to clear the results of the last offline
+#. update, which are shown once it has been applied.
+#: data/policy/org.freedesktop.packagekit.policy.in:343
+#, fuzzy
+#| msgid "Trigger offline updates"
+msgid "Clear the results of offline updates"
+msgstr "Ενεργοποίηση ενημερώσεων εκτός σύνδεσης"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:344
+#, fuzzy
+#| msgid "Authentication is required to clear the offline updates message"
+msgid "Authentication is required to clear the results of offline updates"
 msgstr "Απαιτείται πιστοποίηση για την εκκαθάριση μηνύματος ενημερώσεων εκτός σύνδεσης"
 
 #: lib/pk-console-private.c:737
@@ -1481,7 +1591,7 @@ msgstr "Αφαίρεση πακέτων"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1205
 msgid "Downloading packages"
 msgstr "Λήψη πακέτων..."
 
@@ -1614,265 +1724,265 @@ msgid "Show debugging options"
 msgstr "Προβολή επιλογών αποσφαλμάτωσης"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:935
+#: lib/pk-enum.c:936
 msgid "Blocked"
 msgstr "Αποκλεισμένη"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:939 lib/pk-enum.c:1057
+#: lib/pk-enum.c:940 lib/pk-enum.c:1058
 msgid "Installed"
 msgstr "Εγκατεστημένο"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:943
+#: lib/pk-enum.c:944
 msgid "Available"
 msgstr "Διαθέσιμο"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:947
+#: lib/pk-enum.c:948
 msgid "Install"
 msgstr "Εγκατάσταση"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:951
+#: lib/pk-enum.c:952
 msgid "Remove"
 msgstr "Αφαίρεση"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:955
+#: lib/pk-enum.c:956
 msgid "Reinstall"
 msgstr "Επανεγκατάσταση"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:959
+#: lib/pk-enum.c:960
 msgid "Obsolete"
 msgstr "Απαρχαιωμένο"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:963
+#: lib/pk-enum.c:964
 msgid "Downgrade"
 msgstr "Υποβάθμιση"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:967
+#: lib/pk-enum.c:968
 msgid "Update"
 msgstr "Ενημέρωση"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:971
+#: lib/pk-enum.c:972
 msgid "Security update"
 msgstr "Ενημέρωση ασφαλείας"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:975
+#: lib/pk-enum.c:976
 msgid "Enhancement update"
 msgstr "Ενημέρωση βελτίωσης"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1000
+#: lib/pk-enum.c:1001
 msgid "Downloading"
 msgstr "Γίνεται λήψη"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1004
+#: lib/pk-enum.c:1005
 msgid "Updating"
 msgstr "Γίνεται ενημέρωση"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
+#: lib/pk-enum.c:1009 lib/pk-enum.c:1144
 msgid "Installing"
 msgstr "Γίνεται εγκατάσταση"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
+#: lib/pk-enum.c:1013 lib/pk-enum.c:1140
 msgid "Removing"
 msgstr "Αφαίρεση"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:1017
 msgid "Cleaning up"
 msgstr "Γίνεται εκκαθάριση"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:1021
 msgid "Obsoleting"
 msgstr "Σημείωση παρωχημένων"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:1025
 msgid "Reinstalling"
 msgstr "Γίνεται επανεγκατάσταση"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1049
+#: lib/pk-enum.c:1050
 msgid "Downloaded"
 msgstr "Λήφθηκε"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1053
+#: lib/pk-enum.c:1054
 msgid "Updated"
 msgstr "Ενημερώθηκε"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1061
+#: lib/pk-enum.c:1062
 msgid "Removed"
 msgstr "Έχει αφαιρεθεί"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1065
+#: lib/pk-enum.c:1066
 msgid "Cleaned up"
 msgstr "Εκκαθαρίστηκε"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1069
+#: lib/pk-enum.c:1070
 msgid "Obsoleted"
 msgstr "Απαρχαιώθηκε"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1074
 msgid "Reinstalled"
 msgstr "Επανεγκαταστάθηκε"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1098
+#: lib/pk-enum.c:1099
 msgid "Unknown role type"
 msgstr "Άγνωστος τύπος ρόλου"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1102
+#: lib/pk-enum.c:1103
 msgid "Getting dependencies"
 msgstr "Λήψη εξαρτήσεων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1106
+#: lib/pk-enum.c:1107
 msgid "Getting update details"
 msgstr "Λήψη λεπτομερειών ενημέρωσης"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1111
+#: lib/pk-enum.c:1112
 msgid "Getting details"
 msgstr "Λήψη λεπτομερειών"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1115
+#: lib/pk-enum.c:1116
 msgid "Getting dependents"
 msgstr "Αποκτούνται τα εξαρτώμενα μέλη"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1119
+#: lib/pk-enum.c:1120
 msgid "Getting updates"
 msgstr "Λήψη ενημερώσεων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1123
+#: lib/pk-enum.c:1124
 msgid "Searching by details"
 msgstr "Αναζήτηση βάσει λεπτομερειών"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1127
+#: lib/pk-enum.c:1128
 msgid "Searching by file"
 msgstr "Αναζήτηση κατά αρχείο"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1131
+#: lib/pk-enum.c:1132
 msgid "Searching groups"
 msgstr "Αναζήτηση ομάδων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1135
+#: lib/pk-enum.c:1136
 msgid "Searching by name"
 msgstr "Αναζήτηση κατά όνομα"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1147
+#: lib/pk-enum.c:1148
 msgid "Installing files"
 msgstr "Εγκατάσταση αρχείων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1151
+#: lib/pk-enum.c:1152
 msgid "Refreshing cache"
 msgstr "Ανανέωση λανθάνουσας μνήμης"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1155
+#: lib/pk-enum.c:1156
 msgid "Updating packages"
 msgstr "Ενημέρωση πακέτων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1159
+#: lib/pk-enum.c:1160
 msgid "Canceling"
 msgstr "Ακύρωση"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1163
+#: lib/pk-enum.c:1164
 msgid "Getting repositories"
 msgstr "Λήψη αποθετηρίων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1167
+#: lib/pk-enum.c:1168
 msgid "Modifying repository"
 msgstr "Τροποποιείται το αποθετήριο"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1172
 msgid "Setting data"
 msgstr "Ρύθμιση δεδομένων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1176
 msgid "Removing repository"
 msgstr "Αφαίρεση αποθετηρίου"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1180
 msgid "Resolving"
 msgstr "Καθορισμός"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1185
 msgid "Getting file list"
 msgstr "Λήψη λίστας αρχείων"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1189
 msgid "Getting provides"
 msgstr "Λήψη πακέτων που παρέχουν αρχεία"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1193
 msgid "Trusting signing key"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1197
 msgid "Getting packages"
 msgstr "Αποκτούνται τα πακέτα"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1201
 msgid "Accepting EULA"
 msgstr "Αποδοχή άδειας χρήσης (EULA)"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1209
 msgid "Getting system upgrades"
 msgstr "Αποκτούνται οι αναβαθμίσεις συστήματος"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1212
+#: lib/pk-enum.c:1213
 msgid "Getting transaction history"
 msgstr "Αποκτάται το ιστορικό συναλλαγών"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1216
+#: lib/pk-enum.c:1217
 msgid "Upgrading the system"
 msgstr "Αναβαθμίζεται το σύστημα"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1221
 msgid "Repairing system"
 msgstr "Επιδιορθώνεται το σύστημα"
 
@@ -2065,158 +2175,171 @@ msgid "The transaction did not proceed."
 msgstr "Η εργασία δεν προχώρησε."
 
 #. TRANSLATORS: this is a command alias
-#: src/pk-direct.c:98
+#: src/pk-direct.c:99
 #, c-format
 msgid "Alias to %s"
 msgstr "Ψευδώνυμο στο %s"
 
-#: src/pk-direct.c:165
+#: src/pk-direct.c:166
 msgid "Command not found, valid commands are:"
 msgstr "Δε βρέθηκε η εντολή, έγκυρες εντολές είναι:"
 
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
-#: src/pk-direct.c:410 src/pk-main.c:123
+#: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
 msgstr "Σύστημα υποστήριξης που θα χρησιμοποιηθεί, π.χ. dummy"
 
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
 msgstr "ΑΡΧΕΙΟ"
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "Use this configuration file instead of the default"
 msgstr "Χρήση αυτού του αρχείου ρυθμίσεων αντί του προεπιλεγμένου"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:432
+#: src/pk-direct.c:434
 msgid "Refresh the cache"
 msgstr "Ανανέωση λανθάνουσας μνήμης"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:437
+#: src/pk-direct.c:439
 msgid "Refresh the cache (forced)"
 msgstr "Ανανέωση λανθάνουσας μνήμης (εξαναγκασμός)"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:442
+#: src/pk-direct.c:444
 msgid "Search by names"
 msgstr "Αναζήτηση κατά ονόματα"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:447
+#: src/pk-direct.c:449
 msgid "Search by details"
 msgstr "Αναζήτηση κατά λεπτομέρειες"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:452
+#: src/pk-direct.c:454
 msgid "Search by files"
 msgstr "Αναζήτηση κατά αρχεία"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:457
+#: src/pk-direct.c:459
 msgid "Install package"
 msgstr "Εγκατάσταση πακέτου"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:467
+#: src/pk-direct.c:469
 msgid "Set repository options"
 msgstr "Ορισμός επιλογών αποθετηρίου"
 
 #. TRANSLATORS: program name
-#: src/pk-direct.c:478
+#: src/pk-direct.c:480
 msgid "PackageKit"
 msgstr "PackageKit"
 
 #. TRANSLATORS: the user didn't read the man page
-#: src/pk-direct.c:484
+#: src/pk-direct.c:486
 msgid "Failed to parse arguments"
 msgstr "Αποτυχία ανάλυσης ορισμάτων"
 
 #. TRANSLATORS: probably not yet installed
-#: src/pk-direct.c:493
+#: src/pk-direct.c:495
 msgid "Failed to load the config file"
 msgstr "Αποτυχία φόρτωσης του αρχείου ρύθμισης"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-direct.c:525
+#: src/pk-direct.c:531
 msgid "Failed to load the backend"
 msgstr "Αποτυχία φόρτωσης συστήματος υποστήριξης"
 
 #. TRANSLATORS: cannot unload the backend the user specified
-#: src/pk-direct.c:576
+#: src/pk-direct.c:582
 msgid "Failed to unload the backend"
 msgstr "Αποτυχία αποφόρτωσης του συστήματος υποστήριξης"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
-#: src/pk-main.c:126
+#: src/pk-main.c:125
 msgid "Disable the idle timer"
 msgstr "Απενεργοποίηση του χρονομέτρου αδράνειας"
 
 #. TRANSLATORS: show version
-#: src/pk-main.c:129
+#: src/pk-main.c:128
 msgid "Show version and exit"
 msgstr "Εμφάνιση έκδοσης και έξοδος"
 
 #. TRANSLATORS: exit after we've started up, used for user profiling
-#: src/pk-main.c:132
+#: src/pk-main.c:131
 msgid "Exit after a small delay"
 msgstr "Έξοδος μετά από μικρή καθυστέρηση"
 
 #. TRANSLATORS: exit straight away, used for automatic profiling
-#: src/pk-main.c:135
+#: src/pk-main.c:134
 msgid "Exit after the engine has loaded"
 msgstr "Έξοδος μετά τη φόρτωση της μηχανής"
 
 #. TRANSLATORS: don't unset environment variables, used for debugging
-#: src/pk-main.c:138
+#: src/pk-main.c:137
 msgid "Don't clear environment on startup"
 msgstr "Να μην γίνεται εκκαθάριση περιβάλλοντος κατά την εκκίνηση"
 
 #. TRANSLATORS: describing the service that is running
-#: src/pk-main.c:163
+#: src/pk-main.c:162
 msgid "PackageKit service"
 msgstr "Υπηρεσία PackageKit"
 
 #. TRANSLATORS: The placeholder is an error message
-#: src/pk-main.c:192
+#: src/pk-main.c:191
 #, c-format
 msgid "Failed to load config file: %s"
 msgstr "Αποτυχία φόρτωσης του αρχείου ρύθμισης: %s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:240
+#: src/pk-main.c:239
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "Αποτυχία επίλυσης του αυτόματο: %s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:259
+#: src/pk-main.c:258
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "Αποτυχία φόρτωσης συστήματος υποστήριξης: %s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2839
+#: src/pk-transaction.c:2758
 msgid "The software is not from a trusted source."
 msgstr "Το λογισμικό δεν προέρχεται από έμπιστη πηγή."
 
-#: src/pk-transaction.c:2847
+#: src/pk-transaction.c:2766
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "Ενημερώστε αυτό το πακέτο μόνο αν είστε βέβαιοι ότι είναι ασφαλές."
 
-#: src/pk-transaction.c:2849
+#: src/pk-transaction.c:2768
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "Ενημερώστε αυτό το πακέτο μόνο αν είστε βέβαιοι ότι είναι ασφαλές."
 
-#: src/pk-transaction.c:2860
+#: src/pk-transaction.c:2779
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "Εγκαταστήστε αυτό το πακέτο μόνο αν είστε βέβαιοι ότι είναι ασφαλές."
 
-#: src/pk-transaction.c:2862
+#: src/pk-transaction.c:2781
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "Εγκαταστήστε αυτό το πακέτο μόνο αν είστε βέβαιοι ότι είναι ασφαλές."
+
+#~ msgid "Prepare the transaction by downloading packages only"
+#~ msgstr "Ετοιμασία της συναλλαγής κάνοντας μόνο λήψη των πακέτων"
+
+#, c-format
+#~ msgid "Failed to read prepared offline updates: %s"
+#~ msgstr "Αποτυχία ανάγνωσης έτοιμων ενημερώσεων εκτός σύνδεσης: %s"
+
+#~ msgid "Trigger offline updates"
+#~ msgstr "Ενεργοποίηση ενημερώσεων εκτός σύνδεσης"
+
+#~ msgid "Clear offline update message"
+#~ msgstr "Εκκαθάριση μηνύματος ενημερώσεων εκτός σύνδεσης"
 
 #~ msgid "Install a package signature for GPG verification."
 #~ msgstr "Εγκαταστήστε μια υπογραφή πακέτου για επαλήθευση GPG."
@@ -2599,9 +2722,4 @@ msgstr "Εγκαταστήστε αυτό το πακέτο μόνο αν είσ
 #, fuzzy
 #~| msgid "Trigger offline updates"
 #~ msgid "Trigger offline update"
-#~ msgstr "Ενεργοποίηση ενημερώσεων εκτός σύνδεσης"
-
-#, fuzzy
-#~| msgid "Trigger offline updates"
-#~ msgid "Cancel offline update"
 #~ msgstr "Ενεργοποίηση ενημερώσεων εκτός σύνδεσης"

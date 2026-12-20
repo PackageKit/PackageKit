@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
-"POT-Creation-Date: 2026-12-12 08:28+0100\n"
+"POT-Creation-Date: 2026-12-20 09:53+0100\n"
 "PO-Revision-Date: 2026-01-09 19:01+0000\n"
 "Last-Translator: Arif Budiman <arifpedia@gmail.com>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/packagekit/translations/id/>\n"
@@ -24,40 +24,40 @@ msgstr ""
 "X-Generator: Weblate 5.15.1\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
-#: client/pk-offline-update.c:166
+#: client/pk-offline-update.c:167
 #, c-format
 msgid "%i%%"
 msgstr "%i%%"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing OS upgrades
-#: client/pk-offline-update.c:172
+#: client/pk-offline-update.c:173
 msgid "Installing System Upgrade"
 msgstr "Sedang Memasang Peningkatan Sistem"
 
 #. TRANSLATORS: this is the message we send plymouth to
 #. * advise of the new percentage completion when installing updates
-#: client/pk-offline-update.c:176
+#: client/pk-offline-update.c:177
 msgid "Installing Updates"
 msgstr "Sedang Memasang Pemutakhiran"
 
 #. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:207
-msgid "Rebooting after installing updates…"
-msgstr "Sedang boot ulang setelah memasang pemutakhiran..."
-
-#. TRANSLATORS: we've finished doing offline updates
-#: client/pk-offline-update.c:246
+#: client/pk-offline-update.c:214
 msgid "Shutting down after installing updates…"
 msgstr "Mematikan sistem usai pemutakhiran..."
 
+#. TRANSLATORS: we've finished doing offline updates
+#: client/pk-offline-update.c:217
+msgid "Rebooting after installing updates…"
+msgstr "Sedang boot ulang setelah memasang pemutakhiran..."
+
 #. TRANSLATORS: we've started doing offline updates
-#: client/pk-offline-update.c:392
+#: client/pk-offline-update.c:434
 msgid "Installing updates; this could take a while..."
 msgstr "Memasang pemutakhiran, ini bisa makan waktu..."
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
-#: client/pk-offline-update.c:430
+#: client/pk-offline-update.c:465
 #, fuzzy
 #| msgid "Installing system upgrade; this could take a while..."
 msgid "Installing operating system upgrade; this could take a while..."
@@ -70,215 +70,261 @@ msgid "The daemon crashed mid-transaction!"
 msgstr "Daemon crash pada pertengahan transaksi!"
 
 #. TRANSLATORS: command line argument, do we just download or apply changes
-#: client/pkgc-manage.c:44
-msgid "Prepare the transaction by downloading packages only"
-msgstr "Siapkan transaksi dengan hanya mengunduh paket"
+#: client/pkgc-manage.c:83
+msgid "Only download the packages, do not change anything"
+msgstr ""
+
+#. TRANSLATORS: command line argument, apply the changes in the offline update mode
+#: client/pkgc-manage.c:90
+msgid "Download everything and schedule it to be applied offline, while the system restarts"
+msgstr ""
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
-#: client/pkgc-manage.c:51
+#: client/pkgc-manage.c:97
 msgid "Allow package downgrades"
 msgstr "Izinkan penurunan versi paket"
 
 #. TRANSLATORS: command line argument, do we allow package re-installations
-#: client/pkgc-manage.c:58
+#: client/pkgc-manage.c:104
 msgid "Allow package re-installations"
 msgstr "Izinkan pemasangan ulang paket"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:65
+#: client/pkgc-manage.c:111
 msgid "Allow installation of untrusted packages"
 msgstr "Izinkan instalasi paket yang tidak tepercaya"
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:72
+#: client/pkgc-manage.c:118
 #, fuzzy
 #| msgid "Automatically remove unused dependencies"
 msgid "Do not automatically remove unused dependencies"
 msgstr "Secara otomatis hapus dependensi yang tidak dipakai"
 
 #. TRANSLATORS: command line argument, remove configuration files too
-#: client/pkgc-manage.c:79
+#: client/pkgc-manage.c:125
 msgid "Also remove residual data (config files, databases, etc.) when removing packages"
 msgstr ""
 
 #. TRANSLATORS: command line argument
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 #, fuzzy
 #| msgid "Maximum metadata cache age in seconds"
 msgid "Maximum metadata cache age in seconds (default: 3 days)"
 msgstr "Usia maksimum cache metadata dalam detik"
 
-#: client/pkgc-manage.c:86
+#: client/pkgc-manage.c:132
 msgid "SECONDS"
 msgstr "DETIK"
 
-#: client/pkgc-manage.c:156
+#: client/pkgc-manage.c:204
 #, fuzzy
 #| msgid "Please restart the computer to complete the update."
 msgid "A system restart is required to complete the changes."
 msgstr "Silakan restart komputer untuk menyelesaikan pembaruan."
 
-#: client/pkgc-manage.c:161
+#: client/pkgc-manage.c:209
 #, fuzzy
 #| msgid "Please logout and login to complete the update."
 msgid "You need to log out and back in to complete the changes."
 msgstr "Silakan logout dan login untuk menyelesaikan pembaruan."
 
-#: client/pkgc-manage.c:167
+#: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli refresh
-#: client/pkgc-manage.c:250
+#: client/pkgc-manage.c:298
 msgid "Refresh the package metadata cache."
 msgstr "Segarkan cache metadata paket."
 
-#: client/pkgc-manage.c:276
+#: client/pkgc-manage.c:324
 msgid "Package metadata refreshed"
 msgstr "Metadata paket disegarkan"
 
 #. TRANSLATORS: Description for pkgcli install
-#: client/pkgc-manage.c:301
+#: client/pkgc-manage.c:349
 msgid "Install one or more packages or local package files."
 msgstr "Pasang satu atau lebih paket atau berkas paket lokal."
 
 #. TRANSLATORS: There was an error finding a package
 #. * for installation. The detailed error follows.
 #. TRANSLATORS: We were unable to find a package for installation.
-#: client/pkgc-manage.c:363 client/pkgc-manage.c:377
+#: client/pkgc-manage.c:411 client/pkgc-manage.c:425
 #, c-format
 msgid "Could not find any available package: %s"
 msgstr "Tidak dapat menemukan paket yang tersedia: %s"
 
-#: client/pkgc-manage.c:382
+#: client/pkgc-manage.c:430
 msgid "The selected package is already installed."
 msgstr "Paket yang dipilih sudah terpasang."
 
-#: client/pkgc-manage.c:438 client/pkgc-util.c:1702
+#: client/pkgc-manage.c:486 client/pkgc-util.c:1702
 #, c-format
 msgid "Package not found: %s"
 msgstr "Paket tidak ditemukan: %s"
 
 #. TRANSLATORS: Description for pkgcli remove
-#: client/pkgc-manage.c:479
+#: client/pkgc-manage.c:527
 msgid "Remove one or more packages from the system."
 msgstr "Hapus satu atau lebih paket dari sistem."
 
-#: client/pkgc-manage.c:500
+#: client/pkgc-manage.c:548
 #, c-format
 msgid "Could not find installed packages: %s"
 msgstr "Tidak dapat menemukan paket yang terpasang: %s"
 
 #. TRANSLATORS: Description for pkgcli download
-#: client/pkgc-manage.c:542
+#: client/pkgc-manage.c:590
 msgid "Download packages to the specified directory without installing."
 msgstr "Unduh paket ke direktori yang ditentukan tanpa memasang."
 
 #. TRANSLATORS: There was an error getting the
 #. * details about the package. The detailed error follows
-#: client/pkgc-manage.c:555 client/pkgc-query.c:545 client/pkgc-query.c:889
+#: client/pkgc-manage.c:603 client/pkgc-query.c:545 client/pkgc-query.c:889
 #, c-format
 msgid "Could not find packages: %s"
 msgstr "Tidak dapat menemukan paket: %s"
 
-#: client/pkgc-manage.c:563
+#: client/pkgc-manage.c:611
 #, c-format
 msgid "Directory does not exist: %s"
 msgstr "Direktori tidak ada: %s"
 
 #. TRANSLATORS: Description for pkgcli update
-#: client/pkgc-manage.c:607
+#: client/pkgc-manage.c:655
 msgid "Update all packages or specific packages to their latest versions."
 msgstr "Perbarui semua paket atau paket tertentu ke versi terbaru."
 
-#: client/pkgc-manage.c:630
+#: client/pkgc-manage.c:678
 #, c-format
 msgid "Could not find packages to update: %s"
 msgstr "Tidak dapat menemukan paket untuk diperbarui: %s"
 
-#: client/pkgc-manage.c:660 client/pkgc-manage.c:934
+#: client/pkgc-manage.c:708 client/pkgc-manage.c:1035
 #, c-format
 msgid "Failed to get updates: %s"
 msgstr "Gagal mendapatkan pembaruan: %s"
 
-#: client/pkgc-manage.c:672 client/pkgc-manage.c:942
+#: client/pkgc-manage.c:720 client/pkgc-manage.c:1043
 msgid "No packages require updating"
 msgstr "Tidak ada paket yang memerlukan pembaruan"
 
+#: client/pkgc-manage.c:758 client/pkgc-manage.c:895
+#, fuzzy
+#| msgid "No offline update is prepared."
+msgid "No offline update is scheduled."
+msgstr "Tidak ada pembaruan luring yang disiapkan."
+
+#: client/pkgc-manage.c:761
+#, c-format
+msgid "Failed to trigger offline update: %s"
+msgstr "Gagal memicu pembaruan luring: %s"
+
+#: client/pkgc-manage.c:765
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update triggered. It is applied on the next boot."
+msgstr "Pembaruan luring dijadwalkan. Sistem akan memperbarui pada reboot berikutnya."
+
+#. TRANSLATORS: Do not translate "offline-update trigger"
+#: client/pkgc-manage.c:786
+msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
+msgstr ""
+
+#: client/pkgc-manage.c:792
+msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
+msgstr ""
+
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
-#: client/pkgc-manage.c:708
+#: client/pkgc-manage.c:816
 msgid ""
 "Upgrade the operating system to the release with the given upgrade ID.\n"
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
 
-#: client/pkgc-manage.c:750
+#. TRANSLATORS: two command line options that exclude each other
+#: client/pkgc-manage.c:829
 #, c-format
-msgid "Failed to read offline update action: %s"
+msgid "The options %s and %s can not be used together."
+msgstr ""
+
+#: client/pkgc-manage.c:876
+#, fuzzy, c-format
+#| msgid "Failed to read offline update action: %s"
+msgid "Failed to read the offline update status: %s"
 msgstr "Gagal membaca tindakan pembaruan luring: %s"
 
-#: client/pkgc-manage.c:760
-msgid "Offline update is not triggered."
-msgstr "Pembaruan luring tidak dipicu."
-
-#: client/pkgc-manage.c:769
+#: client/pkgc-manage.c:885
 #, c-format
 msgid "Offline update is triggered. Action after update: %s"
 msgstr "Pembaruan luring dipicu. Tindakan setelah pembaruan: %s"
 
-#. TRANSLATORS: Packages that were prepared for an offline update
-#: client/pkgc-manage.c:780
-msgid "Prepared packages:"
+#: client/pkgc-manage.c:888
+#, fuzzy
+#| msgid "Offline update scheduled. System will update on next reboot."
+msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
+msgstr "Pembaruan luring dijadwalkan. Sistem akan memperbarui pada reboot berikutnya."
+
+#: client/pkgc-manage.c:892
+#, fuzzy
+#| msgid "Offline update is not triggered."
+msgid "Offline update is scheduled, but not triggered."
+msgstr "Pembaruan luring tidak dipicu."
+
+#. TRANSLATORS: Packages that are scheduled for an offline update
+#: client/pkgc-manage.c:909
+#, fuzzy
+#| msgid "Prepared packages:"
+msgid "Scheduled packages:"
 msgstr "Paket yang disiapkan:"
 
-#: client/pkgc-manage.c:794
-msgid "No offline update is prepared."
-msgstr "Tidak ada pembaruan luring yang disiapkan."
+#. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
+#: client/pkgc-manage.c:925
+#, fuzzy, c-format
+#| msgid "Getting system upgrades"
+msgid "Scheduled system upgrade: %s"
+msgstr "Mendapatkan peningkatan sistem"
 
-#: client/pkgc-manage.c:797
-#, c-format
-msgid "Failed to read prepared offline updates: %s"
-msgstr "Gagal membaca pembaruan luring yang disiapkan: %s"
-
-#: client/pkgc-manage.c:808
+#: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
 msgstr "Tidak ada hasil dari pembaruan luring terakhir yang tersedia."
 
-#: client/pkgc-manage.c:815
+#: client/pkgc-manage.c:938
 #, c-format
 msgid "Last offline update failed: %s: %s"
 msgstr "Pembaruan luring terakhir gagal: %s: %s"
 
-#: client/pkgc-manage.c:822
+#: client/pkgc-manage.c:945
 msgid "Last offline update completed successfully"
 msgstr "Pembaruan luring terakhir selesai dengan sukses"
 
-#: client/pkgc-manage.c:832
+#: client/pkgc-manage.c:955
 #, c-format
 msgid "Updated: %s"
 msgstr "Diperbarui: %s"
 
-#: client/pkgc-manage.c:856
-#, c-format
-msgid "Failed to trigger offline update: %s"
-msgstr "Gagal memicu pembaruan luring: %s"
-
-#: client/pkgc-manage.c:860
-msgid "Offline update scheduled. System will update on next reboot."
-msgstr "Pembaruan luring dijadwalkan. Sistem akan memperbarui pada reboot berikutnya."
-
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
-#: client/pkgc-manage.c:880
+#: client/pkgc-manage.c:979
+#, fuzzy
+#| msgid ""
+#| "Trigger & manage offline system updates.\n"
+#| "\n"
+#| "You can select one of these requests:\n"
+#| "  prepare - prepare an offline update and trigger it (default)\n"
+#| "  trigger - trigger a (manually prepared) offline update\n"
+#| "  cancel  - cancel a planned offline update\n"
+#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
 "You can select one of these requests:\n"
-"  prepare - prepare an offline update and trigger it (default)\n"
-"  trigger - trigger a (manually prepared) offline update\n"
-"  cancel  - cancel a planned offline update\n"
-"  status  - show status information about a prepared or finished offline update"
+"  prepare - download all updates and schedule them as offline update (default)\n"
+"  trigger - make the next boot apply the scheduled offline update\n"
+"  cancel  - cancel the scheduled offline update\n"
+"  status  - show status information about a scheduled or finished offline update"
 msgstr ""
 "Picu & kelola pembaruan sistem luring.\n"
 "\n"
@@ -288,94 +334,94 @@ msgstr ""
 "  cancel  - membatalkan pembaruan luring yang direncanakan\n"
 "  status  - menampilkan informasi status tentang pembaruan luring yang disiapkan atau yang telah selesai"
 
-#: client/pkgc-manage.c:902
+#: client/pkgc-manage.c:1006
 #, c-format
 msgid "Failed to cancel offline update: %s"
 msgstr "Gagal membatalkan pembaruan luring: %s"
 
-#: client/pkgc-manage.c:906
+#: client/pkgc-manage.c:1010
 msgid "Offline update cancelled"
 msgstr "Pembaruan luring dibatalkan"
 
-#: client/pkgc-manage.c:963
+#: client/pkgc-manage.c:1064
 #, c-format
 msgid "Unknown offline-update request: %s"
 msgstr "Permintaan offline-update tidak dikenal: %s"
 
 #. TRANSLATORS: Description for pkgcli trust-key
-#: client/pkgc-manage.c:984
+#: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
 msgstr ""
 
 #. TRANSLATORS: Description for pkgcli repair
-#: client/pkgc-manage.c:1019
+#: client/pkgc-manage.c:1120
 msgid "Attempt to repair the package management system."
 msgstr "Mencoba memperbaiki sistem manajemen paket."
 
-#: client/pkgc-manage.c:1035
+#: client/pkgc-manage.c:1136
 msgid "System repaired successfully"
 msgstr "Sistem berhasil diperbaiki"
 
 #. TRANSLATORS: Description for pkgcli yield
-#: client/pkgc-manage.c:1057
+#: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
 msgstr ""
 
-#: client/pkgc-manage.c:1067
+#: client/pkgc-manage.c:1168
 #, fuzzy, c-format
 #| msgid "Failed to load the backend: %s"
 msgid "Failed to make the daemon yield: %s"
 msgstr "Gagal memuat backend: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
-#: client/pkgc-manage.c:1087
+#: client/pkgc-manage.c:1188
 msgid "Refresh package metadata"
 msgstr "Segarkan metadata paket"
 
 #. TRANSLATORS: Description for install command in pkgcli help
-#: client/pkgc-manage.c:1094
+#: client/pkgc-manage.c:1195
 msgid "Install packages"
 msgstr "Pasang paket"
 
 #. TRANSLATORS: Description for remove command in pkgcli help
-#: client/pkgc-manage.c:1101
+#: client/pkgc-manage.c:1202
 msgid "Remove packages"
 msgstr "Hapus paket"
 
 #. TRANSLATORS: Description for update command in pkgcli help
-#: client/pkgc-manage.c:1108
+#: client/pkgc-manage.c:1209
 msgid "Update packages"
 msgstr "Perbarui paket"
 
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
-#: client/pkgc-manage.c:1115
+#: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
 msgstr ""
 
 #. TRANSLATORS: Description for download command in pkgcli help
-#: client/pkgc-manage.c:1122
+#: client/pkgc-manage.c:1223
 msgid "Download packages"
 msgstr "Unduh paket"
 
 #. TRANSLATORS: Description for offline-update command in pkgcli help
-#: client/pkgc-manage.c:1129
+#: client/pkgc-manage.c:1230
 msgid "Manage offline system updates"
 msgstr "Kelola pembaruan sistem luring"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
-#: client/pkgc-manage.c:1136
+#: client/pkgc-manage.c:1237
 #, fuzzy
 #| msgid "Install package signature"
 msgid "Trust a package signing key"
 msgstr "Pasang tanda tangan paket"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
-#: client/pkgc-manage.c:1143
+#: client/pkgc-manage.c:1244
 msgid "Repair package system"
 msgstr "Perbaiki sistem paket"
 
 #. TRANSLATORS: Description for yield command in pkgcli help
-#: client/pkgc-manage.c:1150
+#: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
 msgstr ""
 
@@ -1258,15 +1304,56 @@ msgstr "Otentikasi diperlukan untuk memasang perangkat lunak"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install untrusted or
-#. unrecognised packages, as allowing users to do this without a
-#. password would be a massive security hole.
+#. unrecognised packages from a repository, as allowing users to do
+#. this without a password would be a massive security hole.
+#. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:59
-msgid "Install untrusted local file"
+#: data/policy/org.freedesktop.packagekit.policy.in:60
+#, fuzzy
+#| msgid "Install signed package"
+msgid "Install untrusted package"
+msgstr "Pasang paket bertanda tangan"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:61
+msgid "Authentication is required to install untrusted software"
+msgstr "Otentikasi diperlukan untuk memasang perangkat lunak yang tak dipercaya"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file. Unlike a package from a repository, the file is
+#. something the user brought along: even with a valid signature
+#. it can be an outdated version with known security issues, or
+#. come from a source the administrator never enabled.
+#. - This is not retained, as whoever may do this without a password
+#. can choose what gets installed on the system as root.
+#: data/policy/org.freedesktop.packagekit.policy.in:81
+#, fuzzy
+#| msgid "Install package"
+msgid "Install local package file"
+msgstr "Pasang paket"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:82
+#, fuzzy
+#| msgid "Authentication is required to install software"
+msgid "Authentication is required to install a local package file"
+msgstr "Otentikasi diperlukan untuk memasang perangkat lunak"
+
+#. SECURITY:
+#. - Normal users require admin authentication to install a local
+#. package file that is not trusted. Nothing is known about where
+#. such a file comes from, and its scripts run as root, so allowing
+#. this without a password is equivalent to handing out root access.
+#. - This is not retained as each package should be authenticated.
+#: data/policy/org.freedesktop.packagekit.policy.in:99
+#, fuzzy
+#| msgid "Install untrusted local file"
+msgid "Install untrusted local package file"
 msgstr "Pasang berkas lokal yang tak terpercaya"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:60
-msgid "Authentication is required to install untrusted software"
+#: data/policy/org.freedesktop.packagekit.policy.in:100
+#, fuzzy
+#| msgid "Authentication is required to install untrusted software"
+msgid "Authentication is required to install an untrusted local package file"
 msgstr "Otentikasi diperlukan untuk memasang perangkat lunak yang tak dipercaya"
 
 #. SECURITY
@@ -1275,11 +1362,11 @@ msgstr "Otentikasi diperlukan untuk memasang perangkat lunak yang tak dipercaya"
 #. reinstall them and vice versa.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:78
+#: data/policy/org.freedesktop.packagekit.policy.in:118
 msgid "Install already installed package again"
 msgstr "Pasang lagi paket yang telah terpasang"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:79
+#: data/policy/org.freedesktop.packagekit.policy.in:119
 msgid "Authentication is required to reinstall software"
 msgstr "Otentikasi diperlukan untuk memasang ulang perangkat lunak"
 
@@ -1289,11 +1376,11 @@ msgstr "Otentikasi diperlukan untuk memasang ulang perangkat lunak"
 #. them as well.
 #. - If a package in question is not trusted, user's permission to install
 #. untrusted package will be checked as well.
-#: data/policy/org.freedesktop.packagekit.policy.in:96
+#: data/policy/org.freedesktop.packagekit.policy.in:136
 msgid "Install older version of installed package"
 msgstr "Pasang versi yang lebih lama dari paket yang terpasang"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:97
+#: data/policy/org.freedesktop.packagekit.policy.in:137
 msgid "Authentication is required to downgrade software"
 msgstr "Otentikasi diperlukan untuk menuruntingkatkan perangkat lunak"
 
@@ -1302,11 +1389,11 @@ msgstr "Otentikasi diperlukan untuk menuruntingkatkan perangkat lunak"
 #. - This implies adding an explicit trust, and should not be granted
 #. without a secure authentication.
 #. - This is not kept as each package should be authenticated.
-#: data/policy/org.freedesktop.packagekit.policy.in:114
+#: data/policy/org.freedesktop.packagekit.policy.in:154
 msgid "Trust a key used for signing software"
 msgstr "Percayai suatu kunci yang dipakai untuk menandatangani perangkat lunka"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:115
+#: data/policy/org.freedesktop.packagekit.policy.in:155
 msgid "Authentication is required to consider a key used for signing software as trusted"
 msgstr "Otentikasi diperlukan untuk menganggap suatu kunci yang dipakai untuk menandatangani perangkat lunak sebagai terpercaya"
 
@@ -1315,11 +1402,11 @@ msgstr "Otentikasi diperlukan untuk menganggap suatu kunci yang dipakai untuk me
 #. licence agreements.
 #. - Change this to 'auth_admin' for environments where users should not
 #. be given the option to make legal decisions.
-#: data/policy/org.freedesktop.packagekit.policy.in:131
+#: data/policy/org.freedesktop.packagekit.policy.in:171
 msgid "Accept EULA"
 msgstr "Setujui EULA"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:132
+#: data/policy/org.freedesktop.packagekit.policy.in:172
 msgid "Authentication is required to accept a EULA"
 msgstr "Otentikasi diperlukan untuk menyetujui suatu EULA"
 
@@ -1336,11 +1423,11 @@ msgstr "Otentikasi diperlukan untuk menyetujui suatu EULA"
 #. configuration files and data of every package the transaction
 #. removes.
 #. TRANSLATORS: command description
-#: data/policy/org.freedesktop.packagekit.policy.in:155 src/pk-direct.c:462
+#: data/policy/org.freedesktop.packagekit.policy.in:195 src/pk-direct.c:464
 msgid "Remove package"
 msgstr "Hapus paket"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:156
+#: data/policy/org.freedesktop.packagekit.policy.in:196
 msgid "Authentication is required to remove software"
 msgstr "Otentikasi diperlukan untuk menghapus perangkat lunak"
 
@@ -1350,11 +1437,11 @@ msgstr "Otentikasi diperlukan untuk menghapus perangkat lunak"
 #. to update the system when unattended.
 #. - Changing this to anything other than 'yes' will break unattended
 #. updates.
-#: data/policy/org.freedesktop.packagekit.policy.in:174
+#: data/policy/org.freedesktop.packagekit.policy.in:214
 msgid "Update software"
 msgstr "Memutakhirkan perangkat lunak"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:175
+#: data/policy/org.freedesktop.packagekit.policy.in:215
 msgid "Authentication is required to update software"
 msgstr "Otentikasi diperlukan untuk memutakhirkan perangkat lunak"
 
@@ -1362,33 +1449,33 @@ msgstr "Otentikasi diperlukan untuk memutakhirkan perangkat lunak"
 #. - Normal users require admin authentication to enable or disable
 #. software repositories as this can be used to enable new updates or
 #. install different versions of software.
-#: data/policy/org.freedesktop.packagekit.policy.in:190
+#: data/policy/org.freedesktop.packagekit.policy.in:230
 msgid "Change software repository parameters"
 msgstr "Ubah parameter repositori perangkat lunak"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:191
+#: data/policy/org.freedesktop.packagekit.policy.in:231
 msgid "Authentication is required to change software repository parameters"
 msgstr "Otentikasi diperlukan untuk mengubah parameter repositori perangkat lunak"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to refresh the
 #. cache, as this doesn't actually install or remove software.
-#: data/policy/org.freedesktop.packagekit.policy.in:205
+#: data/policy/org.freedesktop.packagekit.policy.in:245
 msgid "Refresh system repositories"
 msgstr "Segarkan repositori sistem"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:206
+#: data/policy/org.freedesktop.packagekit.policy.in:246
 msgid "Authentication is required to refresh the system repositories"
 msgstr "Otentikasi diperlukan untuk menyegarkan repositori sistem"
 
 #. SECURITY:
 #. - Normal users do not require admin authentication to set the proxy
 #. used for downloading packages.
-#: data/policy/org.freedesktop.packagekit.policy.in:220
+#: data/policy/org.freedesktop.packagekit.policy.in:260
 msgid "Set network proxy"
 msgstr "Tata proksi jaringan"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:221
+#: data/policy/org.freedesktop.packagekit.policy.in:261
 msgid "Authentication is required to set the network proxy used for downloading software"
 msgstr "Otentikasi diperlukan untuk menata proksi jaringan yang dipakai untuk mengunduh perangkat lunak"
 
@@ -1396,13 +1483,15 @@ msgstr "Otentikasi diperlukan untuk menata proksi jaringan yang dipakai untuk me
 #. - Normal users require admin authentication to upgrade the operating
 #. system to a new release as this can make the system unbootable or
 #. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:236
+#. - If untrusted packages are allowed for the upgrade, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:278
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrade the operating system"
 msgstr "Tingkatkan sistem"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:237
+#: data/policy/org.freedesktop.packagekit.policy.in:279
 msgid "Authentication is required to upgrade the operating system"
 msgstr "Otentikasi diperlukan untuk meningkatkan sistem operasi"
 
@@ -1410,40 +1499,61 @@ msgstr "Otentikasi diperlukan untuk meningkatkan sistem operasi"
 #. - Normal users require admin authentication to repair the system
 #. since this can make the system unbootable or stop other
 #. applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:252
+#. - If untrusted packages are allowed for the repair, user's permission
+#. to install untrusted packages will be checked as well.
+#: data/policy/org.freedesktop.packagekit.policy.in:296
 msgid "Repair System"
 msgstr "Perbaiki Sistem"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:253
+#: data/policy/org.freedesktop.packagekit.policy.in:297
 msgid "Authentication is required to repair the installed software"
 msgstr "Otentikasi diperlukan untuk memperbaiki perangkat lunak yang telah terpasang"
 
 #. SECURITY:
-#. - Normal users are able to ask updates to be installed at
-#. early boot time without a password.
-#. SECURITY:
-#. - Normal users require admin authentication to upgrade the system
-#. to a new distribution since this can make the system unbootable or
-#. stop other applications from working.
-#: data/policy/org.freedesktop.packagekit.policy.in:267
-#: data/policy/org.freedesktop.packagekit.policy.in:283
-msgid "Trigger offline updates"
-msgstr "Memicu pemutakhiran luring"
+#. - Normal users are able to schedule updates to be installed
+#. offline, and to cancel updates again, without a password.
+#: data/policy/org.freedesktop.packagekit.policy.in:311
+#, fuzzy
+#| msgid "Failed to cancel offline update: %s"
+msgid "Schedule or cancel offline updates"
+msgstr "Gagal membatalkan pembaruan luring: %s"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:268
-#: data/policy/org.freedesktop.packagekit.policy.in:284
-msgid "Authentication is required to trigger offline updates"
+#: data/policy/org.freedesktop.packagekit.policy.in:312
+#, fuzzy
+#| msgid "Authentication is required to trigger offline updates"
+msgid "Authentication is required to schedule or cancel offline updates"
 msgstr "Otentikasi diperlukan untuk memicu pemutakhiran luring"
 
 #. SECURITY:
-#. - Normal users are able to clear the updates message that is
-#. shown after an updates are applied at boot time.
-#: data/policy/org.freedesktop.packagekit.policy.in:298
-msgid "Clear offline update message"
-msgstr "Bersihkan pesan pemutakhiran luring"
+#. - Normal users require admin authentication to upgrade the system
+#. to a new distribution since this can make the system unbootable or
+#. stop other applications from working. Cancelling an upgrade that
+#. an admin has scheduled needs the same authentication.
+#: data/policy/org.freedesktop.packagekit.policy.in:328
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Schedule or cancel an offline upgrade of the operating system"
+msgstr "Otentikasi diperlukan untuk meningkatkan sistem operasi"
 
-#: data/policy/org.freedesktop.packagekit.policy.in:299
-msgid "Authentication is required to clear the offline updates message"
+#: data/policy/org.freedesktop.packagekit.policy.in:329
+#, fuzzy
+#| msgid "Authentication is required to upgrade the operating system"
+msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
+msgstr "Otentikasi diperlukan untuk meningkatkan sistem operasi"
+
+#. SECURITY:
+#. - Normal users are able to clear the results of the last offline
+#. update, which are shown once it has been applied.
+#: data/policy/org.freedesktop.packagekit.policy.in:343
+#, fuzzy
+#| msgid "Trigger offline updates"
+msgid "Clear the results of offline updates"
+msgstr "Memicu pemutakhiran luring"
+
+#: data/policy/org.freedesktop.packagekit.policy.in:344
+#, fuzzy
+#| msgid "Authentication is required to clear the offline updates message"
+msgid "Authentication is required to clear the results of offline updates"
 msgstr "Otentikasi diperlukan untuk membersihkan pesan pemutakhiran luring"
 
 #: lib/pk-console-private.c:737
@@ -1522,7 +1632,7 @@ msgstr "Sedang menghapus paket"
 
 #. TRANSLATORS: transaction state, downloading package files
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-console-private.c:929 lib/pk-enum.c:1204
+#: lib/pk-console-private.c:929 lib/pk-enum.c:1205
 msgid "Downloading packages"
 msgstr "Sedang mengunduh paket"
 
@@ -1655,279 +1765,279 @@ msgid "Show debugging options"
 msgstr "Tampilkan opsi pengawakutuan"
 
 #. TRANSLATORS: The type of update
-#: lib/pk-enum.c:935
+#: lib/pk-enum.c:936
 msgid "Blocked"
 msgstr "Diblok"
 
 #. TRANSLATORS: The state of a package
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:939 lib/pk-enum.c:1057
+#: lib/pk-enum.c:940 lib/pk-enum.c:1058
 msgid "Installed"
 msgstr "Terpasang"
 
 #. TRANSLATORS: The state of a package, i.e. not installed
-#: lib/pk-enum.c:943
+#: lib/pk-enum.c:944
 msgid "Available"
 msgstr "Tersedia"
 
 #. TRANSLATORS: The state of a package: to be installed with the next action
-#: lib/pk-enum.c:947
+#: lib/pk-enum.c:948
 msgid "Install"
 msgstr "Pasang"
 
 #. TRANSLATORS: The state of a package: to be removed with the next action
-#: lib/pk-enum.c:951
+#: lib/pk-enum.c:952
 msgid "Remove"
 msgstr "Hapus"
 
 #. TRANSLATORS: The state of a package: to be reinstalled with the next action
-#: lib/pk-enum.c:955
+#: lib/pk-enum.c:956
 #, fuzzy
 #| msgid "Reinstalled"
 msgid "Reinstall"
 msgstr "Telah dipasang ulang"
 
 #. TRANSLATORS: The state of a package: package is obsolete
-#: lib/pk-enum.c:959
+#: lib/pk-enum.c:960
 msgid "Obsolete"
 msgstr "Usang"
 
 #. TRANSLATORS: The state of a package: package is to be downgraded
-#: lib/pk-enum.c:963
+#: lib/pk-enum.c:964
 msgid "Downgrade"
 msgstr "Turunkan versi"
 
 #. TRANSLATORS: The state of a package: package is to be updated
-#: lib/pk-enum.c:967
+#: lib/pk-enum.c:968
 #, fuzzy
 #| msgid "Updates"
 msgid "Update"
 msgstr "Update"
 
 #. TRANSLATORS: The state of a package: to be updated with a security fix
-#: lib/pk-enum.c:971
+#: lib/pk-enum.c:972
 #, fuzzy
 #| msgid "Security"
 msgid "Security update"
 msgstr "Keamanan"
 
 #. TRANSLATORS: The state of a package: to be updated with an enhancement
-#: lib/pk-enum.c:975
+#: lib/pk-enum.c:976
 #, fuzzy
 #| msgid "Enhancement"
 msgid "Enhancement update"
 msgstr "Enhancement"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1000
+#: lib/pk-enum.c:1001
 msgid "Downloading"
 msgstr "Mengunduh"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1004
+#: lib/pk-enum.c:1005
 msgid "Updating"
 msgstr "Memperbarui"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1008 lib/pk-enum.c:1143
+#: lib/pk-enum.c:1009 lib/pk-enum.c:1144
 msgid "Installing"
 msgstr "Memasang"
 
 #. TRANSLATORS: The action of the package, in present tense
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1012 lib/pk-enum.c:1139
+#: lib/pk-enum.c:1013 lib/pk-enum.c:1140
 msgid "Removing"
 msgstr "Menghapus"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1016
+#: lib/pk-enum.c:1017
 msgid "Cleaning up"
 msgstr "Membersihkan"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1020
+#: lib/pk-enum.c:1021
 msgid "Obsoleting"
 msgstr "Mengadaluarsakan"
 
 #. TRANSLATORS: The action of the package, in present tense
-#: lib/pk-enum.c:1024
+#: lib/pk-enum.c:1025
 msgid "Reinstalling"
 msgstr "Memasang ulang"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1049
+#: lib/pk-enum.c:1050
 msgid "Downloaded"
 msgstr "Terunduh"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1053
+#: lib/pk-enum.c:1054
 msgid "Updated"
 msgstr "Diperbarui"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1061
+#: lib/pk-enum.c:1062
 msgid "Removed"
 msgstr "Dibuang"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1065
+#: lib/pk-enum.c:1066
 msgid "Cleaned up"
 msgstr "Dibersihkan"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1069
+#: lib/pk-enum.c:1070
 msgid "Obsoleted"
 msgstr "Telah dikadaluarsakan"
 
 #. TRANSLATORS: The action of the package, in past tense
-#: lib/pk-enum.c:1073
+#: lib/pk-enum.c:1074
 msgid "Reinstalled"
 msgstr "Telah dipasang ulang"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1098
+#: lib/pk-enum.c:1099
 msgid "Unknown role type"
 msgstr "Tipe peran tak dikenal"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1102
+#: lib/pk-enum.c:1103
 msgid "Getting dependencies"
 msgstr "Sedang mengambil ketergantungan"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1106
+#: lib/pk-enum.c:1107
 msgid "Getting update details"
 msgstr "Sedang mengambil rincian pemutakhiran"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1111
+#: lib/pk-enum.c:1112
 msgid "Getting details"
 msgstr "Sedang mengambil rincian"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1115
+#: lib/pk-enum.c:1116
 #, fuzzy
 #| msgid "Getting dependencies"
 msgid "Getting dependents"
 msgstr "Sedang mengambil ketergantungan"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1119
+#: lib/pk-enum.c:1120
 msgid "Getting updates"
 msgstr "Sedang mengambil pemutakhiran"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1123
+#: lib/pk-enum.c:1124
 msgid "Searching by details"
 msgstr "Sedang mencari berdasar rincian"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1127
+#: lib/pk-enum.c:1128
 msgid "Searching by file"
 msgstr "Sedang mencari berdasar berkas"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1131
+#: lib/pk-enum.c:1132
 msgid "Searching groups"
 msgstr "Sedang mencari grup"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1135
+#: lib/pk-enum.c:1136
 msgid "Searching by name"
 msgstr "Sedang mencari berdasar nama"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1147
+#: lib/pk-enum.c:1148
 msgid "Installing files"
 msgstr "Sedang memasang berkas"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1151
+#: lib/pk-enum.c:1152
 msgid "Refreshing cache"
 msgstr "Sedang menyegarkan singgahan"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1155
+#: lib/pk-enum.c:1156
 msgid "Updating packages"
 msgstr "Memutakhirkan paket"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1159
+#: lib/pk-enum.c:1160
 msgid "Canceling"
 msgstr "Sedang membatalkan"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1163
+#: lib/pk-enum.c:1164
 msgid "Getting repositories"
 msgstr "Sedang mengambil repositori"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1167
+#: lib/pk-enum.c:1168
 msgid "Modifying repository"
 msgstr "Mengubah repositori"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1171
+#: lib/pk-enum.c:1172
 msgid "Setting data"
 msgstr "Sedang menata data"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1175
+#: lib/pk-enum.c:1176
 msgid "Removing repository"
 msgstr "Menghapus repositori"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1179
+#: lib/pk-enum.c:1180
 msgid "Resolving"
 msgstr "Sedang memecahkan"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1184
+#: lib/pk-enum.c:1185
 msgid "Getting file list"
 msgstr "Sedang mengambil daftar berkas"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1188
+#: lib/pk-enum.c:1189
 msgid "Getting provides"
 msgstr "Sedang mengambil penyedia"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1192
+#: lib/pk-enum.c:1193
 msgid "Trusting signing key"
 msgstr ""
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1196
+#: lib/pk-enum.c:1197
 msgid "Getting packages"
 msgstr "Sedang mengambil paket"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1200
+#: lib/pk-enum.c:1201
 msgid "Accepting EULA"
 msgstr "Sedang menyetujui EULA"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1208
+#: lib/pk-enum.c:1209
 msgid "Getting system upgrades"
 msgstr "Mendapatkan peningkatan sistem"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1212
+#: lib/pk-enum.c:1213
 #, fuzzy
 #| msgid "Getting transactions"
 msgid "Getting transaction history"
 msgstr "Sedang mengambil transaksi"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1216
+#: lib/pk-enum.c:1217
 #, fuzzy
 #| msgid "Upgrade the system"
 msgid "Upgrading the system"
 msgstr "Tingkatkan sistem"
 
 #. TRANSLATORS: The role of the transaction, in present tense
-#: lib/pk-enum.c:1220
+#: lib/pk-enum.c:1221
 msgid "Repairing system"
 msgstr "Sedang memperbaiki sistem"
 
@@ -2123,158 +2233,171 @@ msgid "The transaction did not proceed."
 msgstr "Transaksi tak dilanjutkan."
 
 #. TRANSLATORS: this is a command alias
-#: src/pk-direct.c:98
+#: src/pk-direct.c:99
 #, c-format
 msgid "Alias to %s"
 msgstr "Alias untuk %s"
 
-#: src/pk-direct.c:165
+#: src/pk-direct.c:166
 msgid "Command not found, valid commands are:"
 msgstr "Perintah tak ditemukan, perintah yang valid adalah:"
 
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
-#: src/pk-direct.c:410 src/pk-main.c:123
+#: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
 msgstr "Backend pemaketan yang dipakai, mis. dummy"
 
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
 msgstr ""
 
 #. TRANSLATORS: path to an alternative configuration file, used for testing
-#: src/pk-direct.c:413 src/pk-main.c:141
+#: src/pk-direct.c:415 src/pk-main.c:140
 msgid "Use this configuration file instead of the default"
 msgstr ""
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:432
+#: src/pk-direct.c:434
 msgid "Refresh the cache"
 msgstr "Segarkan singgahan"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:437
+#: src/pk-direct.c:439
 msgid "Refresh the cache (forced)"
 msgstr "Segarkan singgahan (dipaksa)"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:442
+#: src/pk-direct.c:444
 msgid "Search by names"
 msgstr "Cari menurut nama"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:447
+#: src/pk-direct.c:449
 msgid "Search by details"
 msgstr "Cari menurut rincian"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:452
+#: src/pk-direct.c:454
 msgid "Search by files"
 msgstr "Cari menurut berkas"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:457
+#: src/pk-direct.c:459
 msgid "Install package"
 msgstr "Pasang paket"
 
 #. TRANSLATORS: command description
-#: src/pk-direct.c:467
+#: src/pk-direct.c:469
 msgid "Set repository options"
 msgstr "Tata opsi repositori"
 
 #. TRANSLATORS: program name
-#: src/pk-direct.c:478
+#: src/pk-direct.c:480
 msgid "PackageKit"
 msgstr "PackageKit"
 
 #. TRANSLATORS: the user didn't read the man page
-#: src/pk-direct.c:484
+#: src/pk-direct.c:486
 msgid "Failed to parse arguments"
 msgstr "Gagal mengurai argumen"
 
 #. TRANSLATORS: probably not yet installed
-#: src/pk-direct.c:493
+#: src/pk-direct.c:495
 msgid "Failed to load the config file"
 msgstr "Gagal memuat berkas konfig"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-direct.c:525
+#: src/pk-direct.c:531
 msgid "Failed to load the backend"
 msgstr "Gagal memuat backend"
 
 #. TRANSLATORS: cannot unload the backend the user specified
-#: src/pk-direct.c:576
+#: src/pk-direct.c:582
 msgid "Failed to unload the backend"
 msgstr "Gagal membongkar backend"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
-#: src/pk-main.c:126
+#: src/pk-main.c:125
 msgid "Disable the idle timer"
 msgstr "Matikan pewaktu menganggur"
 
 #. TRANSLATORS: show version
-#: src/pk-main.c:129
+#: src/pk-main.c:128
 msgid "Show version and exit"
 msgstr "Tampilkan versi dan keluar"
 
 #. TRANSLATORS: exit after we've started up, used for user profiling
-#: src/pk-main.c:132
+#: src/pk-main.c:131
 msgid "Exit after a small delay"
 msgstr "Keluar setelah suatu jeda singkat"
 
 #. TRANSLATORS: exit straight away, used for automatic profiling
-#: src/pk-main.c:135
+#: src/pk-main.c:134
 msgid "Exit after the engine has loaded"
 msgstr "Keluar setelah mesin dimuat"
 
 #. TRANSLATORS: don't unset environment variables, used for debugging
-#: src/pk-main.c:138
+#: src/pk-main.c:137
 msgid "Don't clear environment on startup"
 msgstr "Jangan bersihkan lingkungan saat awal mula"
 
 #. TRANSLATORS: describing the service that is running
-#: src/pk-main.c:163
+#: src/pk-main.c:162
 msgid "PackageKit service"
 msgstr "Layanan PackageKit"
 
 #. TRANSLATORS: The placeholder is an error message
-#: src/pk-main.c:192
+#: src/pk-main.c:191
 #, c-format
 msgid "Failed to load config file: %s"
 msgstr "Gagal memuat berkas konfig: %s"
 
 #. TRANSLATORS: The placeholder is an error message.
 #. * `auto` is a potential value of the DefaultBackend= configuration key.
-#: src/pk-main.c:240
+#: src/pk-main.c:239
 #, c-format
 msgid "Failed to resolve auto: %s"
 msgstr "Gagal mengurai auto: %s"
 
 #. TRANSLATORS: cannot load the backend the user specified
-#: src/pk-main.c:259
+#: src/pk-main.c:258
 #, c-format
 msgid "Failed to load the backend: %s"
 msgstr "Gagal memuat backend: %s"
 
 #. TRANSLATORS: is not GPG signed
-#: src/pk-transaction.c:2839
+#: src/pk-transaction.c:2758
 msgid "The software is not from a trusted source."
 msgstr "Perangkat lunak bukan dari sumber yang terpercaya."
 
-#: src/pk-transaction.c:2847
+#: src/pk-transaction.c:2766
 msgid "Do not update this package unless you are sure it is safe to do so."
 msgstr "Jangan mutakhirkan paket ini kecuali Anda yakin aman untuk dilakukan."
 
-#: src/pk-transaction.c:2849
+#: src/pk-transaction.c:2768
 msgid "Do not update these packages unless you are sure it is safe to do so."
 msgstr "Jangan mutakhirkan paket-paket ini kecuali Anda yakin aman untuk melakukannya."
 
-#: src/pk-transaction.c:2860
+#: src/pk-transaction.c:2779
 msgid "Do not install this package unless you are sure it is safe to do so."
 msgstr "Jangan pasang paket ini kecuali Anda yakin aman untuk dilakukan."
 
-#: src/pk-transaction.c:2862
+#: src/pk-transaction.c:2781
 msgid "Do not install these packages unless you are sure it is safe to do so."
 msgstr "Jangan pasang paket-paket ini kecuali Anda yakin aman untuk memasangnya."
+
+#~ msgid "Prepare the transaction by downloading packages only"
+#~ msgstr "Siapkan transaksi dengan hanya mengunduh paket"
+
+#, c-format
+#~ msgid "Failed to read prepared offline updates: %s"
+#~ msgstr "Gagal membaca pembaruan luring yang disiapkan: %s"
+
+#~ msgid "Trigger offline updates"
+#~ msgstr "Memicu pemutakhiran luring"
+
+#~ msgid "Clear offline update message"
+#~ msgstr "Bersihkan pesan pemutakhiran luring"
 
 #~ msgid "Install a package signature for GPG verification."
 #~ msgstr "Pasang tanda tangan paket untuk verifikasi GPG."
@@ -2690,9 +2813,4 @@ msgstr "Jangan pasang paket-paket ini kecuali Anda yakin aman untuk memasangnya.
 #, fuzzy
 #~| msgid "Trigger offline updates"
 #~ msgid "Trigger offline update"
-#~ msgstr "Memicu pemutakhiran luring"
-
-#, fuzzy
-#~| msgid "Trigger offline updates"
-#~ msgid "Cancel offline update"
 #~ msgstr "Memicu pemutakhiran luring"
