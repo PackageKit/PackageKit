@@ -446,16 +446,11 @@ pk_offline_update_sigint_cb (gpointer user_data)
 static gboolean
 pk_offline_update_do_update (PkTask *task,
 			     PkBitfield transaction_flags,
+			     gchar **package_ids,
 			     PkProgressBar *progressbar,
 			     GError **error)
 {
 	g_autoptr(PkResults) results = NULL;
-	g_auto(GStrv) package_ids = NULL;
-
-	/* get the list of packages to update */
-	package_ids = pk_offline_get_prepared_ids (error);
-	if (package_ids == NULL)
-		return FALSE;
 
 	pk_offline_update_set_plymouth_mode ("updates");
 	/* TRANSLATORS: we've started doing offline updates */
@@ -480,16 +475,11 @@ pk_offline_update_do_update (PkTask *task,
 static gboolean
 pk_offline_update_do_upgrade (PkTask *task,
 			      PkBitfield transaction_flags,
+			      const gchar *upgrade_id,
 			      PkProgressBar *progressbar,
 			      GError **error)
 {
-	g_autofree gchar *upgrade_id = NULL;
 	g_autoptr(PkResults) results = NULL;
-
-	/* get the system upgrade to apply */
-	upgrade_id = pk_offline_get_prepared_upgrade_id (error);
-	if (upgrade_id == NULL)
-		return FALSE;
 
 	pk_offline_update_set_plymouth_mode ("system-upgrade");
 
@@ -551,9 +541,10 @@ main (int argc, char *argv[])
 	PkOfflineKind kind = PK_OFFLINE_KIND_UNKNOWN;
 	gboolean ret;
 	gboolean registered;
-	gboolean allow_untrusted = FALSE;
-	PkBitfield transaction_flags;
+	PkBitfield transaction_flags = 0;
 	g_autofree gchar *provider = NULL;
+	g_autofree gchar *upgrade_id = NULL;
+	g_auto(GStrv) package_ids = NULL;
 	g_autoptr(GMainLoop) loop = NULL;
 	g_autoptr(GFile) file = NULL;
 	g_autoptr(PkProgressBar) progressbar = NULL;
@@ -597,7 +588,14 @@ main (int argc, char *argv[])
 	}
 
 	/* read what we are supposed to do, we can not ask for it again later */
-	ret = pk_offline_get_scheduled (&kind, NULL, &action, &allow_untrusted, &error);
+	ret = pk_offline_get_scheduled (&kind, NULL, &action, &transaction_flags, &error);
+	if (ret && kind == PK_OFFLINE_KIND_UPGRADE) {
+		upgrade_id = pk_offline_get_scheduled_upgrade_id (&error);
+		ret = upgrade_id != NULL;
+	} else if (ret) {
+		package_ids = pk_offline_get_scheduled_package_ids (&error);
+		ret = package_ids != NULL;
+	}
 	if (!ret)
 		action = PK_OFFLINE_ACTION_REBOOT;
 
@@ -611,11 +609,10 @@ main (int argc, char *argv[])
 		action = PK_OFFLINE_ACTION_UNKNOWN;
 	}
 
-	/* always do this first to avoid a loop if this tool segfaults */
-	if (!pk_offline_remove_own_triggers (&error_trigger))
+	/* always do this first to avoid a loop if this tool segfaults. Whatever
+	 * happens from here on, nothing is scheduled anymore. */
+	if (!pk_offline_invalidate_all (&error_trigger))
 		sd_journal_print (LOG_WARNING, "%s", error_trigger->message);
-	pk_offline_set_registered (FALSE, NULL);
-	g_unlink (pk_offline_get_schedule_filename ());
 
 	/* the daemon must not take this for the boot after the update */
 	if (!registered)
@@ -641,18 +638,19 @@ main (int argc, char *argv[])
 	progressbar = pk_progress_bar_new ();
 	pk_progress_bar_set_size (progressbar, 46);
 
-	/* Nobody is there to be asked now, so an untrusted package makes this fail
-	 * unless whoever has scheduled it was allowed to install such packages. */
-	transaction_flags = allow_untrusted
-				? 0
-				: pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
-
+	/* Nobody is there to be asked now, so the flags are those of the
+	 * transaction that has scheduled this. An untrusted package makes it
+	 * fail, unless whoever did that was allowed to install such packages. */
 	task = pk_task_new ();
 	pk_client_set_interactive (PK_CLIENT (task), FALSE);
 
 	if (kind == PK_OFFLINE_KIND_UPGRADE) {
 		/* do system upgrade */
-		if (!pk_offline_update_do_upgrade (task, transaction_flags, progressbar, &error)) {
+		if (!pk_offline_update_do_upgrade (task,
+						   transaction_flags,
+						   upgrade_id,
+						   progressbar,
+						   &error)) {
 			retval = EXIT_FAILURE;
 			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
@@ -662,7 +660,11 @@ main (int argc, char *argv[])
 		}
 	} else {
 		/* just update the system */
-		if (!pk_offline_update_do_update (task, transaction_flags, progressbar, &error)) {
+		if (!pk_offline_update_do_update (task,
+						  transaction_flags,
+						  package_ids,
+						  progressbar,
+						  &error)) {
 			retval = EXIT_FAILURE;
 			pk_offline_update_write_error (kind, error);
 			sd_journal_print (LOG_WARNING,
@@ -673,16 +675,6 @@ main (int argc, char *argv[])
 	}
 
 	pk_progress_bar_end (progressbar);
-
-	/* delete prepared-update and prepared-upgrade files as they are
-	 * both now out of date */
-	if (!pk_offline_invalidate_all (&error)) {
-		retval = EXIT_FAILURE;
-		sd_journal_print (LOG_WARNING,
-				  "failed to drop prepared update: %s",
-				  error->message);
-		goto out;
-	}
 
 	retval = EXIT_SUCCESS;
 out:

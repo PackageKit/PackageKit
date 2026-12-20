@@ -596,11 +596,8 @@ pk_backend_invalidate_offline_cb (gpointer user_data)
 {
 	g_autoptr(GError) error = NULL;
 
-	g_debug ("backend dropped any prepared offline update/upgrade");
-	if (!pk_offline_invalidate (PK_OFFLINE_KIND_UPDATE, &error))
-		g_warning ("failed to invalidate: %s", error->message);
-	g_clear_error (&error);
-	if (!pk_offline_invalidate (PK_OFFLINE_KIND_UPGRADE, &error))
+	g_debug ("backend dropped the scheduled offline update/upgrade");
+	if (!pk_offline_invalidate_all (&error))
 		g_warning ("failed to invalidate: %s", error->message);
 	return G_SOURCE_REMOVE;
 }
@@ -609,16 +606,16 @@ pk_backend_invalidate_offline_cb (gpointer user_data)
  * pk_backend_invalidate_offline:
  * @backend: a #PkBackend
  *
- * Call this method when the update or the system upgrade that was prepared to be
+ * Call this method when the update or the system upgrade that is scheduled to be
  * applied offline can not be used anymore.
  *
- * PackageKit itself drops both as soon as installed packages or repositories have
- * been changed. It does not do so when the package cache was refreshed, as only
- * the backend knows whether there is any new data. Every backend should call this
- * method if refreshing the cache has made the prepared update outdated.
+ * PackageKit itself unschedules it as soon as installed packages or repositories
+ * have been changed. It does not do so when the package cache was refreshed, as
+ * only the backend knows whether there is any new data. Every backend should call
+ * this method if refreshing the cache has made the scheduled update outdated.
  *
- * If this is called while a job prepares new content, only the old content is
- * dropped.
+ * If this is called while a job downloads something to schedule it, only what was
+ * scheduled before is dropped.
  *
  * This function can be called on any thread.
  **/

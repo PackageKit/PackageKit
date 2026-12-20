@@ -29,6 +29,13 @@ G_BEGIN_DECLS
 /* the group name in the results file, which the offline update helper writes */
 #define PK_OFFLINE_RESULTS_GROUP "OfflineUpdateResults"
 
+/* The transaction flags an update is applied with when the system is in update
+ * mode, the same as for the transaction that has scheduled it. Apart from
+ * simulating, nothing else can be combined with scheduling. */
+#define PK_OFFLINE_TRANSACTION_FLAGS                                 \
+	(pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED) | \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
+
 /**
  * PkOfflineApplyMode:
  *
@@ -46,75 +53,61 @@ typedef void (*PkOfflineChangedFunc) (gpointer user_data);
 /* the state files live under the root directory set with
  * pk_offline_set_root_dir(), which is "/" unless the daemon or the self tests
  * point it somewhere else */
-void	     pk_offline_set_root_dir (const gchar *root_dir);
-void	     pk_offline_set_changed_func (PkOfflineChangedFunc func,
-					  gpointer	       user_data);
+void		   pk_offline_set_root_dir (const gchar *root_dir);
+void		   pk_offline_set_changed_func (PkOfflineChangedFunc func,
+						gpointer	     user_data);
 
-/* the state file for regular offline update */
-const gchar *pk_offline_get_prepared_filename (void);
-/* the state file for offline system upgrade */
-const gchar *pk_offline_get_prepared_upgrade_filename (void);
 /* the record of what is scheduled, which our trigger points to */
-const gchar *pk_offline_get_schedule_filename (void);
+const gchar	  *pk_offline_get_schedule_filename (void);
 /* the trigger file that systemd uses to start a different boot target */
-const gchar *pk_offline_get_trigger_filename (void);
+const gchar	  *pk_offline_get_trigger_filename (void);
 /* the other place systemd looks for a trigger file, which we do not create */
-const gchar *pk_offline_get_trigger_toplevel_filename (void);
+const gchar	  *pk_offline_get_trigger_toplevel_filename (void);
 /* the keyfile describing the outcome of the latest offline update */
-const gchar *pk_offline_get_results_filename (void);
+const gchar	  *pk_offline_get_results_filename (void);
 /* written by systemd for the boot in which a registered update is applied */
-const gchar *pk_offline_get_systemd_state_filename (void);
+const gchar	  *pk_offline_get_systemd_state_filename (void);
 /* exists while the offline update helper applies an update */
-const gchar *pk_offline_get_running_filename (void);
+const gchar	  *pk_offline_get_running_filename (void);
 
-gboolean     pk_offline_set_prepared_ids (gchar	 **package_ids,
-					  GError **error);
-gchar	   **pk_offline_get_prepared_ids (GError **error);
-gchar	    *pk_offline_get_prepared_data (PkOfflineKind kind);
-gboolean     pk_offline_set_prepared_upgrade_id (const gchar *upgrade_id,
-						 GError	    **error);
-gchar	    *pk_offline_get_prepared_upgrade_id (GError **error);
-gboolean     pk_offline_invalidate (PkOfflineKind kind,
-				    GError	**error);
-gboolean     pk_offline_invalidate_all (GError **error);
-void	     pk_offline_handle_transaction (PkRoleEnum	 role,
-					    PkBitfield	 transaction_flags,
-					    gchar      **package_ids,
-					    const gchar *upgrade_id,
-					    PkResults	*results);
+gboolean	   pk_offline_invalidate (PkOfflineKind kind,
+					  GError      **error);
+gboolean	   pk_offline_invalidate_all (GError **error);
+void		   pk_offline_handle_transaction (PkRoleEnum role,
+						  PkBitfield transaction_flags,
+						  PkResults *results);
 
-gboolean     pk_offline_has_trigger (void);
-gboolean     pk_offline_has_foreign_trigger (void);
-gboolean     pk_offline_get_scheduled (PkOfflineKind   *kind,
-				       gboolean	       *legacy_trigger,
-				       PkOfflineAction *action,
-				       gboolean	       *allow_untrusted,
-				       GError	      **error);
-gboolean     pk_offline_schedule (PkOfflineKind	     kind,
-				  gboolean	     legacy_trigger,
-				  PkOfflineAction    action,
-				  gboolean	     allow_untrusted,
-				  PkOfflineApplyMode apply_mode,
-				  GError	   **error);
-gboolean     pk_offline_can_register (void);
-gboolean     pk_offline_set_registered (gboolean registered,
-					GError **error);
-gboolean     pk_offline_expire_schedule (GError **error);
-gboolean     pk_offline_cancel (GError **error);
-gboolean     pk_offline_remove_own_triggers (GError **error);
+gboolean	   pk_offline_has_trigger (void);
+gboolean	   pk_offline_has_foreign_trigger (void);
+gboolean	   pk_offline_get_scheduled (PkOfflineKind   *kind,
+					     gboolean	     *triggered,
+					     PkOfflineAction *action,
+					     PkBitfield	     *transaction_flags,
+					     GError	    **error);
+gchar		 **pk_offline_get_scheduled_package_ids (GError **error);
+gchar		  *pk_offline_get_scheduled_upgrade_id (GError **error);
+PkOfflineApplyMode pk_offline_get_apply_mode (GKeyFile	   *conf,
+					      PkOfflineKind kind);
+gboolean	   pk_offline_schedule (PkOfflineKind	   kind,
+					gchar		 **package_ids,
+					const gchar	  *upgrade_id,
+					PkBitfield	   transaction_flags,
+					PkOfflineApplyMode apply_mode,
+					GError		 **error);
+gboolean	   pk_offline_trigger (PkOfflineAction action,
+				       GError	     **error);
+gboolean	   pk_offline_can_register (void);
+gboolean	   pk_offline_set_registered (gboolean registered,
+					      GError **error);
+gboolean	   pk_offline_expire_schedule (GError **error);
+gboolean	   pk_offline_cancel (GError **error);
+gboolean	   pk_offline_remove_own_triggers (GError **error);
 
-gboolean     pk_offline_clear_results (GError **error);
-gboolean     pk_offline_expire_results (GError **error);
+gboolean	   pk_offline_clear_results (GError **error);
+gboolean	   pk_offline_expire_results (GError **error);
 
 /* the D-Bus side of all this */
-GVariant    *pk_offline_prepared_update_to_variant (void);
-GVariant    *pk_offline_prepared_upgrade_to_variant (void);
-GVariant    *pk_offline_scheduled_to_variant (void);
-GVariant    *pk_offline_results_to_variant (void);
-gboolean     pk_offline_parse_schedule_options (GVariant	*options,
-						gboolean	*legacy_trigger,
-						PkOfflineAction *action,
-						gboolean	*allow_untrusted,
-						GError	       **error);
+GVariant	  *pk_offline_scheduled_to_variant (void);
+GVariant	  *pk_offline_results_to_variant (void);
 
 G_END_DECLS

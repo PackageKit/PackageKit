@@ -535,7 +535,7 @@ pk_util_state_dir_migrate_one (const gchar *root_dir, const gchar *parent)
 
 	/* the offline update tool won't recognize a trigger pointing at the old
 	 * location anyway, so drop it rather than reboot into an update that
-	 * then does nothing; the prepared update can simply be triggered again */
+	 * then does nothing; the update can simply be scheduled again */
 	trigger = g_build_filename (root_dir, "system-update", NULL);
 	target = g_file_read_link (trigger, NULL);
 	old_prefix = g_strconcat (old_dir, G_DIR_SEPARATOR_S, NULL);

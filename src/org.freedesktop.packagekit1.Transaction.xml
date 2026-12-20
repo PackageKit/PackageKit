@@ -819,6 +819,21 @@
       With `autoremove`, packages that were installed as dependencies and are
       no longer required by anything after the update are removed as well. A
       backend that cannot do this ignores the flag.
+
+      With `schedule-offline`, nothing is changed now. The updates are
+      downloaded, and once the transaction has succeeded they are scheduled to
+      be applied offline, in place of whatever was scheduled before, see the
+      `Scheduled` property of `org.freedesktop.packagekit1.Offline`. They are
+      applied on reboot with the `only-trusted` and `autoremove` flags of this
+      transaction.
+
+      Scheduling needs its own authorization, the action
+      org.freedesktop.packagekit.schedule-offline-update, and not the one for
+      updating right away. Without `only-trusted`, we require authorization
+      to install untrusted packages as well.
+
+      With `only-download`, the updates are only downloaded to the cache of the
+      package manager. This needs no authorization and schedules nothing.
     -->
     <method name="UpdatePackages">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
@@ -851,7 +866,8 @@
     <!--
       UpgradeSystem:
       @transaction_flags: If this method can only install trusted packages, and the packages are unsigned, then the backend will send a `ErrorCode(missing-gpg-signature)`.
-        With `only-download` the upgrade is only prepared, so that it can be applied offline later.
+        With `schedule-offline` nothing is changed now: the upgrade is downloaded and then scheduled to be applied offline, as described for `UpdatePackages`. This needs the action org.freedesktop.packagekit.schedule-offline-upgrade.
+        With `only-download` the upgrade is only downloaded, which schedules nothing.
         With `autoremove`, packages that were installed as dependencies and are no longer required by anything after the upgrade are removed as well; a backend that cannot do this ignores the flag.
       @upgrade_id: The ID of the upgrade to perform, as reported by `GetSystemUpgrades` in the `SystemUpgrade` signal, e.g. `fedora-42`.
 

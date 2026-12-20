@@ -363,7 +363,7 @@ pk_test_offline_func (void)
 
 	/* results of an offline update, as the helper leaves them behind; what is
 	 * not a package ID gets skipped */
-	pk_test_offline_write_state ("offline-update-results",
+	pk_test_offline_write_state ("offline-update.results",
 				     "[OfflineUpdateResults]\n"
 				     "Success=true\n"
 				     "TimeFinished=1234\n"
@@ -383,7 +383,7 @@ pk_test_offline_func (void)
 			 "powertop;1.8-1.fc8;i386;fedora;");
 
 	/* a failed one, and a system upgrade that is prepared */
-	pk_test_offline_write_state ("offline-update-results",
+	pk_test_offline_write_state ("offline-update.results",
 				     "[OfflineUpdateResults]\n"
 				     "Success=false\n"
 				     "Role=upgrade-system\n"

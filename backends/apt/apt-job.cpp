@@ -1888,7 +1888,7 @@ void AptJob::refreshCache()
     if (!rebuilt)
         return;
 
-    // a prepared offline update may have versions that are not available anymore
+    // a scheduled offline update may have versions that are not available anymore
     if (packageListStates(*newCache.GetPkgCache()) != oldStates)
         pk_backend_invalidate_offline(PK_BACKEND(pk_backend_job_get_backend(m_job)));
 }
@@ -2239,8 +2239,11 @@ bool AptJob::installPackages(PkBitfield flags)
         return false;
     }
 
-    // Download finished, check if we should proceed the install
-    if (pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
+    // Download finished, check if we should proceed the install. An update that
+    // is scheduled to be applied offline is fetched into the same cache, the
+    // offline update helper runs the transaction again from there.
+    if (pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
+        || pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
         return true;
     }
 

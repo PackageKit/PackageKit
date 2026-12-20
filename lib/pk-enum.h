@@ -759,6 +759,7 @@ typedef enum {
  * @PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL: Exclusively allow package reinstallation
  * @PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL: Allow package reinstallation
  * @PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE: Allow packages to be downgraded
+ * @PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE: Change nothing now, but download everything and schedule the update or system upgrade to be applied offline
  *
  * The transaction flags that alter how the transaction is handled
  **/
@@ -773,6 +774,7 @@ typedef enum {
 	PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL,    /* Since: 1.0.2 */
 	PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL,   /* Since: 1.0.2 */
 	PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE,   /* Since: 1.0.2 */
+	PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE,  /* Since: 2.0.0 */
 	/*< private >*/
 	PK_TRANSACTION_FLAG_ENUM_LAST /* Since: 0.8.1 */
 } PkTransactionFlagEnum;

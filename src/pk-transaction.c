@@ -247,7 +247,9 @@ pk_transaction_finish_invalidate_caches (PkTransaction *transaction)
 				 PK_TRANSACTION_FLAG_ENUM_SIMULATE))
 		goto out;
 	if (pk_bitfield_contain (transaction->cached_transaction_flags,
-				 PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD))
+				 PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) ||
+	    pk_bitfield_contain (transaction->cached_transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE))
 		goto out;
 	if (transaction->role == PK_ROLE_ENUM_UPDATE_PACKAGES ||
 	    transaction->role == PK_ROLE_ENUM_INSTALL_PACKAGES ||
@@ -1028,6 +1030,27 @@ pk_transaction_is_finished_with_lock_required (PkTransaction *transaction)
 	return FALSE;
 }
 
+/*
+ * pk_transaction_schedule_offline:
+ *
+ * Schedules what the transaction has just downloaded to be applied offline.
+ */
+static gboolean
+pk_transaction_schedule_offline (PkTransaction *transaction, GError **error)
+{
+	gboolean is_upgrade = transaction->role == PK_ROLE_ENUM_UPGRADE_SYSTEM;
+	PkOfflineKind kind = is_upgrade ? PK_OFFLINE_KIND_UPGRADE : PK_OFFLINE_KIND_UPDATE;
+
+	/* the offline update helper applies it with the flags the caller was
+	 * authorized for, and not with whatever it likes */
+	return pk_offline_schedule (kind,
+				    is_upgrade ? NULL : transaction->cached_package_ids,
+				    is_upgrade ? transaction->cached_value : NULL,
+				    transaction->cached_transaction_flags,
+				    pk_offline_get_apply_mode (transaction->conf, kind),
+				    error);
+}
+
 static void
 pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransaction *transaction)
 {
@@ -1067,10 +1090,22 @@ pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransacti
 	/* handle offline updates */
 	transaction_flags = transaction->cached_transaction_flags;
 	if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
+		g_autoptr(GError) error = NULL;
+
+		/* everything is downloaded, so this is the other half of what
+		 * the client asked for, and it gets to know if we fail at it */
+		if (exit_enum == PK_EXIT_ENUM_SUCCESS &&
+		    pk_bitfield_contain (transaction_flags,
+					 PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE) &&
+		    !pk_transaction_schedule_offline (transaction, &error)) {
+			pk_transaction_error_code_emit (transaction,
+							PK_ERROR_ENUM_INTERNAL_ERROR,
+							error->message);
+			exit_enum = PK_EXIT_ENUM_FAILED;
+			pk_results_set_exit_code (transaction->results, exit_enum);
+		}
 		pk_offline_handle_transaction (transaction->role,
 					       transaction_flags,
-					       transaction->cached_package_ids,
-					       transaction->cached_value,
 					       transaction->results);
 	}
 
@@ -1499,7 +1534,9 @@ pk_transaction_require_restart_cb (PkBackend *backend,
 	/* remember a required system restart until the next boot */
 	if (restart == PK_RESTART_ENUM_SYSTEM &&
 	    !pk_bitfield_contain (transaction->cached_transaction_flags,
-				  PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
+				  PK_TRANSACTION_FLAG_ENUM_SIMULATE) &&
+	    !pk_bitfield_contain (transaction->cached_transaction_flags,
+				  PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
 		g_autoptr(GError) error = NULL;
 		if (!pk_util_reboot_state_add (transaction->conf, package_id, &error))
 			g_warning ("failed to record required restart: %s", error->message);
@@ -2804,6 +2841,23 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 	if (result == NULL)
 		return result;
 
+	/* Scheduling an update to be applied offline has actions of its own, so
+	 * it can be allowed where updating the running system is not, and the
+	 * other way around. No other flag that needs an authorization can be
+	 * combined with it, see pk_transaction_check_flags_for_role(). */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
+		if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED))
+			g_ptr_array_add (
+			    result,
+			    g_strdup ("org.freedesktop.packagekit.package-install-untrusted"));
+		g_ptr_array_add (
+		    result,
+		    g_strdup (role == PK_ROLE_ENUM_UPGRADE_SYSTEM
+				  ? "org.freedesktop.packagekit.schedule-offline-upgrade"
+				  : "org.freedesktop.packagekit.schedule-offline-update"));
+		return result;
+	}
+
 	if ((role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_INSTALL_FILES ||
 	     role == PK_ROLE_ENUM_UPDATE_PACKAGES) &&
 	    !pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
@@ -2916,6 +2970,34 @@ pk_transaction_check_flags_for_role (PkRoleEnum role, PkBitfield transaction_fla
 			     "the only-download transaction flag is not valid for role %s",
 			     pk_role_enum_to_string (role));
 		return FALSE;
+	}
+
+	/* The offline update helper applies the update on its own later, with
+	 * the flags that are kept for it. So refuse what would get lost on the
+	 * way. */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
+		const PkBitfield allowed = PK_OFFLINE_TRANSACTION_FLAGS |
+					   pk_bitfield_value (
+					       PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE) |
+					   pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE);
+
+		if (role != PK_ROLE_ENUM_UPDATE_PACKAGES && role != PK_ROLE_ENUM_UPGRADE_SYSTEM) {
+			g_set_error (
+			    error,
+			    PK_TRANSACTION_ERROR,
+			    PK_TRANSACTION_ERROR_INPUT_INVALID,
+			    "the schedule-offline transaction flag is not valid for role %s",
+			    pk_role_enum_to_string (role));
+			return FALSE;
+		}
+		if ((transaction_flags & ~allowed) != 0) {
+			g_set_error_literal (error,
+					     PK_TRANSACTION_ERROR,
+					     PK_TRANSACTION_ERROR_INPUT_INVALID,
+					     "the schedule-offline transaction flag can only be "
+					     "combined with only-trusted, autoremove and simulate");
+			return FALSE;
+		}
 	}
 
 	/* purging is a removal modifier, it makes no sense when installing */

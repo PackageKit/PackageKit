@@ -226,8 +226,8 @@
 
       This method suggests to PackageKit that the package backend state may
       have changed. This allows plugins to the native package manager to
-      suggest that PackageKit drops its caches. With `posttrans`, offline
-      updates and system upgrades that were prepared are dropped as well.
+      suggest that PackageKit drops its caches. With `posttrans`, an offline
+      update or system upgrade that is scheduled gets unscheduled as well.
     -->
     <method name="StateHasChanged">
       <arg type="s" name="reason" direction="in"/>
@@ -376,73 +376,36 @@
 
     <!--*********************************************************************-->
     <!--
-      PreparedUpdate:
-
-      The offline update that has been prepared and is ready to be scheduled.
-      The dictionary is empty if no update is prepared.
-
-      An update is prepared by a successful `UpdatePackages` transaction that
-      ran with the `only-download` flag. PackageKit drops it again once any
-      installed packages or repositories have been changed, or if the package
-      manager can not use it anymore, for example because there are newer
-      updates.
-
-      If it is scheduled, dropping it or preparing an update with other packages
-      unschedules it.
-
-      Currently recognized keys are:
-
-      - `package-ids` (`as`): The package IDs of the updates that will be
-        installed.
-
-      More keys may be added in future, unknown keys should be ignored.
-    -->
-    <property name="PreparedUpdate" type="a{sv}" access="read">
-      <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
-    </property>
-
-    <!--*********************************************************************-->
-    <!--
-      PreparedUpgrade:
-
-      The offline system upgrade that has been prepared and is ready to be
-      scheduled. The dictionary is empty if no system upgrade is prepared.
-
-      A system upgrade is prepared by a successful `UpgradeSystem` transaction
-      that ran with the `only-download` flag. It is dropped and unscheduled in the
-      same cases as a prepared update.
-
-      Currently recognized keys are:
-
-      - `upgrade-id` (`s`): The ID of the system upgrade, as it was passed to
-        `UpgradeSystem`, e.g. `fedora-42`.
-
-      More keys may be added in future, unknown keys should be ignored.
-    -->
-    <property name="PreparedUpgrade" type="a{sv}" access="read">
-      <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
-    </property>
-
-    <!--*********************************************************************-->
-    <!--
       Scheduled:
 
       What is scheduled to be applied offline. The dictionary is empty if
-      nothing is scheduled. This may also happen without a call to `Cancel`, if
-      what was prepared is dropped or replaced.
+      nothing is scheduled.
+
+      An update is scheduled by an `UpdatePackages` transaction that ran with
+      the `schedule-offline` flag, a system upgrade by an `UpgradeSystem`
+      transaction with that flag. Only one of them can be scheduled at a time,
+      scheduling an update takes the place of a scheduled system upgrade and
+      the other way around.
+
+      PackageKit unschedules it again once any installed packages or
+      repositories have been changed, or if the package manager can not use it
+      anymore, for example because there are newer updates. If systemd
+      applies registered updates, it is also gone after a boot that did not
+      apply it, see `Trigger`.
 
       Currently recognized keys are:
 
-      - `kind` (`u`): The kind enum, `update` if the prepared update is
-        scheduled, or `upgrade` for the prepared system upgrade.
-      - `legacy-trigger` (`b`): Whether the next boot applies it. If this is
-        false, it is up to systemd: either the update is registered there and can
-        be applied when the system is shut down, see `Schedule`, or nothing
-        happens on its own.
+      - `kind` (`u`): The kind enum, `update` or `upgrade`.
+      - `package-ids` (`as`): The package IDs of the updates that will be
+        installed. Only present for an update.
+      - `upgrade-id` (`s`): The ID of the system upgrade, as it was passed to
+        `UpgradeSystem`, e.g. `fedora-42`. Only present for a system upgrade.
+      - `transaction-flags` (`t`): The transaction flags it will be applied
+        with, taken from the transaction that has scheduled it. Only
+        `only-trusted` and `autoremove` can be set.
+      - `triggered` (`b`): Whether the next boot applies it, see `Trigger`.
       - `action` (`u`): The action enum, what happens once it has been applied.
-        Only present if `legacy-trigger` is true.
-      - `allow-untrusted` (`b`): Whether packages that are not trusted may be
-        installed.
+        Only present if `triggered` is true.
 
       More keys may be added in future, unknown keys should be ignored.
     -->
@@ -488,61 +451,35 @@
 
     <!--*********************************************************************-->
     <!--
-      Schedule:
-      @kind: The kind enum, `update` for the prepared update or `upgrade` for the prepared system upgrade.
-      @options: A dictionary of options, see below.
+      Trigger:
+      @action: The action enum, what to do once everything is applied: `reboot` or `power-off`.
 
-      Schedules the prepared update or system upgrade to be applied offline.
-      It takes the place of whatever was scheduled before. If nothing of this
-      kind is prepared, the call fails with
+      Makes the next boot apply what is scheduled, no matter how the system is
+      shut down. If nothing is scheduled, the call fails with
       `org.freedesktop.packagekit1.Error.NoData`.
 
-      The scheduled update/upgrade gets registered with systemd, as described in
-      systemd.offline-updates(7). Nothing is applied on its own: the
+      This is not needed if systemd applies registered updates, as described in
+      systemd.offline-updates(7): what is scheduled is registered there, the
       `OfflineUpdatePending` property of `org.freedesktop.login1.Manager` tells
       that there is an update, and whoever shuts down or reboots the system can
       ask logind to apply it before, with the `SD_LOGIND_APPLY_OFFLINE_UPDATE`
-      flag. Clients should check update results after each boot, and whether the
-      update is still wanted, and schedule it again if necessary.
+      flag. A systemd older than version 264 can not do this. On these systems,
+      `Trigger` is the only way to have the update applied. It works with any
+      systemd, for clients that can not pass the flag to logind.
 
-      A systemd older than version 264 can not do this. The `legacy-trigger`
-      option exists for that case, so clients that want the update to be
-      applied on such systems should always set it.
+      On a systemd version that can not apply registered updates, this replaces the
+      trigger of any other update tool. Otherwise the call fails if another tool
+      has set it up.
 
-      Known options are:
-
-      - `legacy-trigger` (`b`): If true and systemd does not know about
-        registered updates, the next boot applies what is scheduled, using
-        a trigger for systemd. This replaces the trigger of any other update
-        tool. If false, which is the default, a trigger set up by an earlier
-        call is removed again. Ignored if the update can be registered.
-      - `action` (`u`): The action enum, what to do once everything is applied.
-        The default is `reboot`. Only used together with `legacy-trigger`.
-      - `allow-untrusted` (`b`): If true, packages that are not trusted may be
-        installed. If false, which is the default, what is scheduled gets
-        installed as with the `only-trusted` transaction flag, and fails if
-        it contains an untrusted package. How it was downloaded does not
-        matter for this.
-
-      Unknown options are ignored. An option of the wrong type, as well as an
-      unknown kind or action, fails the call with
+      Calling `Trigger` again changes the action. An unknown action fails the call with
       `org.freedesktop.packagekit1.Error.NotSupported`.
 
-      Every call needs authorization, also one that only changes the options.
-      Scheduling a system upgrade, or replacing one that is scheduled, needs
-      the authorization for system upgrades.
-
-      Setting `allow-untrusted` needs the authorization to install untrusted
-      packages as well, `org.freedesktop.packagekit.package-install-untrusted`.
-
-      If what is prepared gets replaced while the caller is being asked to
-      authenticate, the call fails with
-      `org.freedesktop.packagekit1.Error.Denied`.
+      Triggering needs the authorization to schedule an offline update, or
+      the one to schedule a system upgrade if that is what is scheduled.
+      Scheduling something else removes the trigger again.
     -->
-    <method name="Schedule">
-      <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>
-      <arg type="u" name="kind" direction="in"/>
-      <arg type="a{sv}" name="options" direction="in"/>
+    <method name="Trigger">
+      <arg type="u" name="action" direction="in"/>
     </method>
 
     <!--*********************************************************************-->
@@ -550,12 +487,14 @@
       Cancel:
 
       Cancels what is scheduled, and withdraws it from systemd if it was
-      registered there. What has been prepared is kept, and can be scheduled
-      again. If nothing is scheduled, the call succeeds.
+      registered there. A trigger for it is removed as well. If nothing is
+      scheduled, the call succeeds.
 
-      If systemd can not apply registered updates, any trigger for it is removed
-      as well, also if another update tool has set it up, so the next boot
-      proceeds as normal. Otherwise only a trigger of PackageKit is removed.
+      If systemd can not apply registered updates, the trigger of any other
+      update tool is removed too, so the next boot proceeds as normal.
+
+      What has been downloaded stays in the cache of the package manager, so
+      scheduling the same again is quick.
 
       Cancelling a scheduled system upgrade requires the same authorization as
       scheduling it did.

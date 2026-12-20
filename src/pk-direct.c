@@ -502,7 +502,7 @@ main (int argc, char *argv[])
 	if (destdir != NULL)
 		g_key_file_set_string (conf, "Daemon", "RootDir", destdir);
 
-	/* backends may drop an offline update that was prepared there */
+	/* backends may drop an offline update that is scheduled */
 	root_dir = pk_util_get_root_dir (conf);
 	pk_offline_set_root_dir (root_dir);
 

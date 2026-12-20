@@ -1,9 +1,20 @@
 Guide to porting backends from 1.x to 2.0
 
- * Refreshing the cache does not drop a prepared offline update anymore, as
+ * Offline updates are scheduled by UpdatePackages and UpgradeSystem with the
+   new `schedule-offline` transaction flag, and not by `only-download`
+   anymore. A backend handles it like `only-download`: it changes nothing and
+   leaves everything in its cache that is needed to run the same transaction
+   again, without the flag and without network, when the system is in update
+   mode. The daemon schedules the update once the job has succeeded. It only
+   passes the flag to backends that list it in
+   pk_backend_get_transaction_flags(), and the only other flags that come
+   with it are `only-trusted`, `autoremove` and `simulate`. The first two
+   are passed again when the update is applied.
+
+ * Refreshing the cache does not drop a scheduled offline update anymore, as
    the daemon can not know whether there was anything new. The backend has to
    call pk_backend_invalidate_offline() if a refresh has changed its package
-   data. This also unschedules the update or system upgrade.
+   data.
 
  * Spawned backends no longer need a C shim: ship a backend.conf manifest
    and the helper in $libdir/packagekit/backends/<name>/ and talk the JSON

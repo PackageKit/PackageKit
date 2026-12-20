@@ -66,7 +66,6 @@ static void pk_engine_refresh_reboot_required (PkEngine *engine);
 	"org.freedesktop.packagekit.schedule-offline-update"
 #define PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE \
 	"org.freedesktop.packagekit.schedule-offline-upgrade"
-#define PK_POLKIT_ACTION_INSTALL_UNTRUSTED "org.freedesktop.packagekit.package-install-untrusted"
 #define PK_POLKIT_ACTION_CLEAR_OFFLINE_RESULTS "org.freedesktop.packagekit.clear-offline-results"
 
 /* polkit action guarding DaemonYield, which stops pending transactions for all users */
@@ -74,8 +73,6 @@ static void pk_engine_refresh_reboot_required (PkEngine *engine);
 
 /* the properties of the Offline interface, which are all dictionaries */
 typedef enum {
-	PK_ENGINE_OFFLINE_PROP_PREPARED_UPDATE,
-	PK_ENGINE_OFFLINE_PROP_PREPARED_UPGRADE,
 	PK_ENGINE_OFFLINE_PROP_SCHEDULED,
 	PK_ENGINE_OFFLINE_PROP_RESULTS,
 	PK_ENGINE_OFFLINE_PROP_LAST
@@ -86,10 +83,6 @@ static const struct
 	const gchar *name;
 	GVariant *(*read) (void);
 } pk_engine_offline_props[PK_ENGINE_OFFLINE_PROP_LAST] = {
-	[PK_ENGINE_OFFLINE_PROP_PREPARED_UPDATE] = { "PreparedUpdate",
-						     pk_offline_prepared_update_to_variant },
-	[PK_ENGINE_OFFLINE_PROP_PREPARED_UPGRADE] = { "PreparedUpgrade",
-						      pk_offline_prepared_upgrade_to_variant },
 	[PK_ENGINE_OFFLINE_PROP_SCHEDULED] = { "Scheduled", pk_offline_scheduled_to_variant },
 	[PK_ENGINE_OFFLINE_PROP_RESULTS] = { "Results", pk_offline_results_to_variant },
 };
@@ -1237,9 +1230,9 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 
 	if (g_strcmp0 (method_name, "StateHasChanged") == 0) {
 
-		/* Packages were changed, so nothing that was prepared before fits
-		 * anymore. Do not wait with this, or we would also drop what gets
-		 * prepared in the meantime. */
+		/* Packages were changed, so what is scheduled does not fit anymore.
+		 * Do not wait with this, or we would also drop what gets scheduled
+		 * in the meantime. */
 		g_variant_get (parameters, "(&s)", &tmp);
 		if (g_strcmp0 (tmp, "posttrans") == 0 && !pk_offline_invalidate_all (&error))
 			g_warning ("failed to invalidate: %s", error->message);
@@ -1343,7 +1336,7 @@ pk_engine_daemon_method_call (GDBusConnection *connection_,
 typedef enum {
 	PK_ENGINE_OFFLINE_ROLE_CANCEL,
 	PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS,
-	PK_ENGINE_OFFLINE_ROLE_SCHEDULE,
+	PK_ENGINE_OFFLINE_ROLE_TRIGGER,
 	PK_ENGINE_OFFLINE_ROLE_LAST
 } PkEngineOfflineRole;
 
@@ -1352,13 +1345,8 @@ typedef struct
 	GDBusMethodInvocation *invocation;
 	PkEngine *engine;
 	PkEngineOfflineRole role;
-	PkOfflineKind kind;	  /* only for Schedule */
-	gboolean legacy_trigger;  /* only for Schedule */
-	gboolean allow_untrusted; /* only for Schedule */
-	PkOfflineAction action;	  /* only for Schedule */
-	const gchar *action_id;	  /* polkit action being authorized */
-	gchar *prepared;	  /* what was prepared when the caller asked */
-	gboolean untrusted_authorized;
+	PkOfflineAction action; /* only for Trigger */
+	const gchar *action_id; /* polkit action being authorized */
 } PkEngineOfflineAsyncHelper;
 
 static void
@@ -1366,16 +1354,18 @@ pk_engine_offline_helper_free (PkEngineOfflineAsyncHelper *helper)
 {
 	g_object_unref (helper->engine);
 	g_object_unref (helper->invocation);
-	g_free (helper->prepared);
 	g_free (helper);
 }
 
 /*
  * Returns the polkit action a caller needs for the request, given what is
- * currently scheduled. Removing or replacing a scheduled system upgrade has to
- * cost as much as scheduling it did, otherwise an administrator-authorized
- * upgrade could be thrown away by anyone allowed to schedule a plain offline
- * update.
+ * currently scheduled. Cancelling a scheduled system upgrade or making the next
+ * boot apply it costs as much as scheduling it did, so not everyone who may
+ * schedule a plain offline update can set off an upgrade that an administrator
+ * has authorized.
+ *
+ * This does not protect a scheduled upgrade from being replaced: any change of
+ * packages unschedules it, and so does scheduling an update.
  */
 static const gchar *
 pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
@@ -1391,32 +1381,9 @@ pk_engine_offline_get_action_id (PkEngineOfflineAsyncHelper *helper)
 	    !g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA))
 		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
 
-	if (helper->kind == PK_OFFLINE_KIND_UPGRADE || kind_scheduled == PK_OFFLINE_KIND_UPGRADE)
+	if (kind_scheduled == PK_OFFLINE_KIND_UPGRADE)
 		return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPGRADE;
 	return PK_POLKIT_ACTION_SCHEDULE_OFFLINE_UPDATE;
-}
-
-/**
- * pk_engine_offline_get_apply_mode:
- *
- * Check how systemd enters offline-update mode for what we register with it.
- */
-static PkOfflineApplyMode
-pk_engine_offline_get_apply_mode (PkEngine *engine, PkOfflineKind kind)
-{
-	gboolean is_upgrade = kind == PK_OFFLINE_KIND_UPGRADE;
-	const gchar *key = is_upgrade ? "OfflineUpgradeApplyMode" : "OfflineUpdateApplyMode";
-	g_autofree gchar *value = g_key_file_get_string (engine->conf, "Daemon", key, NULL);
-
-	if (g_strcmp0 (value, "soft-reboot") == 0)
-		return PK_OFFLINE_APPLY_MODE_SOFT_REBOOT;
-	if (g_strcmp0 (value, "full-reboot") == 0)
-		return PK_OFFLINE_APPLY_MODE_FULL_REBOOT;
-	if (value != NULL)
-		g_warning ("ignoring invalid value '%s' of %s", value, key);
-
-	/* a new release of the system should not be installed on the old kernel */
-	return is_upgrade ? PK_OFFLINE_APPLY_MODE_FULL_REBOOT : PK_OFFLINE_APPLY_MODE_SOFT_REBOOT;
 }
 
 static void
@@ -1464,44 +1431,6 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 		return;
 	}
 
-	if (helper->role == PK_ENGINE_OFFLINE_ROLE_SCHEDULE) {
-		g_autofree gchar *prepared = pk_offline_get_prepared_data (helper->kind);
-
-		/* downloading needs no authorization, so anybody could have
-		 * replaced what the caller wants to have installed */
-		if (g_strcmp0 (prepared, helper->prepared) != 0) {
-			g_dbus_method_invocation_return_error (
-			    helper->invocation,
-			    PK_ENGINE_ERROR,
-			    PK_ENGINE_ERROR_DENIED,
-			    "what is prepared changed while waiting for authorization");
-			pk_engine_offline_helper_free (helper);
-			return;
-		}
-
-		/* Installing untrusted packages right away needs this as well, so
-		 * having the offline update helper do it must not be a way around
-		 * that. */
-		if (helper->allow_untrusted && !helper->untrusted_authorized) {
-			const gchar *sender;
-			g_autoptr(PolkitSubject) subject = NULL;
-
-			sender = g_dbus_method_invocation_get_sender (helper->invocation);
-			subject = polkit_system_bus_name_new (sender);
-			helper->untrusted_authorized = TRUE;
-			polkit_authority_check_authorization (
-			    helper->engine->authority,
-			    subject,
-			    PK_POLKIT_ACTION_INSTALL_UNTRUSTED,
-			    NULL,
-			    get_polkit_flags_for_dbus_invocation (helper->invocation),
-			    NULL,
-			    pk_engine_offline_helper_cb,
-			    helper);
-			return;
-		}
-	}
-
 	switch (helper->role) {
 	case PK_ENGINE_OFFLINE_ROLE_CLEAR_RESULTS:
 		ret = pk_offline_clear_results (&error);
@@ -1509,14 +1438,8 @@ pk_engine_offline_helper_cb (GObject *source, GAsyncResult *res, gpointer user_d
 	case PK_ENGINE_OFFLINE_ROLE_CANCEL:
 		ret = pk_offline_cancel (&error);
 		break;
-	case PK_ENGINE_OFFLINE_ROLE_SCHEDULE:
-		ret = pk_offline_schedule (
-		    helper->kind,
-		    helper->legacy_trigger,
-		    helper->action,
-		    helper->allow_untrusted,
-		    pk_engine_offline_get_apply_mode (helper->engine, helper->kind),
-		    &error);
+	case PK_ENGINE_OFFLINE_ROLE_TRIGGER:
+		ret = pk_offline_trigger (helper->action, &error);
 		break;
 	default:
 		g_assert_not_reached ();
@@ -1549,8 +1472,6 @@ pk_engine_offline_authorize (PkEngineOfflineAsyncHelper *helper)
 	g_autoptr(PolkitSubject) subject = polkit_system_bus_name_new (sender);
 
 	helper->action_id = pk_engine_offline_get_action_id (helper);
-	if (helper->role == PK_ENGINE_OFFLINE_ROLE_SCHEDULE)
-		helper->prepared = pk_offline_get_prepared_data (helper->kind);
 	polkit_authority_check_authorization (
 	    helper->engine->authority,
 	    subject,
@@ -1597,38 +1518,23 @@ pk_engine_offline_method_call (GDBusConnection *connection_,
 		pk_engine_offline_authorize (helper);
 		return;
 	}
-	if (g_strcmp0 (method_name, "Schedule") == 0) {
-		guint32 kind;
-		g_autoptr(GVariant) options = NULL;
+	if (g_strcmp0 (method_name, "Trigger") == 0) {
+		guint32 action;
 
-		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
-		helper->engine = g_object_ref (engine);
-		helper->invocation = g_object_ref (invocation);
-		helper->role = PK_ENGINE_OFFLINE_ROLE_SCHEDULE;
-
-		g_variant_get (parameters, "(u@a{sv})", &kind, &options);
-		if (kind == PK_OFFLINE_KIND_UNKNOWN || kind >= PK_OFFLINE_KIND_LAST) {
+		g_variant_get (parameters, "(u)", &action);
+		if (action != PK_OFFLINE_ACTION_REBOOT && action != PK_OFFLINE_ACTION_POWER_OFF) {
 			g_dbus_method_invocation_return_error (invocation,
 							       PK_ENGINE_ERROR,
 							       PK_ENGINE_ERROR_NOT_SUPPORTED,
-							       "kind %u unsupported",
-							       kind);
-			pk_engine_offline_helper_free (helper);
+							       "action %u unsupported",
+							       action);
 			return;
 		}
-		helper->kind = kind;
-		if (!pk_offline_parse_schedule_options (options,
-							&helper->legacy_trigger,
-							&helper->action,
-							&helper->allow_untrusted,
-							&error)) {
-			g_autoptr(GError) error_engine = NULL;
-
-			pk_engine_set_error_from_offline (&error_engine, error);
-			g_dbus_method_invocation_return_gerror (invocation, error_engine);
-			pk_engine_offline_helper_free (helper);
-			return;
-		}
+		helper = g_new0 (PkEngineOfflineAsyncHelper, 1);
+		helper->engine = g_object_ref (engine);
+		helper->invocation = g_object_ref (invocation);
+		helper->role = PK_ENGINE_OFFLINE_ROLE_TRIGGER;
+		helper->action = action;
 		pk_engine_offline_authorize (helper);
 		return;
 	}
