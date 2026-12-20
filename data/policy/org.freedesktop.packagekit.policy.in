@@ -52,11 +52,12 @@
   <action id="org.freedesktop.packagekit.package-install-untrusted">
     <!-- SECURITY:
           - Normal users require admin authentication to install untrusted or
-            unrecognised packages, as allowing users to do this without a
-            password would be a massive security hole.
+            unrecognised packages from a repository, as allowing users to do
+            this without a password would be a massive security hole.
+          - Local package files have actions of their own.
           - This is not retained as each package should be authenticated.
      -->
-    <description>Install untrusted local file</description>
+    <description>Install untrusted package</description>
     <message>Authentication is required to install untrusted software</message>
     <icon_name>package-x-generic</icon_name>
     <defaults>
@@ -65,6 +66,45 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.imply">org.freedesktop.packagekit.package-install</annotate>
+  </action>
+
+  <action id="org.freedesktop.packagekit.package-file-install">
+    <!-- SECURITY:
+          - Normal users require admin authentication to install a local
+            package file. Unlike a package from a repository, the file is
+            something the user brought along: even with a valid signature
+            it can be an outdated version with known security issues, or
+            come from a source the administrator never enabled.
+          - This is not retained, as whoever may do this without a password
+            can choose what gets installed on the system as root.
+     -->
+    <description>Install local package file</description>
+    <message>Authentication is required to install a local package file</message>
+    <icon_name>package-x-generic</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.freedesktop.packagekit.package-file-install-untrusted">
+    <!-- SECURITY:
+          - Normal users require admin authentication to install a local
+            package file that is not trusted. Nothing is known about where
+            such a file comes from, and its scripts run as root, so allowing
+            this without a password is equivalent to handing out root access.
+          - This is not retained as each package should be authenticated.
+     -->
+    <description>Install untrusted local package file</description>
+    <message>Authentication is required to install an untrusted local package file</message>
+    <icon_name>package-x-generic</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.imply">org.freedesktop.packagekit.package-file-install</annotate>
   </action>
 
   <action id="org.freedesktop.packagekit.package-reinstall">

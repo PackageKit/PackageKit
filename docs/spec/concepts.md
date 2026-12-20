@@ -517,11 +517,15 @@ In `libpackagekit`, `PkTask` does this for you and asks the question using its
 `untrusted_question` virtual function.
 
 So why do we bother with the first attempt at all?
-A transaction with `allow-untrusted` needs the
-`org.freedesktop.packagekit.package-install-untrusted` PolicyKit authorization, which
-by default asks for the administrator password every time and is never retained.
+A transaction with `allow-untrusted` needs a stronger PolicyKit authorization:
+`org.freedesktop.packagekit.package-file-install-untrusted` for local files, and
+`org.freedesktop.packagekit.package-install-untrusted` for packages from a repository.
+By default both ask for the administrator password every time and are never retained.
 The authorization for installing trusted packages may be retained for a while, or may be
 granted to some users without asking, depending on the local policy.
+Local files have an authorization of their own for that as well,
+`org.freedesktop.packagekit.package-file-install`, since a file the user brought along
+is not something the configured repositories offer, even if its signature is valid.
 This gives the user the benefit of installing trusted packages with as few password
 prompts as possible (the common case), but requires something stronger for unsigned
 packages or packages from an untrusted source.

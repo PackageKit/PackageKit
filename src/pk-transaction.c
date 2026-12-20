@@ -2863,10 +2863,18 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 	}
 
 	if (allow_untrusted &&
-	    (role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_INSTALL_FILES ||
-	     role == PK_ROLE_ENUM_UPDATE_PACKAGES)) {
+	    (role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_UPDATE_PACKAGES)) {
 		g_ptr_array_add (result,
 				 g_strdup ("org.freedesktop.packagekit.package-install-untrusted"));
+		check_install_untrusted = TRUE;
+	}
+
+	/* a local file is not something the configured repositories offer, the
+	 * user brought it along, so installing one has actions of its own */
+	if (allow_untrusted && role == PK_ROLE_ENUM_INSTALL_FILES) {
+		g_ptr_array_add (
+		    result,
+		    g_strdup ("org.freedesktop.packagekit.package-file-install-untrusted"));
 		check_install_untrusted = TRUE;
 	}
 
@@ -2914,8 +2922,10 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 			policy = "org.freedesktop.packagekit.package-remove";
 			break;
 		case PK_ROLE_ENUM_INSTALL_PACKAGES:
-		case PK_ROLE_ENUM_INSTALL_FILES:
 			policy = "org.freedesktop.packagekit.package-install";
+			break;
+		case PK_ROLE_ENUM_INSTALL_FILES:
+			policy = "org.freedesktop.packagekit.package-file-install";
 			break;
 		case PK_ROLE_ENUM_ACCEPT_EULA:
 			policy = "org.freedesktop.packagekit.package-eula-accept";

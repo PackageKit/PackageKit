@@ -426,15 +426,19 @@
       When simulating, they should be `install`, `update`, `remove`,
       `reinstall`, `downgrade` or `obsolete` instead.
 
-      Callers need the org.freedesktop.packagekit.package-install
-      authorization.
+      Callers need the org.freedesktop.packagekit.package-file-install
+      authorization. Local files do not share the authorization of
+      `InstallPackages`, as they are not something the configured
+      repositories offer.
 
       Notes on `transaction_flags`:
 
       Without `allow-untrusted`, a file that is not trusted makes the
       transaction fail, for example with `ErrorCode(missing-gpg-signature)`
       if it is not signed. See `InstallPackages` for how a client deals with
-      that.
+      that. With the flag, callers need the
+      org.freedesktop.packagekit.package-file-install-untrusted authorization
+      in place of the one for installing trusted files.
     -->
     <method name="InstallFiles">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>

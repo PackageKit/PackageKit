@@ -562,7 +562,7 @@ dnf5_transaction_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
 		// Packages coming from a local file have no repository trust behind them, and
 		// libdnf5 happily installs them unsigned because localpkg_gpgcheck defaults to
 		// false. They must not get installed unless the client set ALLOW_UNTRUSTED: only
-		// with that flag the daemon demands the package-install-untrusted authorization,
+		// with that flag the daemon demands the authorization for untrusted packages,
 		// without it the transaction may have been waved through as a system update.
 		if (!pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
 			std::vector<libdnf5::rpm::Package> untrusted_pkgs;
@@ -577,7 +577,7 @@ dnf5_transaction_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
 				if (pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
 					// Report them as untrusted rather than failing, so the client
 					// sets ALLOW_UNTRUSTED and re-runs the real transaction under the
-					// package-install-untrusted authorization.
+					// authorization for untrusted packages.
 					g_autoptr(GPtrArray) packages = g_ptr_array_new_with_free_func(
 						(GDestroyNotify) g_object_unref);
 					for (const auto &pkg : untrusted_pkgs)
