@@ -341,7 +341,9 @@
             Upgrade the operating system to the release with the given upgrade ID,
             as shown by <command>list-os-upgrades</command>. This changes the
             release the package manager targets and brings the whole installation
-            in line with it.
+            in line with it. With <literal>--offline</literal>, everything is
+            downloaded and the upgrade is scheduled to be applied offline, see
+            <command>offline-update</command>.
           </para>
         </listitem>
       </varlistentry>
@@ -361,10 +363,18 @@
             Prepare, trigger, cancel, or inspect offline system updates. Offline
             updates are applied in a special boot mode in which nothing else
             runs, allowing critical system packages to be updated safely.
-            With systemd 264 or later, they are applied if this is requested
-            when the system is shut down or rebooted, for example with
+          </para>
+          <para>
+            The <literal>prepare</literal> request, which is the default,
+            downloads all available updates and schedules them.
+            With systemd 264 or later, a scheduled update is applied if this is
+            requested when the system is shut down or rebooted, for example with
             <command>systemctl reboot --apply-offline-update</command>. With
-            older versions, the next boot applies them unconditionally.
+            older versions, the next boot is set up to apply it. The
+            <literal>trigger</literal> request makes the next boot apply what is
+            scheduled with any version, <literal>cancel</literal> withdraws it,
+            and <literal>status</literal> shows what is scheduled and how the
+            last offline update went.
           </para>
         </listitem>
       </varlistentry>

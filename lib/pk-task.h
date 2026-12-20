@@ -274,6 +274,9 @@ gboolean   pk_task_get_simulate (PkTask *task);
 void	   pk_task_set_only_download (PkTask  *task,
 				      gboolean only_download);
 gboolean   pk_task_get_only_download (PkTask *task);
+void	   pk_task_set_schedule_offline (PkTask	 *task,
+					 gboolean schedule_offline);
+gboolean   pk_task_get_schedule_offline (PkTask *task);
 void	   pk_task_set_allow_downgrade (PkTask	*task,
 					gboolean allow_downgrade);
 gboolean   pk_task_get_allow_downgrade (PkTask *task);

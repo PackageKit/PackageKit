@@ -80,6 +80,7 @@ typedef struct
 	gboolean       no_color;
 	gboolean       noninteractive;
 	gboolean       only_download;
+	gboolean       schedule_offline;
 	gboolean       allow_downgrade;
 	gboolean       allow_reinstall;
 	gboolean       allow_untrusted;

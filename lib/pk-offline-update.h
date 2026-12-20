@@ -29,6 +29,7 @@
 #include <glib-object.h>
 #include <gio/gio.h>
 
+#include "pk-bitfield.h"
 #include "pk-results.h"
 
 G_BEGIN_DECLS
@@ -94,20 +95,14 @@ typedef enum {
  * PkOfflineFlags:
  * @PK_OFFLINE_FLAGS_NONE:		No specific flag
  * @PK_OFFLINE_FLAGS_INTERACTIVE:	Run the action in an interactive mode, allowing polkit authentication dialogs
- * @PK_OFFLINE_FLAGS_LEGACY_TRIGGER:	Make the next boot apply what is scheduled, if systemd is too old to
- *					apply registered updates on shutdown. Only used for scheduling (Since: 2.0.0)
- * @PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED:	Let the offline update install packages that are not trusted, which
- *					needs additional authorization. Only used for scheduling (Since: 2.0.0)
  *
  * Flags to be used for the method invocations.
  *
  * Since: 1.2.5
  */
 typedef enum {
-	PK_OFFLINE_FLAGS_NONE		 = 0,
-	PK_OFFLINE_FLAGS_INTERACTIVE	 = 1 << 0,
-	PK_OFFLINE_FLAGS_LEGACY_TRIGGER	 = 1 << 1,
-	PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED = 1 << 2
+	PK_OFFLINE_FLAGS_NONE	     = 0,
+	PK_OFFLINE_FLAGS_INTERACTIVE = 1 << 0
 } PkOfflineFlags;
 
 GQuark		    pk_offline_error_quark (void);
@@ -118,11 +113,11 @@ PkOfflineAction	    pk_offline_action_from_string (const gchar *action);
 
 PkOfflineUpdate	   *pk_offline_update_new (void);
 
-const gchar *const *pk_offline_update_get_prepared_ids (PkOfflineUpdate *self);
-const gchar	   *pk_offline_update_get_prepared_upgrade_id (PkOfflineUpdate *self);
 PkOfflineKind	    pk_offline_update_get_scheduled_kind (PkOfflineUpdate *self);
-gboolean	    pk_offline_update_get_legacy_trigger (PkOfflineUpdate *self);
-gboolean	    pk_offline_update_get_allow_untrusted (PkOfflineUpdate *self);
+const gchar *const *pk_offline_update_get_scheduled_package_ids (PkOfflineUpdate *self);
+const gchar	   *pk_offline_update_get_scheduled_upgrade_id (PkOfflineUpdate *self);
+PkBitfield	    pk_offline_update_get_scheduled_transaction_flags (PkOfflineUpdate *self);
+gboolean	    pk_offline_update_get_triggered (PkOfflineUpdate *self);
 PkOfflineAction	    pk_offline_update_get_action (PkOfflineUpdate *self);
 PkResults	   *pk_offline_update_get_results (PkOfflineUpdate *self);
 guint64		    pk_offline_update_get_results_time (PkOfflineUpdate *self);
@@ -138,22 +133,20 @@ gboolean	    pk_offline_update_get_properties (PkOfflineUpdate *self,
 						      GCancellable    *cancellable,
 						      GError	     **error);
 
-void		    pk_offline_update_schedule_async (PkOfflineUpdate	 *self,
-						      PkOfflineKind	  kind,
-						      PkOfflineAction	  action,
-						      PkOfflineFlags	  flags,
-						      GCancellable	 *cancellable,
-						      GAsyncReadyCallback callback,
-						      gpointer		  user_data);
-gboolean	    pk_offline_update_schedule_finish (PkOfflineUpdate *self,
-						       GAsyncResult    *res,
-						       GError	      **error);
-gboolean	    pk_offline_update_schedule (PkOfflineUpdate *self,
-						PkOfflineKind	 kind,
-						PkOfflineAction	 action,
-						PkOfflineFlags	 flags,
-						GCancellable	*cancellable,
-						GError	       **error);
+void		    pk_offline_update_trigger_async (PkOfflineUpdate	*self,
+						     PkOfflineAction	 action,
+						     PkOfflineFlags	 flags,
+						     GCancellable	*cancellable,
+						     GAsyncReadyCallback callback,
+						     gpointer		 user_data);
+gboolean	    pk_offline_update_trigger_finish (PkOfflineUpdate *self,
+						      GAsyncResult    *res,
+						      GError	     **error);
+gboolean	    pk_offline_update_trigger (PkOfflineUpdate *self,
+					       PkOfflineAction	action,
+					       PkOfflineFlags	flags,
+					       GCancellable    *cancellable,
+					       GError	      **error);
 
 void		    pk_offline_update_cancel_async (PkOfflineUpdate    *self,
 						    PkOfflineFlags	flags,

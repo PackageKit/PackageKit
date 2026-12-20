@@ -2998,7 +2998,7 @@ pk_transaction_check_flags_for_role (PkRoleEnum role, PkBitfield transaction_fla
 	 * the flags that are kept for it. So refuse what would get lost on the
 	 * way. */
 	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
-		const PkBitfield allowed = PK_OFFLINE_TRANSACTION_FLAGS |
+		const PkBitfield allowed = PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS |
 					   pk_bitfield_value (
 					       PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE) |
 					   pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE);

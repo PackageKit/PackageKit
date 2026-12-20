@@ -66,6 +66,7 @@ pkgc_offline_update_is_registered (void)
 
 /* Options for various management operations */
 static gboolean opt_download_only = FALSE;
+static gboolean opt_offline = FALSE;
 static gboolean opt_allow_downgrade = FALSE;
 static gboolean opt_allow_reinstall = FALSE;
 static gboolean opt_allow_untrusted = FALSE;
@@ -79,7 +80,14 @@ static gint opt_cache_age = -1;
 static const GOptionEntry option_download_only[] = {
 	{ "download-only", 'd', 0, G_OPTION_ARG_NONE, &opt_download_only,
 		/* TRANSLATORS: command line argument, do we just download or apply changes */
-		N_("Prepare the transaction by downloading packages only"), NULL },
+		N_("Only download the packages, do not change anything"), NULL },
+	{ NULL, 0, 0, 0, NULL, NULL, NULL }
+};
+
+static const GOptionEntry option_offline[] = {
+	{ "offline", 0, 0, G_OPTION_ARG_NONE, &opt_offline,
+		/* TRANSLATORS: command line argument, apply the changes in the offline update mode */
+		N_("Download everything and schedule it to be applied offline, while the system restarts"), NULL },
 	{ NULL, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -135,6 +143,7 @@ static void
 pkgc_manage_reset_options (void)
 {
 	opt_download_only = FALSE;
+	opt_offline = FALSE;
 	opt_allow_downgrade = FALSE;
 	opt_allow_reinstall = FALSE;
 	opt_allow_untrusted = FALSE;
@@ -153,6 +162,7 @@ static void
 pkgc_manage_apply_options (PkgcliContext *ctx)
 {
 	ctx->only_download = opt_download_only;
+	ctx->schedule_offline = opt_offline;
 	ctx->allow_downgrade = opt_allow_downgrade;
 	ctx->allow_reinstall = opt_allow_reinstall;
 	ctx->allow_untrusted = opt_allow_untrusted;
@@ -726,6 +736,66 @@ pkgc_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv)
 }
 
 /**
+ * pkgc_trigger_offline_update:
+ *
+ * Makes the next boot apply what is scheduled.
+ */
+static gint
+pkgc_trigger_offline_update (PkgcliContext *ctx)
+{
+	gboolean ret;
+	g_autoptr(GError) error = NULL;
+	g_autoptr(PkOfflineUpdate) offline = NULL;
+
+	offline = pk_offline_update_new ();
+	ret = pk_offline_update_trigger (offline,
+					 PK_OFFLINE_ACTION_REBOOT,
+					 PK_OFFLINE_FLAGS_INTERACTIVE,
+					 NULL,
+					 &error);
+	if (!ret) {
+		if (g_error_matches (error, PK_OFFLINE_ERROR, PK_OFFLINE_ERROR_NO_DATA)) {
+			pkgc_print_error (ctx, _("No offline update is scheduled."));
+			return PKGC_EXIT_NOT_FOUND;
+		}
+		pkgc_print_error (ctx, _("Failed to trigger offline update: %s"), error->message);
+		return PKGC_EXIT_FAILURE;
+	}
+
+	pkgc_print_success (ctx, _("Offline update triggered. It is applied on the next boot."));
+	return PKGC_EXIT_SUCCESS;
+}
+
+/**
+ * pkgc_offline_update_scheduled:
+ *
+ * To be called once a transaction has scheduled an offline update. If systemd
+ * can apply it on request this tells how, otherwise the next boot is made to
+ * apply it.
+ */
+static gint
+pkgc_offline_update_scheduled (PkgcliContext *ctx)
+{
+	if (!pkgc_offline_update_is_registered ()) {
+		gint exit_code = pkgc_trigger_offline_update (ctx);
+
+		if (exit_code != PKGC_EXIT_SUCCESS)
+			pkgc_print_info (
+			    ctx,
+			    /* TRANSLATORS: Do not translate "offline-update trigger" */
+			    _("The offline update is scheduled, but the next boot does not apply it. "
+					   "Run 'offline-update trigger' to change that."));
+		return exit_code;
+	}
+
+	pkgc_print_success (ctx,
+			    _("Offline update scheduled. To apply it, shut down or reboot "
+			      "with the option to install updates, e.g. with "
+			      "'systemctl reboot --apply-offline-update'."));
+	return PKGC_EXIT_SUCCESS;
+}
+
+/**
  * pkgc_upgrade_os:
  *
  * Upgrade the operating system to the release with the given upgrade ID.
@@ -747,9 +817,20 @@ pkgc_upgrade_os (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv
 	      "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 	      "This command does not update packages within the current release, use `update` for that."));
 	g_option_context_add_main_entries (option_context, option_download_only, NULL);
+	g_option_context_add_main_entries (option_context, option_offline, NULL);
 
 	if (!pkgc_parse_command_options (ctx, cmd, option_context, &argc, &argv, 2))
 		return PKGC_EXIT_SYNTAX_ERROR;
+
+	if (opt_download_only && opt_offline) {
+		pkgc_print_error (
+		    ctx,
+		    /* TRANSLATORS: two command line options that exclude each other */
+		    _("The options %s and %s can not be used together."),
+		      "--download-only",
+		      "--offline");
+		return PKGC_EXIT_SYNTAX_ERROR;
+	}
 
 	/* Apply options to context */
 	pkgc_manage_apply_options (ctx);
@@ -763,6 +844,9 @@ pkgc_upgrade_os (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **argv
 				      ctx);
 
 	g_main_loop_run (ctx->loop);
+
+	if (opt_offline && ctx->exit_code == PKGC_EXIT_SUCCESS)
+		return pkgc_offline_update_scheduled (ctx);
 	return ctx->exit_code;
 }
 
@@ -777,6 +861,7 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 	PkResults *results;
 	const gchar *const *package_ids;
 	const gchar *upgrade_id;
+	gboolean scheduled;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(PkOfflineUpdate) offline = NULL;
 	g_autoptr(PkError) pk_error = NULL;
@@ -790,27 +875,9 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 		return PKGC_EXIT_FAILURE;
 	}
 
-	/* Check if the next boot applies the update */
-	if (pk_offline_update_get_scheduled_kind (offline) != PK_OFFLINE_KIND_UNKNOWN &&
-	    !pk_offline_update_get_legacy_trigger (offline) &&
-	    pkgc_offline_update_is_registered ()) {
-		if (ctx->output_mode != PKGCLI_MODE_JSON)
-			g_print ("%s%s%s",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
-				 "⚠ ",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (ctx,
-				 _("Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."));
-		g_print ("\n");
-	} else if (!pk_offline_update_get_legacy_trigger (offline)) {
-		if (ctx->output_mode != PKGCLI_MODE_JSON)
-			g_print ("%s%s%s",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_BLUE),
-				 "⏾ ",
-				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
-		pkgc_print_info (ctx, _("Offline update is not triggered."));
-		g_print ("\n");
-	} else {
+	/* Check if and how the update gets applied */
+	scheduled = pk_offline_update_get_scheduled_kind (offline) != PK_OFFLINE_KIND_UNKNOWN;
+	if (pk_offline_update_get_triggered (offline)) {
 		if (ctx->output_mode != PKGCLI_MODE_JSON)
 			g_print ("%s%s%s",
 				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
@@ -821,13 +888,33 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 		    _("Offline update is triggered. Action after update: %s"),
 		      pk_offline_action_to_string (pk_offline_update_get_action (offline)));
 		g_print ("\n");
+	} else if (scheduled && pkgc_offline_update_is_registered ()) {
+		if (ctx->output_mode != PKGCLI_MODE_JSON)
+			g_print ("%s%s%s",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_YELLOW),
+				 "⚠ ",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
+		pkgc_print_info (ctx,
+				 _("Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."));
+		g_print ("\n");
+	} else if (scheduled) {
+		if (ctx->output_mode != PKGCLI_MODE_JSON)
+			g_print ("%s%s%s",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_BLUE),
+				 "⏾ ",
+				 pkgc_get_ansi_color (ctx, PKGC_COLOR_RESET));
+		pkgc_print_info (ctx, _("Offline update is scheduled, but not triggered."));
+		g_print ("\n");
+	} else {
+		pkgc_print_info (ctx, _("No offline update is scheduled."));
+		g_print ("\n");
 	}
 
-	/* Check if there are prepared updates */
-	package_ids = pk_offline_update_get_prepared_ids (offline);
+	/* Show what is scheduled */
+	package_ids = pk_offline_update_get_scheduled_package_ids (offline);
 	if (package_ids != NULL) {
-		/* TRANSLATORS: Packages that were prepared for an offline update */
-		pkgc_print_info (ctx, _("Prepared packages:"));
+		/* TRANSLATORS: Packages that are scheduled for an offline update */
+		pkgc_print_info (ctx, _("Scheduled packages:"));
 		for (guint i = 0; package_ids[i] != NULL; i++) {
 			g_autofree gchar *printable = pk_package_id_to_printable (package_ids[i]);
 			if (ctx->output_mode == PKGCLI_MODE_JSON) {
@@ -840,13 +927,11 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 		}
 		g_print ("\n");
 	}
-	upgrade_id = pk_offline_update_get_prepared_upgrade_id (offline);
+	upgrade_id = pk_offline_update_get_scheduled_upgrade_id (offline);
 	if (upgrade_id != NULL) {
-		/* TRANSLATORS: A system upgrade that was prepared, e.g. "fedora-42" */
-		pkgc_print_info (ctx, _("Prepared system upgrade: %s"), upgrade_id);
+		/* TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42" */
+		pkgc_print_info (ctx, _("Scheduled system upgrade: %s"), upgrade_id);
 	}
-	if (package_ids == NULL && upgrade_id == NULL)
-		pkgc_print_info (ctx, _("No offline update is prepared."));
 
 	/* Check if there are results from last update */
 	results = pk_offline_update_get_results (offline);
@@ -884,48 +969,6 @@ pkgc_print_offline_update_status (PkgcliContext *ctx)
 }
 
 /**
- * pkgc_trigger_offline_update:
- *
- * Helper for pkgc_offline_update().
- */
-static gint
-pkgc_trigger_offline_update (PkgcliContext *ctx)
-{
-	gboolean ret;
-	g_autoptr(GError) error = NULL;
-	g_autoptr(PkOfflineUpdate) offline = NULL;
-
-	offline = pk_offline_update_new ();
-	ret = pk_offline_update_schedule (offline,
-					  PK_OFFLINE_KIND_UPDATE,
-					  PK_OFFLINE_ACTION_REBOOT,
-					  PK_OFFLINE_FLAGS_INTERACTIVE |
-					      PK_OFFLINE_FLAGS_LEGACY_TRIGGER,
-					  NULL,
-					  &error);
-	if (!ret) {
-		pkgc_print_error (ctx, _("Failed to trigger offline update: %s"), error->message);
-		return PKGC_EXIT_FAILURE;
-	}
-
-	if (pk_offline_update_get_legacy_trigger (offline)) {
-		pkgc_print_success (
-		    ctx,
-		    _("Offline update scheduled. System will update on next reboot."));
-	} else if (!pkgc_offline_update_is_registered ()) {
-		pkgc_print_warning (ctx,
-				    _("Offline update scheduled, but nothing is set up to "
-				      "apply it."));
-	} else {
-		pkgc_print_success (ctx,
-				    _("Offline update scheduled. To apply it, shut down or reboot "
-				      "with the option to install updates, e.g. with "
-				      "'systemctl reboot --apply-offline-update'."));
-	}
-	return PKGC_EXIT_SUCCESS;
-}
-
-/**
  * pkgc_offline_update:
  *
  * Manage offline updates (for update installation on next (soft)reboot).
@@ -943,10 +986,10 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 	 * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated. */
 	cmd_description = _("Trigger & manage offline system updates.\n\n"
 						"You can select one of these requests:\n"
-						"  prepare - prepare an offline update and trigger it (default)\n"
-						"  trigger - trigger a (manually prepared) offline update\n"
-						"  cancel  - cancel a planned offline update\n"
-						"  status  - show status information about a prepared or finished offline update");
+						"  prepare - download all updates and schedule them as offline update (default)\n"
+						"  trigger - make the next boot apply the scheduled offline update\n"
+						"  cancel  - cancel the scheduled offline update\n"
+						"  status  - show status information about a scheduled or finished offline update");
 
 	/* parse options */
 	option_context = pkgc_option_context_for_command (ctx, cmd, "[REQUEST]", cmd_description);
@@ -986,13 +1029,16 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 		g_autoptr(PkPackageSack) sack = NULL;
 		g_auto(GStrv) package_ids = NULL;
 
-		/* set parameters to prepare offline updates */
-		ctx->only_download = TRUE;
+		/* nothing else can be combined with scheduling */
+		ctx->schedule_offline = TRUE;
+		ctx->only_download = FALSE;
 		ctx->allow_downgrade = FALSE;
+		ctx->allow_reinstall = FALSE;
 		ctx->allow_untrusted = FALSE;
+		ctx->purge = FALSE;
 		pkgc_context_apply_settings (ctx);
 
-		/* download all updates */
+		/* find all updates */
 		results = pk_task_get_updates_sync (PK_TASK (ctx->task),
 						    ctx->filters,
 						    ctx->cancellable,
@@ -1012,7 +1058,7 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 			return PKGC_EXIT_SUCCESS;
 		}
 
-		/* download packages */
+		/* download the packages and schedule the update */
 		pk_task_update_packages_async (PK_TASK (ctx->task),
 					       package_ids,
 					       ctx->cancellable,
@@ -1022,11 +1068,11 @@ pkgc_offline_update (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **
 					       ctx);
 		g_main_loop_run (ctx->loop);
 
-		/* don't trigger offline update if download failed */
+		/* nothing is scheduled if this has failed */
 		if (ctx->exit_code != PKGC_EXIT_SUCCESS)
 			return ctx->exit_code;
 
-		return pkgc_trigger_offline_update (ctx);
+		return pkgc_offline_update_scheduled (ctx);
 	}
 
 	pkgc_print_error (ctx, _("Unknown offline-update request: %s"), request);

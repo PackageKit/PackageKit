@@ -1801,6 +1801,8 @@ pk_client_transaction_ready (PkClientState *state)
 	    !pk_bitfield_contain (state->transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE) &&
 	    !pk_bitfield_contain (state->transaction_flags,
 				  PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD) &&
+	    !pk_bitfield_contain (state->transaction_flags,
+				  PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE) &&
 	    pk_client_frontend_wanted (state)) {
 		g_dbus_proxy_call_with_unix_fd_list (state->proxy,
 						     "GetFrontendSocket",
@@ -4207,8 +4209,9 @@ pk_client_repo_remove_async (PkClient *client,
  * This transaction will upgrade the operating system to the release
  * identified by @upgrade_id. This is a whole-system operation that changes
  * the release the package manager targets; it is not a package update.
- * With %PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD the upgrade is only prepared
- * and can be applied offline later.
+ * With %PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE nothing is changed right
+ * away: everything is downloaded and the upgrade is scheduled to be applied
+ * offline, see #PkOfflineUpdate.
  *
  * Since: 2.0.0
  **/

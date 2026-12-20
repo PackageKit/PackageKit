@@ -29,10 +29,12 @@ G_BEGIN_DECLS
 /* the group name in the results file, which the offline update helper writes */
 #define PK_OFFLINE_RESULTS_GROUP "OfflineUpdateResults"
 
-/* The transaction flags an update is applied with when the system is in update
- * mode, the same as for the transaction that has scheduled it. Apart from
- * simulating, nothing else can be combined with scheduling. */
-#define PK_OFFLINE_TRANSACTION_FLAGS (pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
+/* The transaction flags that may be combined with schedule-offline, apart from
+ * simulating. Those the scheduling transaction has set are recorded, and the
+ * update is applied with them when the system is in update mode. */
+#define PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS                            \
+	(pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED) | \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
 
 /**
  * PkOfflineApplyMode:

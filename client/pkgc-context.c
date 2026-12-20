@@ -217,6 +217,8 @@ pkgc_context_apply_settings (PkgcliContext *ctx)
 		      !ctx->noninteractive,
 		      "only-download",
 		      ctx->only_download,
+		      "schedule-offline",
+		      ctx->schedule_offline,
 		      "allow-downgrade",
 		      ctx->allow_downgrade,
 		      "allow-reinstall",

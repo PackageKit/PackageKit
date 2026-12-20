@@ -34,6 +34,18 @@ else
 	if [ "$UPDATE_OFFLINE" = "yes" ]; then
 		pkgcli $PKGCLI_OPTIONS offline-update &>> $PKTMP
 		PKGCLI_RETVAL=$?
+		if [ $PKGCLI_RETVAL -eq 0 ]; then
+			# nobody is around to ask for the update when the system
+			# goes down, so make the next boot apply it
+			PKGCLI_TRIGGER=$(pkgcli $PKGCLI_OPTIONS offline-update trigger 2>&1)
+			PKGCLI_RETVAL=$?
+			if [ $PKGCLI_RETVAL -eq 4 ]; then
+				# nothing was scheduled, as there are no updates
+				PKGCLI_RETVAL=0
+			else
+				echo "$PKGCLI_TRIGGER" >> $PKTMP
+			fi
+		fi
 	else
 		pkgcli $PKGCLI_OPTIONS update &> $PKTMP
 		PKGCLI_RETVAL=$?

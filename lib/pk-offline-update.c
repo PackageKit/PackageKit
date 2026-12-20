@@ -24,6 +24,7 @@
 #include <glib.h>
 #include <string.h>
 
+#include "pk-bitfield.h"
 #include "pk-common.h"
 #include "pk-enum-types.h"
 #include "pk-offline-update.h"
@@ -39,11 +40,18 @@
  * Gives access to updates and system upgrades that are applied offline
  * during a system reboot cycle.
  *
- * An update is prepared by running pk_client_update_packages_async() with
- * %PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD, a system upgrade by running
- * pk_client_upgrade_system_async() with that flag. It can be scheduled after
- * that with pk_offline_update_schedule_async(). Once the system has rebooted,
- * the offline-update results tell how it went.
+ * An update is scheduled by running pk_client_update_packages_async() with
+ * %PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE, a system upgrade by running
+ * pk_client_upgrade_system_async() with that flag. This object provides
+ * information on what offline update/upgrade is scheduled on the current system,
+ * and can cancel it again. It also allows reading the result, once the offline
+ * update has been applied after a reboot.
+ *
+ * The scheduled update task is registered with systemd, which applies it if the
+ * system is shut down or rebooted with the request to install updates, see
+ * systemd.offline-updates(7). If systemd is too old for that, or if the next
+ * boot must apply the update no matter how the system goes down,
+ * pk_offline_update_trigger_async() arranges for that.
  *
  * All of this is known to the PackageKit daemon only, so the properties are not
  * set until pk_offline_update_get_properties_async() was called. From then on
@@ -60,11 +68,11 @@ struct _PkOfflineUpdate
 	GDBusConnection *connection;
 	guint subscription_id;
 
-	gchar **prepared_ids;
-	gchar *prepared_upgrade_id;
-	PkOfflineKind scheduled_kind;
-	gboolean legacy_trigger;
-	gboolean allow_untrusted;
+	PkOfflineKind sched_kind;
+	gchar **sched_package_ids;
+	gchar *sched_upgrade_id;
+	PkBitfield sched_transaction_flags;
+	gboolean triggered;
 	PkOfflineAction action;
 	PkResults *results;
 	guint64 results_time;
@@ -73,11 +81,11 @@ struct _PkOfflineUpdate
 
 enum {
 	PROP_0,
-	PROP_PREPARED_IDS,
-	PROP_PREPARED_UPGRADE_ID,
 	PROP_SCHEDULED_KIND,
-	PROP_LEGACY_TRIGGER,
-	PROP_ALLOW_UNTRUSTED,
+	PROP_SCHEDULED_PACKAGE_IDS,
+	PROP_SCHEDULED_UPGRADE_ID,
+	PROP_SCHEDULED_TRANSACTION_FLAGS,
+	PROP_TRIGGERED,
 	PROP_ACTION,
 	PROP_RESULTS,
 	PROP_RESULTS_TIME,
@@ -229,53 +237,44 @@ pk_offline_update_fixup_error (GError **error)
 }
 
 static void
-pk_offline_update_set_prepared_update (PkOfflineUpdate *self, GVariant *value)
-{
-	g_auto(GStrv) ids = NULL;
-
-	g_variant_lookup (value, "package-ids", "^as", &ids);
-	if (ids == NULL && self->prepared_ids == NULL)
-		return;
-	if (ids != NULL && self->prepared_ids != NULL &&
-	    g_strv_equal ((const gchar *const *) ids, (const gchar *const *) self->prepared_ids))
-		return;
-	g_strfreev (self->prepared_ids);
-	self->prepared_ids = g_steal_pointer (&ids);
-	g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_PREPARED_IDS]);
-}
-
-static void
-pk_offline_update_set_prepared_upgrade (PkOfflineUpdate *self, GVariant *value)
-{
-	const gchar *upgrade_id = NULL;
-
-	g_variant_lookup (value, "upgrade-id", "&s", &upgrade_id);
-	if (g_set_str (&self->prepared_upgrade_id, upgrade_id))
-		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_PREPARED_UPGRADE_ID]);
-}
-
-static void
 pk_offline_update_set_scheduled (PkOfflineUpdate *self, GVariant *value)
 {
-	gboolean legacy_trigger = FALSE;
-	gboolean allow_untrusted = FALSE;
+	gboolean triggered = FALSE;
+	guint64 transaction_flags = 0;
+	const gchar *upgrade_id = NULL;
 	PkOfflineKind kind = pk_offline_update_lookup_kind (value);
 	PkOfflineAction action = pk_offline_update_lookup_action (value);
+	g_auto(GStrv) package_ids = NULL;
 
-	g_variant_lookup (value, "legacy-trigger", "b", &legacy_trigger);
-	g_variant_lookup (value, "allow-untrusted", "b", &allow_untrusted);
+	g_variant_lookup (value, "package-ids", "^as", &package_ids);
+	g_variant_lookup (value, "upgrade-id", "&s", &upgrade_id);
+	g_variant_lookup (value, "transaction-flags", "t", &transaction_flags);
+	g_variant_lookup (value, "triggered", "b", &triggered);
 
-	if (self->scheduled_kind != kind) {
-		self->scheduled_kind = kind;
+	if (self->sched_kind != kind) {
+		self->sched_kind = kind;
 		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_SCHEDULED_KIND]);
 	}
-	if (self->legacy_trigger != legacy_trigger) {
-		self->legacy_trigger = legacy_trigger;
-		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_LEGACY_TRIGGER]);
+	if ((package_ids == NULL) != (self->sched_package_ids == NULL) ||
+	    (package_ids != NULL &&
+	     !g_strv_equal ((const gchar *const *) package_ids,
+			    (const gchar *const *) self->sched_package_ids))) {
+		g_strfreev (self->sched_package_ids);
+		self->sched_package_ids = g_steal_pointer (&package_ids);
+		g_object_notify_by_pspec (G_OBJECT (self),
+						   obj_properties[PROP_SCHEDULED_PACKAGE_IDS]);
 	}
-	if (self->allow_untrusted != allow_untrusted) {
-		self->allow_untrusted = allow_untrusted;
-		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_ALLOW_UNTRUSTED]);
+	if (g_set_str (&self->sched_upgrade_id, upgrade_id))
+		g_object_notify_by_pspec (G_OBJECT (self),
+						   obj_properties[PROP_SCHEDULED_UPGRADE_ID]);
+	if (self->sched_transaction_flags != transaction_flags) {
+		self->sched_transaction_flags = transaction_flags;
+		g_object_notify_by_pspec (
+		    G_OBJECT (self), obj_properties[PROP_SCHEDULED_TRANSACTION_FLAGS]);
+	}
+	if (self->triggered != triggered) {
+		self->triggered = triggered;
+		g_object_notify_by_pspec (G_OBJECT (self), obj_properties[PROP_TRIGGERED]);
 	}
 	if (self->action != action) {
 		self->action = action;
@@ -376,11 +375,7 @@ pk_offline_update_apply (PkOfflineUpdate *self, GVariant *properties)
 		/* all the ones we know are dictionaries */
 		if (!g_variant_is_of_type (value, G_VARIANT_TYPE_VARDICT))
 			continue;
-		if (g_strcmp0 (name, "PreparedUpdate") == 0)
-			pk_offline_update_set_prepared_update (self, value);
-		else if (g_strcmp0 (name, "PreparedUpgrade") == 0)
-			pk_offline_update_set_prepared_upgrade (self, value);
-		else if (g_strcmp0 (name, "Scheduled") == 0)
+		if (g_strcmp0 (name, "Scheduled") == 0)
 			pk_offline_update_set_scheduled (self, value);
 		else if (g_strcmp0 (name, "Results") == 0)
 			pk_offline_update_set_results (self, value);
@@ -745,92 +740,66 @@ pk_offline_update_get_properties (PkOfflineUpdate *self, GCancellable *cancellab
 	return TRUE;
 }
 
-static GVariant *
-pk_offline_update_build_schedule (PkOfflineKind kind, PkOfflineAction action, PkOfflineFlags flags)
-{
-	GVariantBuilder options;
-	gboolean legacy_trigger = (flags & PK_OFFLINE_FLAGS_LEGACY_TRIGGER) != 0;
-
-	g_variant_builder_init (&options, G_VARIANT_TYPE_VARDICT);
-	g_variant_builder_add (&options,
-			       "{sv}",
-			       "legacy-trigger",
-			       g_variant_new_boolean (legacy_trigger));
-	if (action != PK_OFFLINE_ACTION_UNKNOWN)
-		g_variant_builder_add (&options, "{sv}", "action", g_variant_new_uint32 (action));
-	if ((flags & PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED) != 0)
-		g_variant_builder_add (&options,
-				       "{sv}",
-				       "allow-untrusted",
-				       g_variant_new_boolean (TRUE));
-	return g_variant_new ("(ua{sv})", (guint32) kind, &options);
-}
-
 /**
- * pk_offline_update_schedule_async:
+ * pk_offline_update_trigger_async:
  * @self: a #PkOfflineUpdate
- * @kind: what to schedule, e.g. %PK_OFFLINE_KIND_UPDATE
- * @action: what to do once it has been applied, or %PK_OFFLINE_ACTION_UNKNOWN for
- *   the default, which is to reboot. Only used along with
- *   %PK_OFFLINE_FLAGS_LEGACY_TRIGGER.
+ * @action: what to do once everything has been applied, %PK_OFFLINE_ACTION_REBOOT
+ *   or %PK_OFFLINE_ACTION_POWER_OFF
  * @flags: bit-or of #PkOfflineFlags
  * @cancellable: (nullable): a #GCancellable or %NULL
  * @callback: the function to run on completion
  * @user_data: the data to pass to @callback
  *
- * Schedules the prepared update or system upgrade to be applied offline, in
- * place of whatever was scheduled before. If nothing of this kind is prepared,
- * %PK_OFFLINE_ERROR_NO_DATA is set.
+ * Makes the next boot apply what is scheduled, no matter how the system is shut
+ * down. If nothing is scheduled, %PK_OFFLINE_ERROR_NO_DATA is set.
  *
- * The daemon registers it with systemd, so it can be applied when the system
- * is shut down, see pk_offline_update_get_legacy_trigger(). Only if systemd is
- * too old for that, %PK_OFFLINE_FLAGS_LEGACY_TRIGGER makes the next boot apply
- * it, and without that flag a trigger which was set up earlier is removed again.
+ * This is not needed if systemd applies registered updates and whoever shuts
+ * down the system asks it to, see pk_offline_update_get_triggered(). With an
+ * older systemd it is the only way to get the update applied. Calling this
+ * again changes the action.
  *
  * Since: 2.0.0
  **/
 void
-pk_offline_update_schedule_async (PkOfflineUpdate *self,
-				  PkOfflineKind kind,
-				  PkOfflineAction action,
-				  PkOfflineFlags flags,
-				  GCancellable *cancellable,
-				  GAsyncReadyCallback callback,
-				  gpointer user_data)
+pk_offline_update_trigger_async (PkOfflineUpdate *self,
+				 PkOfflineAction action,
+				 PkOfflineFlags flags,
+				 GCancellable *cancellable,
+				 GAsyncReadyCallback callback,
+				 gpointer user_data)
 {
 	GTask *task;
 
 	g_return_if_fail (PK_IS_OFFLINE_UPDATE (self));
 	g_return_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable));
-	g_return_if_fail (pk_offline_kind_to_string (kind) != NULL);
-	g_return_if_fail (action < PK_OFFLINE_ACTION_LAST);
+	g_return_if_fail (pk_offline_action_to_string (action) != NULL);
 
 	task = g_task_new (self, cancellable, callback, user_data);
-	g_task_set_source_tag (task, pk_offline_update_schedule_async);
+	g_task_set_source_tag (task, pk_offline_update_trigger_async);
 	pk_offline_update_call_async (task,
-				      "Schedule",
-				      pk_offline_update_build_schedule (kind, action, flags),
+				      "Trigger",
+				      g_variant_new ("(u)", (guint32) action),
 				      flags);
 }
 
 /**
- * pk_offline_update_schedule_finish:
+ * pk_offline_update_trigger_finish:
  * @self: a #PkOfflineUpdate
  * @res: the #GAsyncResult
  * @error: A #GError or %NULL
  *
- * Gets the result of pk_offline_update_schedule_async().
+ * Gets the result of pk_offline_update_trigger_async().
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  *
  * Since: 2.0.0
  **/
 gboolean
-pk_offline_update_schedule_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
+pk_offline_update_trigger_finish (PkOfflineUpdate *self, GAsyncResult *res, GError **error)
 {
 	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
 	g_return_val_if_fail (g_task_is_valid (res, self), FALSE);
-	g_return_val_if_fail (g_async_result_is_tagged (res, pk_offline_update_schedule_async),
+	g_return_val_if_fail (g_async_result_is_tagged (res, pk_offline_update_trigger_async),
 			      FALSE);
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
@@ -838,49 +807,43 @@ pk_offline_update_schedule_finish (PkOfflineUpdate *self, GAsyncResult *res, GEr
 }
 
 /**
- * pk_offline_update_schedule:
+ * pk_offline_update_trigger:
  * @self: a #PkOfflineUpdate
- * @kind: what to schedule, e.g. %PK_OFFLINE_KIND_UPDATE
- * @action: what to do once it has been applied, or %PK_OFFLINE_ACTION_UNKNOWN for
- *   the default, which is to reboot. Only used along with
- *   %PK_OFFLINE_FLAGS_LEGACY_TRIGGER.
+ * @action: what to do once everything has been applied, %PK_OFFLINE_ACTION_REBOOT
+ *   or %PK_OFFLINE_ACTION_POWER_OFF
  * @flags: bit-or of #PkOfflineFlags
  * @cancellable: (nullable): a #GCancellable or %NULL
  * @error: A #GError or %NULL
  *
- * Schedules the prepared update or system upgrade to be applied offline, in
- * place of whatever was scheduled before. If nothing of this kind is prepared,
- * %PK_OFFLINE_ERROR_NO_DATA is set.
+ * Makes the next boot apply what is scheduled, no matter how the system is shut
+ * down. If nothing is scheduled, %PK_OFFLINE_ERROR_NO_DATA is set.
  *
- * The daemon registers it with systemd, so it can be applied when the system
- * is shut down, see pk_offline_update_get_legacy_trigger(). Only if systemd is
- * too old for that, %PK_OFFLINE_FLAGS_LEGACY_TRIGGER makes the next boot apply
- * it, and without that flag a trigger which was set up earlier is removed again.
+ * This is not needed if systemd applies registered updates and whoever shuts
+ * down the system asks it to, see pk_offline_update_get_triggered(). With an
+ * older systemd it is the only way to get the update applied. Calling this
+ * again changes the action.
  *
- * Warning: this function is synchronous, and may block. Do not use it in GUI
- * applications.
+ * This function is synchronous, and may block.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  *
  * Since: 2.0.0
  **/
 gboolean
-pk_offline_update_schedule (PkOfflineUpdate *self,
-			    PkOfflineKind kind,
-			    PkOfflineAction action,
-			    PkOfflineFlags flags,
-			    GCancellable *cancellable,
-			    GError **error)
+pk_offline_update_trigger (PkOfflineUpdate *self,
+			   PkOfflineAction action,
+			   PkOfflineFlags flags,
+			   GCancellable *cancellable,
+			   GError **error)
 {
 	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
 	g_return_val_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable), FALSE);
 	g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
-	g_return_val_if_fail (pk_offline_kind_to_string (kind) != NULL, FALSE);
-	g_return_val_if_fail (action < PK_OFFLINE_ACTION_LAST, FALSE);
+	g_return_val_if_fail (pk_offline_action_to_string (action) != NULL, FALSE);
 
 	return pk_offline_update_call_sync (self,
-					    "Schedule",
-					    pk_offline_update_build_schedule (kind, action, flags),
+					    "Trigger",
+					    g_variant_new ("(u)", (guint32) action),
 					    flags,
 					    cancellable,
 					    error);
@@ -894,8 +857,9 @@ pk_offline_update_schedule (PkOfflineUpdate *self,
  * @callback: the function to run on completion
  * @user_data: the data to pass to @callback
  *
- * Cancels what has been scheduled, and keeps what is prepared. If nothing is
- * scheduled this is a success.
+ * Cancels what is scheduled, together with a trigger for it. If nothing is
+ * scheduled, we return success. What was downloaded stays in the cache of the
+ * package manager, so scheduling the same action again is quick.
  *
  * Since: 2.0.0
  **/
@@ -947,11 +911,11 @@ pk_offline_update_cancel_finish (PkOfflineUpdate *self, GAsyncResult *res, GErro
  * @cancellable: (nullable): a #GCancellable or %NULL
  * @error: A #GError or %NULL
  *
- * Cancels what has been scheduled, and keeps what is prepared. If nothing is
- * scheduled this is a success.
+ * Cancels what is scheduled, together with a trigger for it. If nothing is
+ * scheduled , we return success. What was downloaded stays in the cache of the
+ * package manager, so scheduling the same action again is quick.
  *
- * Warning: this function is synchronous, and may block. Do not use it in GUI
- * applications.
+ * This function is synchronous, and may block.
  *
  * Return value: %TRUE for success, else %FALSE and @error set
  *
@@ -1055,42 +1019,6 @@ pk_offline_update_clear_results (PkOfflineUpdate *self,
 }
 
 /**
- * pk_offline_update_get_prepared_ids:
- * @self: a #PkOfflineUpdate
- *
- * Gets the packages of the update that is ready to be scheduled.
- *
- * Return value: (transfer none) (nullable) (array zero-terminated=1): the package IDs, or %NULL if no update
- *   is prepared
- *
- * Since: 2.0.0
- **/
-const gchar *const *
-pk_offline_update_get_prepared_ids (PkOfflineUpdate *self)
-{
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), NULL);
-	return (const gchar *const *) self->prepared_ids;
-}
-
-/**
- * pk_offline_update_get_prepared_upgrade_id:
- * @self: a #PkOfflineUpdate
- *
- * Gets the system upgrade that is ready to be scheduled.
- *
- * Return value: (transfer none) (nullable): the ID it was passed to
- *   pk_client_upgrade_system_async() with, or %NULL if no system upgrade is prepared
- *
- * Since: 2.0.0
- **/
-const gchar *
-pk_offline_update_get_prepared_upgrade_id (PkOfflineUpdate *self)
-{
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), NULL);
-	return self->prepared_upgrade_id;
-}
-
-/**
  * pk_offline_update_get_scheduled_kind:
  * @self: a #PkOfflineUpdate
  *
@@ -1104,14 +1032,70 @@ PkOfflineKind
 pk_offline_update_get_scheduled_kind (PkOfflineUpdate *self)
 {
 	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), PK_OFFLINE_KIND_UNKNOWN);
-	return self->scheduled_kind;
+	return self->sched_kind;
 }
 
 /**
- * pk_offline_update_get_legacy_trigger:
+ * pk_offline_update_get_scheduled_package_ids:
  * @self: a #PkOfflineUpdate
  *
- * Gets whether the next boot applies what is scheduled.
+ * Gets the packages of the update that is scheduled.
+ *
+ * Return value: (transfer none) (nullable) (array zero-terminated=1): the package IDs, or %NULL if no update is scheduled
+ *
+ * Since: 2.0.0
+ **/
+const gchar *const *
+pk_offline_update_get_scheduled_package_ids (PkOfflineUpdate *self)
+{
+	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), NULL);
+	return (const gchar *const *) self->sched_package_ids;
+}
+
+/**
+ * pk_offline_update_get_scheduled_upgrade_id:
+ * @self: a #PkOfflineUpdate
+ *
+ * Gets the system upgrade that is scheduled.
+ *
+ * Return value: (transfer none) (nullable): the ID it was passed to
+ *   pk_client_upgrade_system_async() with, or %NULL if no system upgrade is scheduled
+ *
+ * Since: 2.0.0
+ **/
+const gchar *
+pk_offline_update_get_scheduled_upgrade_id (PkOfflineUpdate *self)
+{
+	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), NULL);
+	return self->sched_upgrade_id;
+}
+
+/**
+ * pk_offline_update_get_scheduled_transaction_flags:
+ * @self: a #PkOfflineUpdate
+ *
+ * Gets the transaction flags that the scheduled task will be applied with. They
+ * are taken from the transaction that has scheduled it, and only
+ * %PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED and
+ * %PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE can be set.
+ *
+ * Return value: a transaction flag bitfield, 0 if nothing is scheduled
+ *
+ * Since: 2.0.0
+ **/
+PkBitfield
+pk_offline_update_get_scheduled_transaction_flags (PkOfflineUpdate *self)
+{
+	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), 0);
+	return self->sched_transaction_flags;
+}
+
+/**
+ * pk_offline_update_get_triggered:
+ * @self: a #PkOfflineUpdate
+ *
+ * Gets whether the next boot applies the scheduled update, see
+ * pk_offline_update_trigger_async().
  *
  * If something is scheduled and this is %FALSE, look at the
  * `OfflineUpdatePending` property of logind: if an update is registered there,
@@ -1123,38 +1107,20 @@ pk_offline_update_get_scheduled_kind (PkOfflineUpdate *self)
  * Since: 2.0.0
  **/
 gboolean
-pk_offline_update_get_legacy_trigger (PkOfflineUpdate *self)
+pk_offline_update_get_triggered (PkOfflineUpdate *self)
 {
 	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	return self->legacy_trigger;
-}
-
-/**
- * pk_offline_update_get_allow_untrusted:
- * @self: a #PkOfflineUpdate
- *
- * Gets whether what is scheduled may install packages that are not trusted. If
- * not, an untrusted package makes the offline update fail.
- *
- * Return value: %TRUE if it was scheduled with %PK_OFFLINE_FLAGS_ALLOW_UNTRUSTED
- *
- * Since: 2.0.0
- **/
-gboolean
-pk_offline_update_get_allow_untrusted (PkOfflineUpdate *self)
-{
-	g_return_val_if_fail (PK_IS_OFFLINE_UPDATE (self), FALSE);
-	return self->allow_untrusted;
+	return self->triggered;
 }
 
 /**
  * pk_offline_update_get_action:
  * @self: a #PkOfflineUpdate
  *
- * Gets what happens once the update has been applied.
+ * Gets what happens once a triggered update has been applied.
  *
- * Return value: a #PkOfflineAction, %PK_OFFLINE_ACTION_UNKNOWN if the next boot does not
- *   apply anything
+ * Return value: a #PkOfflineAction, %PK_OFFLINE_ACTION_UNKNOWN if nothing is
+ *   triggered
  *
  * Since: 2.0.0
  **/
@@ -1206,20 +1172,20 @@ pk_offline_update_get_property (GObject *object, guint prop_id, GValue *value, G
 	PkOfflineUpdate *self = PK_OFFLINE_UPDATE (object);
 
 	switch (prop_id) {
-	case PROP_PREPARED_IDS:
-		g_value_set_boxed (value, self->prepared_ids);
-		break;
-	case PROP_PREPARED_UPGRADE_ID:
-		g_value_set_string (value, self->prepared_upgrade_id);
-		break;
 	case PROP_SCHEDULED_KIND:
-		g_value_set_enum (value, self->scheduled_kind);
+		g_value_set_enum (value, self->sched_kind);
 		break;
-	case PROP_LEGACY_TRIGGER:
-		g_value_set_boolean (value, self->legacy_trigger);
+	case PROP_SCHEDULED_PACKAGE_IDS:
+		g_value_set_boxed (value, self->sched_package_ids);
 		break;
-	case PROP_ALLOW_UNTRUSTED:
-		g_value_set_boolean (value, self->allow_untrusted);
+	case PROP_SCHEDULED_UPGRADE_ID:
+		g_value_set_string (value, self->sched_upgrade_id);
+		break;
+	case PROP_SCHEDULED_TRANSACTION_FLAGS:
+		g_value_set_uint64 (value, self->sched_transaction_flags);
+		break;
+	case PROP_TRIGGERED:
+		g_value_set_boolean (value, self->triggered);
 		break;
 	case PROP_ACTION:
 		g_value_set_enum (value, self->action);
@@ -1244,8 +1210,8 @@ pk_offline_update_finalize (GObject *object)
 	if (self->subscription_id != 0)
 		g_dbus_connection_signal_unsubscribe (self->connection, self->subscription_id);
 	g_clear_object (&self->connection);
-	g_strfreev (self->prepared_ids);
-	g_free (self->prepared_upgrade_id);
+	g_strfreev (self->sched_package_ids);
+	g_free (self->sched_upgrade_id);
 	g_clear_object (&self->results);
 	g_clear_pointer (&self->results_value, g_variant_unref);
 
@@ -1263,32 +1229,6 @@ pk_offline_update_class_init (PkOfflineUpdateClass *klass)
 	object_class->finalize = pk_offline_update_finalize;
 
 	/**
-	 * PkOfflineUpdate:prepared-ids:
-	 *
-	 * The package IDs of the prepared update, or %NULL.
-	 *
-	 * Since: 2.0.0
-	 */
-	obj_properties[PROP_PREPARED_IDS] = g_param_spec_boxed ("prepared-ids",
-								NULL,
-								NULL,
-								G_TYPE_STRV,
-								flags);
-
-	/**
-	 * PkOfflineUpdate:prepared-upgrade-id:
-	 *
-	 * The ID of the prepared system upgrade, or %NULL.
-	 *
-	 * Since: 2.0.0
-	 */
-	obj_properties[PROP_PREPARED_UPGRADE_ID] = g_param_spec_string ("prepared-upgrade-id",
-									NULL,
-									NULL,
-									NULL,
-									flags);
-
-	/**
 	 * PkOfflineUpdate:scheduled-kind:
 	 *
 	 * What is scheduled to be applied offline.
@@ -1303,35 +1243,64 @@ pk_offline_update_class_init (PkOfflineUpdateClass *klass)
 								 flags);
 
 	/**
-	 * PkOfflineUpdate:legacy-trigger:
+	 * PkOfflineUpdate:scheduled-package-ids:
 	 *
-	 * Whether the next boot applies what is scheduled.
+	 * The package IDs of the scheduled update, or %NULL.
 	 *
 	 * Since: 2.0.0
 	 */
-	obj_properties[PROP_LEGACY_TRIGGER] = g_param_spec_boolean ("legacy-trigger",
-								    NULL,
-								    NULL,
-								    FALSE,
-								    flags);
+	obj_properties[PROP_SCHEDULED_PACKAGE_IDS] = g_param_spec_boxed ("scheduled-package-ids",
+									 NULL,
+									 NULL,
+									 G_TYPE_STRV,
+									 flags);
 
 	/**
-	 * PkOfflineUpdate:allow-untrusted:
+	 * PkOfflineUpdate:scheduled-upgrade-id:
 	 *
-	 * Whether what is scheduled may install packages that are not trusted.
+	 * The ID of the scheduled system upgrade, or %NULL.
 	 *
 	 * Since: 2.0.0
 	 */
-	obj_properties[PROP_ALLOW_UNTRUSTED] = g_param_spec_boolean ("allow-untrusted",
-								     NULL,
-								     NULL,
-								     FALSE,
-								     flags);
+	obj_properties[PROP_SCHEDULED_UPGRADE_ID] = g_param_spec_string ("scheduled-upgrade-id",
+									 NULL,
+									 NULL,
+									 NULL,
+									 flags);
+
+	/**
+	 * PkOfflineUpdate:scheduled-transaction-flags:
+	 *
+	 * The transaction flags that the offline update action will be applied with.
+	 *
+	 * Since: 2.0.0
+	 */
+	obj_properties[PROP_SCHEDULED_TRANSACTION_FLAGS] = g_param_spec_uint64 (
+	    "scheduled-transaction-flags",
+	    NULL,
+	    NULL,
+	    0,
+	    G_MAXUINT64,
+	    0,
+	    flags);
+
+	/**
+	 * PkOfflineUpdate:triggered:
+	 *
+	 * Whether the next boot applies the scheduled action.
+	 *
+	 * Since: 2.0.0
+	 */
+	obj_properties[PROP_TRIGGERED] = g_param_spec_boolean ("triggered",
+							       NULL,
+							       NULL,
+							       FALSE,
+							       flags);
 
 	/**
 	 * PkOfflineUpdate:action:
 	 *
-	 * What happens once the update has been applied.
+	 * What happens once a triggered update has been applied.
 	 *
 	 * Since: 2.0.0
 	 */

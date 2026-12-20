@@ -452,7 +452,7 @@ pk_offline_get_pending (gchar ***package_ids,
 		PkBitfield value = flag < PK_TRANSACTION_FLAG_ENUM_LAST ? pk_bitfield_value (flag)
 									: 0;
 
-		if ((value & PK_OFFLINE_TRANSACTION_FLAGS) == 0) {
+		if ((value & PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS) == 0) {
 			g_clear_pointer (&flags, g_strfreev);
 			break;
 		}
@@ -528,7 +528,7 @@ pk_offline_get_trigger_file_action (void)
  * @action: (out) (optional): what to do after that, which is
  * %PK_OFFLINE_ACTION_UNKNOWN without a trigger
  * @transaction_flags: (out) (optional): the transaction flags it is applied
- * with, a subset of %PK_OFFLINE_TRANSACTION_FLAGS
+ * with, a subset of %PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS
  * @error: A #GError or %NULL
  *
  * Reads the record of what has been scheduled. If there is nothing scheduled,
@@ -856,7 +856,7 @@ pk_offline_do_schedule (PkOfflineKind kind,
  * @package_ids: (nullable): the packages to update, for %PK_OFFLINE_KIND_UPDATE
  * @upgrade_id: (nullable): the system upgrade, for %PK_OFFLINE_KIND_UPGRADE
  * @transaction_flags: the flags of the transaction that has downloaded it. Those
- * in %PK_OFFLINE_TRANSACTION_FLAGS are kept, and the offline update helper
+ * in %PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS are kept, and the offline update helper
  * applies the update with them. With %PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED it
  * may install packages that are not trusted, the caller has to be authorized
  * for that.
@@ -887,7 +887,7 @@ pk_offline_schedule (PkOfflineKind kind,
 	ret = pk_offline_do_schedule (kind,
 				      package_ids,
 				      upgrade_id,
-				      transaction_flags & PK_OFFLINE_TRANSACTION_FLAGS,
+				      transaction_flags & PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS,
 				      apply_mode,
 				      error);
 	pk_offline_changed ();

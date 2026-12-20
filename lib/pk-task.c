@@ -48,6 +48,7 @@ struct _PkTaskPrivate
 	GHashTable *gtasks; /* uint, GTask* */
 	gboolean simulate;
 	gboolean only_download;
+	gboolean schedule_offline;
 	gboolean allow_untrusted;
 	gboolean allow_reinstall;
 	gboolean allow_downgrade;
@@ -58,6 +59,7 @@ enum {
 	PROP_0,
 	PROP_SIMULATE,
 	PROP_ONLY_DOWNLOAD,
+	PROP_SCHEDULE_OFFLINE,
 	PROP_ALLOW_UNTRUSTED,
 	PROP_ALLOW_REINSTALL,
 	PROP_ALLOW_DOWNGRADE,
@@ -171,6 +173,9 @@ pk_task_do_async_action (GTask *gtask)
 	transaction_flags = state->transaction_flags;
 	if (priv->only_download) {
 		pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+	}
+	if (priv->schedule_offline) {
+		pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
 	}
 	if (priv->allow_reinstall) {
 		pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL);
@@ -491,6 +496,7 @@ static void
 pk_task_do_async_simulate_action (GTask *gtask)
 {
 	PkTask *task = g_task_get_source_object (gtask);
+	PkTaskPrivate *priv = GET_PRIVATE(task);
 	PkTaskState *state = g_task_get_task_data (gtask);
 	GCancellable *cancellable = g_task_get_cancellable (gtask);
 	PkBitfield transaction_flags = state->transaction_flags;
@@ -498,6 +504,12 @@ pk_task_do_async_simulate_action (GTask *gtask)
 	/* so the callback knows if we are serious or not */
 	pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE);
 	state->simulate = TRUE;
+
+	/* nothing gets scheduled by a simulation, but this way the daemon
+	 * refuses what can not be scheduled before the user is asked */
+	if (priv->schedule_offline) {
+		pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE);
+	}
 
 	/* do the correct action */
 	if (state->role == PK_ROLE_ENUM_INSTALL_PACKAGES) {
@@ -2466,6 +2478,55 @@ pk_task_get_only_download (PkTask *task)
 }
 
 /**
+ * pk_task_set_schedule_offline:
+ * @task: a valid #PkTask instance
+ * @schedule_offline: %TRUE to schedule updates instead of installing them
+ *
+ * Sets whether updates and system upgrades are scheduled to be applied
+ * offline, instead of being installed right away. You can use #PkOfflineUpdate
+ * to inspect what has been scheduled on the current system.
+ *
+ * The daemon only accepts this setting for pk_task_update_packages_async() and
+ * pk_task_upgrade_system_async(), and not along with #PkTask:only-download,
+ * #PkTask:allow-reinstall, #PkTask:allow-downgrade or #PkTask:purge.
+ *
+ * Since: 2.0.0
+ **/
+void
+pk_task_set_schedule_offline (PkTask *task, gboolean schedule_offline)
+{
+	PkTaskPrivate *priv = GET_PRIVATE(task);
+
+	g_return_if_fail (PK_IS_TASK (task));
+
+	if (priv->schedule_offline == schedule_offline)
+		return;
+
+	priv->schedule_offline = schedule_offline;
+	g_object_notify_by_pspec (G_OBJECT(task), obj_properties[PROP_SCHEDULE_OFFLINE]);
+}
+
+/**
+ * pk_task_get_schedule_offline:
+ * @task: a valid #PkTask instance
+ *
+ * Gets whether updates and system upgrades will be scheduled to be applied offline.
+ *
+ * Return value: %TRUE if they are
+ *
+ * Since: 2.0.0
+ **/
+gboolean
+pk_task_get_schedule_offline (PkTask *task)
+{
+	PkTaskPrivate *priv = GET_PRIVATE(task);
+
+	g_return_val_if_fail (PK_IS_TASK (task), FALSE);
+
+	return priv->schedule_offline;
+}
+
+/**
  * pk_task_set_allow_untrusted:
  * @task: a valid #PkTask instance
  * @allow_untrusted: %TRUE to install local files without trying a trusted-only install first
@@ -2663,6 +2724,9 @@ pk_task_get_property (GObject *object, guint prop_id, GValue *value, GParamSpec 
 	case PROP_ONLY_DOWNLOAD:
 		g_value_set_boolean (value, priv->only_download);
 		break;
+	case PROP_SCHEDULE_OFFLINE:
+		g_value_set_boolean (value, priv->schedule_offline);
+		break;
 	case PROP_ALLOW_UNTRUSTED:
 		g_value_set_boolean (value, priv->allow_untrusted);
 		break;
@@ -2696,6 +2760,9 @@ pk_task_set_property (GObject *object, guint prop_id, const GValue *value, GPara
 		break;
 	case PROP_ONLY_DOWNLOAD:
 		priv->only_download = g_value_get_boolean (value);
+		break;
+	case PROP_SCHEDULE_OFFLINE:
+		priv->schedule_offline = g_value_get_boolean (value);
 		break;
 	case PROP_ALLOW_UNTRUSTED:
 		priv->allow_untrusted = g_value_get_boolean (value);
@@ -2753,6 +2820,21 @@ pk_task_class_init (PkTaskClass *klass)
 								   FALSE,
 								   G_PARAM_READWRITE |
 								       G_PARAM_STATIC_STRINGS);
+
+	/**
+	 * PkTask:schedule-offline:
+	 *
+	 * %TRUE if updates and system upgrades are scheduled to be applied
+	 * offline instead of being installed right away.
+	 *
+	 * Since: 2.0.0
+	 */
+	obj_properties[PROP_SCHEDULE_OFFLINE] = g_param_spec_boolean ("schedule-offline",
+								      NULL,
+								      NULL,
+								      FALSE,
+								      G_PARAM_READWRITE |
+									  G_PARAM_STATIC_STRINGS);
 
 	/**
 	 * PkTask:allow-untrusted:

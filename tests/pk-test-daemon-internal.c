@@ -3484,11 +3484,11 @@ pk_test_offline_schedule_func (void)
 	g_assert_true (pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
 					    ids_fewer,
 					    NULL,
-					    PK_OFFLINE_TRANSACTION_FLAGS,
+					    PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS,
 					    PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
 					    NULL));
 	g_assert_true (pk_offline_get_scheduled (NULL, NULL, NULL, &transaction_flags, NULL));
-	g_assert_cmpuint (transaction_flags, ==, PK_OFFLINE_TRANSACTION_FLAGS);
+	g_assert_cmpuint (transaction_flags, ==, PK_OFFLINE_ALLOWED_TRANSACTION_FLAGS);
 	g_assert_true (pk_offline_trigger (PK_OFFLINE_ACTION_REBOOT, NULL));
 
 	/* a system upgrade takes the place of the update */
