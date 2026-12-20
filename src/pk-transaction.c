@@ -2955,6 +2955,48 @@ pk_transaction_check_flags_for_role (PkRoleEnum role, PkBitfield transaction_fla
 	return TRUE;
 }
 
+/*
+ * pk_transaction_check_flags_for_backend:
+ * @transaction: a #PkTransaction
+ * @transaction_flags: the flags the client passed
+ * @error: a #GError, or %NULL
+ *
+ * Refuse transaction flags the backend does not handle, and flags nobody
+ * knows.
+ *
+ * Returns: %TRUE if the backend handles all flags
+ */
+static gboolean
+pk_transaction_check_flags_for_backend (PkTransaction *transaction,
+					PkBitfield transaction_flags,
+					GError **error)
+{
+	PkBitfield unsupported;
+	g_autoptr(GString) names = NULL;
+
+	unsupported = transaction_flags & ~pk_backend_get_transaction_flags (transaction->backend);
+	if (unsupported == 0)
+		return TRUE;
+
+	names = g_string_new (NULL);
+	for (guint i = 0; i < sizeof (PkBitfield) * 8; i++) {
+		if (!pk_bitfield_contain (unsupported, i))
+			continue;
+		if (names->len > 0)
+			g_string_append (names, ", ");
+		if (i < PK_TRANSACTION_FLAG_ENUM_LAST)
+			g_string_append (names, pk_transaction_flag_enum_to_string (i));
+		else
+			g_string_append_printf (names, "unknown flag %u", i);
+	}
+	g_set_error (error,
+		     PK_TRANSACTION_ERROR,
+		     PK_TRANSACTION_ERROR_NOT_SUPPORTED,
+		     "the backend does not support these transaction flags: %s",
+		     names->str);
+	return FALSE;
+}
+
 /**
  * pk_transaction_obtain_authorization:
  *
@@ -2980,6 +3022,10 @@ pk_transaction_obtain_authorization (PkTransaction *transaction, PkRoleEnum role
 	if (!pk_transaction_check_flags_for_role (role,
 						  transaction->cached_transaction_flags,
 						  error))
+		return FALSE;
+	if (!pk_transaction_check_flags_for_backend (transaction,
+						     transaction->cached_transaction_flags,
+						     error))
 		return FALSE;
 
 	/* we don't need to authenticate at all to just download

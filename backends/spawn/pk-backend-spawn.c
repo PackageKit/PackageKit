@@ -526,6 +526,12 @@ pk_backend_get_roles (PkBackend *backend)
 }
 
 PkBitfield
+pk_backend_get_transaction_flags (PkBackend *backend)
+{
+	return priv->hello->transaction_flags;
+}
+
+PkBitfield
 pk_backend_get_filters (PkBackend *backend)
 {
 	return priv->hello->filters;

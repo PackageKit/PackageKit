@@ -29,6 +29,7 @@ class TestSpawnBackend(pkb.Backend):
     filters = (pkb.FILTER_INSTALLED, pkb.FILTER_DEVELOPMENT)
     groups = (pkb.GROUP_SYSTEM, pkb.GROUP_OTHER)
     mime_types = ('application/x-test',)
+    transaction_flags = ('simulate', 'only-trusted')
     batch_size = 2
 
     def search_name(self, filters, values):

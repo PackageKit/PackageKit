@@ -1086,6 +1086,7 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
         'Fabio Erculiani (lxnay) <lxnay@gentoo.org>, '
         'Mihai Morovan <hithack9@gmail.com>'
     )
+    transaction_flags = pkb.Backend.transaction_flags + (pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,)
     filters = (pkb.FILTER_INSTALLED, pkb.FILTER_FREE, pkb.FILTER_NEWEST, pkb.FILTER_APPLICATION)
     # These filters are candidates for further add:
     # pkb.FILTER_ARCH (need some work, see ML)

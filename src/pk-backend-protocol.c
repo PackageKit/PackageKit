@@ -592,6 +592,7 @@ pk_backend_protocol_parse_hello (const gchar *line, GError **error)
 	g_auto(GStrv) roles = NULL;
 	g_auto(GStrv) filters = NULL;
 	g_auto(GStrv) groups = NULL;
+	g_auto(GStrv) transaction_flags = NULL;
 
 	if (root == NULL)
 		return NULL;
@@ -633,6 +634,7 @@ pk_backend_protocol_parse_hello (const gchar *line, GError **error)
 	if (!pk_backend_protocol_get_strv (root, "roles", &roles, error) ||
 	    !pk_backend_protocol_get_strv (root, "filters", &filters, error) ||
 	    !pk_backend_protocol_get_strv (root, "groups", &groups, error) ||
+	    !pk_backend_protocol_get_strv (root, "transaction_flags", &transaction_flags, error) ||
 	    !pk_backend_protocol_get_strv (root, "mime_types", &hello->mime_types, error))
 		return NULL;
 	for (guint i = 0; roles[i] != NULL; i++) {
@@ -640,6 +642,24 @@ pk_backend_protocol_parse_hello (const gchar *line, GError **error)
 			pk_backend_protocol_invalid (error, "unknown role '%s'", roles[i]);
 			return NULL;
 		}
+	}
+	/* collected one by one: an unknown flag would be read as "none", and the
+	 * bitfield parser adds values up, so a flag listed twice would turn into
+	 * one the helper never listed */
+	if (json_object_get (root, "transaction_flags") == NULL)
+		hello->transaction_flags = PK_BACKEND_TRANSACTION_FLAGS_COMMON;
+	for (guint i = 0; transaction_flags[i] != NULL; i++) {
+		PkTransactionFlagEnum flag;
+
+		flag = pk_transaction_flag_enum_from_string (transaction_flags[i]);
+		if (flag == PK_TRANSACTION_FLAG_ENUM_NONE &&
+		    g_strcmp0 (transaction_flags[i], "none") != 0) {
+			pk_backend_protocol_invalid (error,
+						     "unknown transaction flag '%s'",
+						     transaction_flags[i]);
+			return NULL;
+		}
+		pk_bitfield_add (hello->transaction_flags, flag);
 	}
 	hello->roles = pk_backend_protocol_strv_to_bitfield (roles, pk_role_bitfield_from_string);
 	hello->filters = pk_backend_protocol_strv_to_bitfield (filters,

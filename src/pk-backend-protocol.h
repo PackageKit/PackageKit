@@ -39,6 +39,7 @@ typedef struct
 	PkBitfield roles;
 	PkBitfield filters;
 	PkBitfield groups;
+	PkBitfield transaction_flags;
 	gchar	 **mime_types;
 } PkBackendHello;
 

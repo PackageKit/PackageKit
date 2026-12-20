@@ -183,6 +183,7 @@ class PackageKitEopkgBackend(pkb.Backend):
     description = "Eopkg - Solus Package Manager"
     author = "Solus Developers <releng@getsol.us>"
     filters = (pkb.FILTER_APPLICATION, pkb.FILTER_INSTALLED)
+    transaction_flags = pkb.Backend.transaction_flags + (pkb.TRANSACTION_FLAG_ONLY_DOWNLOAD,)
     groups = (
         pkb.GROUP_UTILITIES,
         pkb.GROUP_EDUCATION,

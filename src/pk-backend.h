@@ -86,6 +86,27 @@ gboolean     pk_backend_watch_file (PkBackend		*backend,
 				    PkBackendFileChanged func,
 				    gpointer		 data);
 
+/**
+ * PK_BACKEND_TRANSACTION_FLAGS_COMMON:
+ *
+ * The transaction flags a backend is assumed to be able to handle if it does not
+ * explicitly define its supported ones.
+ * This leaves out the flags that ask for something to be prepared instead of being
+ * done, like %PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD, so we do not change the system
+ * by accident (SIMULATE is the exception, as backends must support it to be complete).
+ */
+/* clang-format off */
+#define PK_BACKEND_TRANSACTION_FLAGS_COMMON                         \
+	(pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE) |          \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED) |      \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS) | \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE) |        \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_PURGE) |             \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL) |    \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL) |   \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE))
+/* clang-format on */
+
 /* call into the backend using a vfunc */
 const gchar *pk_backend_get_name (PkBackend *backend) G_GNUC_WARN_UNUSED_RESULT;
 const gchar *pk_backend_get_description (PkBackend *backend) G_GNUC_WARN_UNUSED_RESULT;
@@ -93,6 +114,7 @@ const gchar *pk_backend_get_author (PkBackend *backend) G_GNUC_WARN_UNUSED_RESUL
 PkBitfield   pk_backend_get_groups (PkBackend *backend);
 PkBitfield   pk_backend_get_filters (PkBackend *backend);
 PkBitfield   pk_backend_get_roles (PkBackend *backend);
+PkBitfield   pk_backend_get_transaction_flags (PkBackend *backend);
 gchar	   **pk_backend_get_mime_types (PkBackend *backend);
 gboolean     pk_backend_supports_parallelization (PkBackend *backend);
 gboolean     pk_backend_supports_frontend_socket (PkBackend *backend);

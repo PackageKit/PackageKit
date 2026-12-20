@@ -469,6 +469,13 @@ pk_backend_get_filters (PkBackend *backend)
 }
 
 PkBitfield
+pk_backend_get_transaction_flags (PkBackend *backend)
+{
+    return PK_BACKEND_TRANSACTION_FLAGS_COMMON |
+           pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+}
+
+PkBitfield
 pk_backend_get_roles (PkBackend *backend)
 {
     return pk_bitfield_from_enums (PK_ROLE_ENUM_CANCEL,

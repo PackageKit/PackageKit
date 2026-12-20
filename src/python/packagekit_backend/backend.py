@@ -123,6 +123,20 @@ class Backend:
     filters = ()
     groups = ()
     mime_types = ()
+    # The transaction flags the backend handles, the daemon refuses all others.
+    # These are the ones every backend is taken to handle. A backend that also
+    # honours a flag like only-download, where ignoring it would change the
+    # system right away, adds it to its own list.
+    transaction_flags = (
+        'simulate',
+        'only-trusted',
+        'remove-dependents',
+        'autoremove',
+        'purge',
+        'just-reinstall',
+        'allow-reinstall',
+        'allow-downgrade',
+    )
     # items of one kind queued before they are sent as one event
     batch_size = 500
 
@@ -168,6 +182,7 @@ class Backend:
                     'filters': list(self.filters),
                     'groups': list(self.groups),
                     'mime_types': list(self.mime_types),
+                    'transaction_flags': list(self.transaction_flags),
                     'parallel': False,
                 }
             )

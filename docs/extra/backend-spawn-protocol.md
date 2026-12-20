@@ -33,7 +33,7 @@ Exec=my-backend.py
 AllowSigkill=false
 ```
 
-Author, Summary, Roles, filters, groups and MIME types are reported by the helper in `hello`.
+Author, Summary, Roles, filters, groups, MIME types and transaction flags are reported by the helper in `hello`.
 
 ### 2.2 Starting the helper
 
@@ -183,7 +183,8 @@ Sent only while idle. The helper releases its resources and exits with 0.
  "author":"Jane Example <jane@example.org>",
  "roles":["search-name","resolve","install-packages","get-updates"],
  "filters":["installed","devel","free","newest"],"groups":["games","system"],
- "mime_types":["application/x-tar"],"parallel":false}
+ "mime_types":["application/x-tar"],
+ "transaction_flags":["simulate","only-trusted","only-download"],"parallel":false}
 ```
 
 | Field                           | Type             | Meaning                                                   |
@@ -193,7 +194,13 @@ Sent only while idle. The helper releases its resources and exits with 0.
 | `roles`                         | array of string  | Roles implemented. `cancel` is implied.                   |
 | `filters`, `groups`             | array of string  | Filters honoured (negated forms implied) and groups used. |
 | `mime_types`                    | array of string  | Accepted by `install-files`.                              |
+| `transaction_flags`             | array of string  | `enum_transaction_flag` values the helper handles.        |
 | `parallel`                      | boolean          | Reserved, must be `false`.                                |
+
+The daemon refuses a transaction that carries a flag which is not in `transaction_flags`, so
+a helper never sees a flag it did not list. A helper that leaves the field out is assumed to
+handle the common flags: `simulate`, `only-trusted`, `remove-dependents`, `autoremove`, `purge`,
+`just-reinstall`, `allow-reinstall` and `allow-downgrade`.
 
 ### 5.2 Progress and state
 

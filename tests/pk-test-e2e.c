@@ -1298,6 +1298,19 @@ pk_test_client_purge_flag_func (void)
 	g_assert_null (results);
 	g_clear_error (&error);
 
+	/* a flag nobody knows is refused as well, a backend would just ignore it */
+	results = pk_client_install_packages (
+	    client,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_LAST + 20),
+	    package_ids,
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
+	g_assert_error (error, PK_CLIENT_ERROR, PK_CLIENT_ERROR_NOT_SUPPORTED);
+	g_assert_null (results);
+	g_clear_error (&error);
+
 	/* the flags that pick what else gets removed make no sense when installing */
 	results = pk_client_install_packages (
 	    client,

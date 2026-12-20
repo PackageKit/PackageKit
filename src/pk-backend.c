@@ -54,6 +54,7 @@ typedef struct
 	PkBitfield (*get_groups) (PkBackend *backend);
 	PkBitfield (*get_filters) (PkBackend *backend);
 	PkBitfield (*get_roles) (PkBackend *backend);
+	PkBitfield (*get_transaction_flags) (PkBackend *backend);
 	PkBitfield (*get_provides) (PkBackend *backend);
 	gchar **(*get_mime_types) (PkBackend *backend);
 	gboolean (*supports_parallelization) (PkBackend *backend);
@@ -210,6 +211,32 @@ pk_backend_get_roles (PkBackend *backend)
 	return backend->roles;
 }
 
+/**
+ * pk_backend_get_transaction_flags:
+ *
+ * Gets the transaction flags the backend can handle. The daemon refuses any
+ * other flag, as a backend that ignores a flag would do something
+ * else than what the client asked for.
+ *
+ * A backend that does not define this is assumed to handle
+ * %PK_BACKEND_TRANSACTION_FLAGS_COMMON.
+ **/
+PkBitfield
+pk_backend_get_transaction_flags (PkBackend *backend)
+{
+	PkBitfield transaction_flags = PK_BACKEND_TRANSACTION_FLAGS_COMMON;
+
+	g_return_val_if_fail (PK_IS_BACKEND (backend), 0);
+	g_return_val_if_fail (backend->loaded, 0);
+
+	if (backend->desc->get_transaction_flags != NULL)
+		transaction_flags = backend->desc->get_transaction_flags (backend);
+
+	/* "none" asks for nothing */
+	pk_bitfield_add (transaction_flags, PK_TRANSACTION_FLAG_ENUM_NONE);
+	return transaction_flags;
+}
+
 gboolean
 pk_backend_is_implemented (PkBackend *backend, PkRoleEnum role)
 {
@@ -340,6 +367,7 @@ pk_backend_load (PkBackend *backend, GError **error)
 		g_module_symbol (handle, "pk_backend_supports_parallelization", (gpointer *) &desc->supports_parallelization);
 		g_module_symbol (handle, "pk_backend_supports_frontend_socket", (gpointer *) &desc->supports_frontend_socket);
 		g_module_symbol (handle, "pk_backend_get_roles", (gpointer *) &desc->get_roles);
+		g_module_symbol (handle, "pk_backend_get_transaction_flags", (gpointer *) &desc->get_transaction_flags);
 		g_module_symbol (handle, "pk_backend_get_provides", (gpointer *) &desc->get_provides);
 		g_module_symbol (handle, "pk_backend_initialize", (gpointer *) &desc->initialize);
 		g_module_symbol (handle, "pk_backend_start_job", (gpointer *) &desc->job_start);

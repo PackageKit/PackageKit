@@ -328,6 +328,13 @@ pk_test_backend_func (void)
 	text = pk_backend_get_name (backend);
 	g_assert_cmpstr (text, ==, "dummy");
 
+	/* the common transaction flags, and only-download as the backend lists it */
+	g_assert_cmpuint (pk_backend_get_transaction_flags (backend),
+			  ==,
+			  PK_BACKEND_TRANSACTION_FLAGS_COMMON |
+			      pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_NONE) |
+			      pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD));
+
 	/* unlock an valid backend */
 	ret = pk_backend_unload (backend);
 	g_assert_true (ret);
@@ -868,10 +875,17 @@ pk_test_backend_protocol_func (void)
 	    "{\"ev\":\"hello\",\"protocol\":1,\"name\":\"test\","
 	    "\"roles\":[\"search-name\",\"install-packages\"],"
 	    "\"filters\":[\"installed\"],\"groups\":[\"games\"],"
-	    "\"mime_types\":[\"application/x-tar\"],\"parallel\":false}",
+	    "\"mime_types\":[\"application/x-tar\"],"
+	    "\"transaction_flags\":[\"simulate\",\"only-download\",\"simulate\"],"
+	    "\"parallel\":false}",
 	    &error);
 	g_assert_no_error (error);
 	g_assert_nonnull (hello);
+	g_assert_cmpuint (hello->transaction_flags,
+			  ==,
+			  pk_bitfield_from_enums (PK_TRANSACTION_FLAG_ENUM_SIMULATE,
+						  PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD,
+						  -1));
 	g_assert_cmpstr (hello->name, ==, "test");
 	g_assert_null (hello->description);
 	g_assert_true (pk_bitfield_contain (hello->roles, PK_ROLE_ENUM_SEARCH_NAME));
@@ -889,6 +903,21 @@ pk_test_backend_protocol_func (void)
 	g_assert_error (error, PK_JSON_ERROR, PK_JSON_ERROR_INVALID);
 	g_assert_null (hello);
 	g_clear_error (&error);
+
+	/* hello: no transaction flags listed means the common ones, without
+	 * only-download, and an empty list none */
+	hello = pk_backend_protocol_parse_hello (
+	    "{\"ev\":\"hello\",\"protocol\":1,\"roles\":[],\"parallel\":false}",
+	    &error);
+	g_assert_no_error (error);
+	g_assert_cmpuint (hello->transaction_flags, ==, PK_BACKEND_TRANSACTION_FLAGS_COMMON);
+	g_clear_pointer (&hello, pk_backend_hello_free);
+	hello = pk_backend_protocol_parse_hello ("{\"ev\":\"hello\",\"protocol\":1,\"roles\":[],"
+						 "\"transaction_flags\":[],\"parallel\":false}",
+						 &error);
+	g_assert_no_error (error);
+	g_assert_cmpuint (hello->transaction_flags, ==, 0);
+	g_clear_pointer (&hello, pk_backend_hello_free);
 	hello = pk_backend_protocol_parse_hello (
 	    "{\"ev\":\"hello\",\"protocol\":1,\"roles\":[],\"parallel\":true}",
 	    &error);
@@ -896,6 +925,12 @@ pk_test_backend_protocol_func (void)
 	g_clear_error (&error);
 	hello = pk_backend_protocol_parse_hello (
 	    "{\"ev\":\"hello\",\"protocol\":1,\"roles\":[\"fly\"],\"parallel\":false}",
+	    &error);
+	g_assert_error (error, PK_JSON_ERROR, PK_JSON_ERROR_INVALID);
+	g_clear_error (&error);
+	hello = pk_backend_protocol_parse_hello (
+	    "{\"ev\":\"hello\",\"protocol\":1,\"roles\":[],"
+	    "\"transaction_flags\":[\"fly\"],\"parallel\":false}",
 	    &error);
 	g_assert_error (error, PK_JSON_ERROR, PK_JSON_ERROR_INVALID);
 	g_clear_error (&error);
@@ -1666,6 +1701,14 @@ pk_test_spawn_module_func (void)
 	mime_types = pk_backend_get_mime_types (backend);
 	g_assert_cmpstr (mime_types[0], ==, "application/x-test");
 	g_assert_null (mime_types[1]);
+
+	/* only the transaction flags the helper lists, and "none" */
+	g_assert_cmpuint (pk_backend_get_transaction_flags (backend),
+			  ==,
+			  pk_bitfield_from_enums (PK_TRANSACTION_FLAG_ENUM_NONE,
+						  PK_TRANSACTION_FLAG_ENUM_SIMULATE,
+						  PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED,
+						  -1));
 
 	/* a query: two batches of packages, progress, status */
 	job = pk_test_spawn_module_job_new (conf, backend);

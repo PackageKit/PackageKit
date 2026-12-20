@@ -46,6 +46,20 @@ Guide to porting backends from 1.x to 2.0
    looks up or calls the per-role pk_backend_foo() entry points; both
    pk_backend_run_job() and pk_backend_get_roles() are mandatory.
 
+ * The daemon refuses transaction flags the backend does not handle. Compiled
+   backends may export pk_backend_get_transaction_flags() and return a
+   bitfield of the flags they honour. Without it the backend is taken to
+   handle PK_BACKEND_TRANSACTION_FLAGS_COMMON, which is every flag except
+   those that ask for something to be prepared instead of being done, like
+   only-download: a backend that ignores such a flag would change the system
+   right away. A backend that supports only-download therefore has to say so:
+
+     return PK_BACKEND_TRANSACTION_FLAGS_COMMON |
+            pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+
+   Spawned backends list theirs as `transaction_flags` in `hello`, the Python
+   module has a class attribute of that name.
+
  * pk_update_detail_new_full() takes one GPtrArray of PkIssue in place of the
    vendor_urls, bugzilla_urls and cve_urls arrays. Each PkIssue has a kind
    (generic tracker entry, CVE or advisory), a URL and an optional ID and

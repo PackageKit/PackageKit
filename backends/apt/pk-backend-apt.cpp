@@ -988,6 +988,11 @@ void pk_backend_run_job(PkBackend *backend, PkBackendJob *job)
     }
 }
 
+PkBitfield pk_backend_get_transaction_flags(PkBackend *backend)
+{
+    return PK_BACKEND_TRANSACTION_FLAGS_COMMON | pk_bitfield_value(PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD);
+}
+
 PkBitfield pk_backend_get_roles(PkBackend *backend)
 {
     PkBitfield roles;
