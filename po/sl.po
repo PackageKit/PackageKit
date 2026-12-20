@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-12 08:28+0100\n"
-"PO-Revision-Date: 2026-12-18 21:51+0000\n"
+"PO-Revision-Date: 2026-12-20 23:51+0000\n"
 "Last-Translator: Martin Srebotnjak <filmsi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovenian <https://hosted.weblate.org/projects/packagekit/translations/sl/>\n"
 "Language: sl\n"
@@ -311,13 +311,12 @@ msgstr "Sistem je uspešno popravljen"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1057
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "Prekliči vsa opravila upravljanja paketov, ki so v čakalni vrsti za vse uporabnike, in poskrbi, da se prikriti proces zaključi, takoj ko bodo trenutna opravila končana."
 
 #: client/pkgc-manage.c:1067
-#, fuzzy, c-format
-#| msgid "Failed to load the backend: %s"
+#, c-format
 msgid "Failed to make the daemon yield: %s"
-msgstr "Nalaganje zaledja je spodletelo: %s"
+msgstr "Prikritemu procesu ni bilo mogoče vsiliti sprostitve nadzora: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
 #: client/pkgc-manage.c:1087
@@ -367,7 +366,7 @@ msgstr "Popravi sistem upravljanja paketov"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1150
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "Ustavi vsa čakajoča opravila in zapri prikriti proces"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1198,7 +1197,7 @@ msgstr "Ustavi vsa programska opravila in ustavi delovanje"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "Za zaustavitev vseh čakajočih opravil upravljanja paketov vseh uporabnikov in za zaustavitev prikritega procesa za upravljanje je potrebna overitev"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1840,7 +1839,7 @@ msgstr "Pridobivanje ponudbe"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1192
 msgid "Trusting signing key"
-msgstr ""
+msgstr "Ključ za podpisovanje je vreden zaupanja"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1196
