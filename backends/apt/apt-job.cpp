@@ -134,9 +134,12 @@ bool AptJob::init(gchar **localDebs)
     m_cache = std::make_unique<AptCacheFile>(m_job);
     if (localDebs) {
         PkBitfield flags = pk_backend_job_get_transaction_flags(m_job);
-        if (pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
-            // We are NOT simulating and have untrusted packages
-            // fail the transaction.
+        if (role == PK_ROLE_ENUM_INSTALL_FILES && !simulate
+            && !pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
+            // Local packages are never trusted, and the client did not
+            // allow untrusted ones: fail the transaction. A simulation
+            // carries on and reports them as untrusted instead, and just
+            // reading details from the files is always fine.
             pk_backend_job_error_code(
                 m_job,
                 PK_ERROR_ENUM_CANNOT_INSTALL_REPO_UNSIGNED,
@@ -1621,9 +1624,9 @@ bool AptJob::checkTrusted(pkgAcquire &fetcher, PkBitfield flags)
         emitPackages(untrusted, PK_FILTER_ENUM_NONE, PK_INFO_ENUM_UNTRUSTED);
 
         return true;
-    } else if (pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
-        // We are NOT simulating and have untrusted packages
-        // fail the transaction.
+    } else if (!pk_bitfield_contain(flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
+        // We are NOT simulating and have untrusted packages which the
+        // client did not allow, fail the transaction.
         pk_backend_job_error_code(
             m_job,
             PK_ERROR_ENUM_CANNOT_INSTALL_REPO_UNSIGNED,
@@ -1634,7 +1637,7 @@ bool AptJob::checkTrusted(pkgAcquire &fetcher, PkBitfield flags)
         return false;
     } else {
         // We are NOT simulating and have untrusted packages
-        // But the user didn't set ONLY_TRUSTED flag
+        // But the client set the ALLOW_UNTRUSTED flag
         g_debug("Authentication warning overridden.\n");
         return true;
     }

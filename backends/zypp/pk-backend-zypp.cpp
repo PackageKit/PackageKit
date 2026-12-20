@@ -1726,7 +1726,7 @@ zypp_perform_execution (PkBackendJob *job, ZYpp::Ptr zypp, PerformType type, gbo
 			policy.downloadMode (DownloadInHeaps);
 
 		policy.syncPoolAfterCommit (true);
-		if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED))
+		if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED))
 			policy.rpmNoSignature(true);
 
 		ZYppCommitResult result = zypp->commit (policy);

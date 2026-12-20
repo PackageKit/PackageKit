@@ -410,7 +410,7 @@
     <!--*********************************************************************-->
     <!--
       InstallFiles:
-      @transaction_flags: If the transaction is only allowed to install trusted files. Unsigned files should not be installed if this parameter is `TRUE`.
+      @transaction_flags: If the transaction should be simulated, and whether it may install files that are not trusted.
       @full_paths: An array of full path and filenames to packages.
 
       This method installs local package files onto the local system.
@@ -426,14 +426,15 @@
       When simulating, they should be `install`, `update`, `remove`,
       `reinstall`, `downgrade` or `obsolete` instead.
 
-      Callers need the org.freedesktop.packagekit.localinstall-untrusted
-      permission.
+      Callers need the org.freedesktop.packagekit.package-install
+      authorization.
 
       Notes on `transaction_flags`:
 
-      If this method is can only install trusted files, and the files are
-      unsigned, then the backend will send a
-      `ErrorCode(missing-gpg-signature)`.
+      Without `allow-untrusted`, a file that is not trusted makes the
+      transaction fail, for example with `ErrorCode(missing-gpg-signature)`
+      if it is not signed. See `InstallPackages` for how a client deals with
+      that.
     -->
     <method name="InstallFiles">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
@@ -444,7 +445,7 @@
     <!--*********************************************************************-->
     <!--
       InstallPackages:
-      @transaction_flags: If the transaction is only allowed to install trusted packages. Unsigned packages should not be installed if this transaction_flags has `ONLY_TRUSTED`.
+      @transaction_flags: If the transaction should be simulated or prepared, and whether it may install packages that are not trusted.
       @package_ids: An array of package IDs.
 
       This method installs new packages on the local system.
@@ -461,14 +462,23 @@
       When simulating, they should be `install`, `update`, `remove`,
       `reinstall`, `downgrade` or `obsolete` instead.
 
-      Callers need the org.freedesktop.packagekit.install-untrusted
-      permission.
+      Callers need the org.freedesktop.packagekit.package-install
+      authorization.
 
       Notes on `transaction_flags`:
 
-      If this method is can only install trusted packages, and the packages
-      are unsigned, then the backend will send a
-      `ErrorCode(missing-gpg-signature)`.
+      Only trusted packages are installed by default, which usually means
+      packages that are signed with a key the package manager trusts. If a
+      package is not trusted, the transaction fails with an error that says
+      so, like `ErrorCode(missing-gpg-signature)`, and `Finished` reports the
+      `need-untrusted` exit status. A client can then ask the user whether to
+      go on anyway, and repeat the call with the `allow-untrusted` flag to
+      have such packages installed as well.
+
+      With `allow-untrusted`, callers need the
+      org.freedesktop.packagekit.package-install-untrusted authorization in
+      place of the one for installing trusted packages. The flag has the same
+      meaning for every method that can install packages.
     -->
     <method name="InstallPackages">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
@@ -794,7 +804,7 @@
     <!--*********************************************************************-->
     <!--
       UpdatePackages:
-      @transaction_flags: If the transaction is only allowed to update to trusted packages. Unsigned packages should not be installed if this transaction_flags has `ONLY_TRUSTED`.
+      @transaction_flags: If the transaction should be simulated or prepared, and whether it may update to packages that are not trusted.
       @package_ids: An array of package IDs.
 
       This method updates existing packages on the local system.
@@ -812,9 +822,11 @@
 
       Notes on `transaction_flags`:
 
-      If this method is can only update trusted packages, and the packages are
-      unsigned, then the backend will send a
-      `ErrorCode(missing-gpg-signature)`.
+      Without `allow-untrusted`, an update that is not trusted makes the
+      transaction fail, for example with `ErrorCode(missing-gpg-signature)`
+      if it is not signed. With the flag, callers need the
+      org.freedesktop.packagekit.package-install-untrusted authorization
+      instead, see `InstallPackages`.
 
       With `autoremove`, packages that were installed as dependencies and are
       no longer required by anything after the update are removed as well. A
@@ -824,12 +836,14 @@
       downloaded, and once the transaction has succeeded they are scheduled to
       be applied offline, in place of whatever was scheduled before, see the
       `Scheduled` property of `org.freedesktop.packagekit1.Offline`. They are
-      applied on reboot with the `only-trusted` and `autoremove` flags of this
-      transaction.
+      applied on reboot with the `allow-untrusted` and `autoremove` flags of
+      this transaction. Nobody can be asked at that point, so an update that
+      was scheduled without `allow-untrusted` fails if one of its packages
+      turns out not to be trusted.
 
       Scheduling needs its own authorization, the action
       org.freedesktop.packagekit.schedule-offline-update, and not the one for
-      updating right away. Without `only-trusted`, we require authorization
+      updating right away. With `allow-untrusted`, we require authorization
       to install untrusted packages as well.
 
       With `only-download`, the updates are only downloaded to the cache of the
@@ -865,7 +879,7 @@
     <!--*********************************************************************-->
     <!--
       UpgradeSystem:
-      @transaction_flags: If this method can only install trusted packages, and the packages are unsigned, then the backend will send a `ErrorCode(missing-gpg-signature)`.
+      @transaction_flags: Without `allow-untrusted`, a package that is not trusted makes the transaction fail, for example with `ErrorCode(missing-gpg-signature)` if it is not signed. With the flag, callers need the org.freedesktop.packagekit.package-install-untrusted authorization on top of the one for the upgrade, see `InstallPackages`.
         With `schedule-offline` nothing is changed now: the upgrade is downloaded and then scheduled to be applied offline, as described for `UpdatePackages`. This needs the action org.freedesktop.packagekit.schedule-offline-upgrade.
         With `only-download` the upgrade is only downloaded, which schedules nothing.
         With `autoremove`, packages that were installed as dependencies and are no longer required by anything after the upgrade are removed as well; a backend that cannot do this ignores the flag.
@@ -896,7 +910,7 @@
     <!--*********************************************************************-->
     <!--
       RepairSystem:
-      @transaction_flags: If the transaction is only allowed to install trusted packages. Unsigned packages should not be installed if this transaction_flags has `ONLY_TRUSTED`.
+      @transaction_flags: If the transaction should be simulated, and whether it may install packages that are not trusted.
 
       This method recovers the package management system from e.g. unsatisfied
       dependencies of installed packages.
@@ -906,9 +920,11 @@
 
       Notes on `transaction_flags`:
 
-      If this method is can only install trusted packages, and the packages
-      are unsigned, then the backend will send a
-      `ErrorCode(missing-gpg-signature)`.
+      Without `allow-untrusted`, a package that is not trusted makes the
+      transaction fail, for example with `ErrorCode(missing-gpg-signature)`
+      if it is not signed. With the flag, callers need the
+      org.freedesktop.packagekit.package-install-untrusted authorization on
+      top of the one for repairing the system, see `InstallPackages`.
     -->
     <method name="RepairSystem">
       <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>

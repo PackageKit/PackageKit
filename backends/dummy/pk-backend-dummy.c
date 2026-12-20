@@ -852,8 +852,8 @@ backend_install_packages (PkBackend *backend,
 	if ((g_strcmp0 (package_ids[0], "foobar;1.1.0;i386;debian;") != 0) &&
 	    (g_strcmp0 (package_ids[0], "libawesome;42;i386;debian;") != 0)) {
 		if (priv->use_trusted &&
-		    pk_bitfield_contain (transaction_flags,
-					 PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
+		    !pk_bitfield_contain (transaction_flags,
+					  PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
 			pk_backend_job_error_code (job,
 						   PK_ERROR_ENUM_CANNOT_INSTALL_REPO_UNSIGNED,
 						   "Can't install as untrusted");
@@ -1515,7 +1515,7 @@ backend_update_packages (PkBackend *backend,
 	const gchar *frontend_socket = NULL;
 	g_autoptr(GSocketAddress) address = NULL;
 
-	/* FIXME: support only_trusted */
+	/* FIXME: support allow_untrusted */
 	role = pk_backend_job_get_role (job);
 	if (role == PK_ROLE_ENUM_UPDATE_PACKAGES && priv->use_gpg && !priv->has_signature) {
 		pk_backend_job_signing_key_required (
@@ -1630,7 +1630,7 @@ backend_update_packages (PkBackend *backend,
 			return;
 		}
 
-		/* FIXME: support only_trusted */
+		/* FIXME: support allow_untrusted */
 		pk_backend_job_require_restart (job,
 						PK_RESTART_ENUM_SYSTEM,
 						"kernel;2.6.23-0.115.rc3.git1.fc8;i386;;installed");

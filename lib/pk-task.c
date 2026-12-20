@@ -48,7 +48,7 @@ struct _PkTaskPrivate
 	GHashTable *gtasks; /* uint, GTask* */
 	gboolean simulate;
 	gboolean only_download;
-	gboolean only_trusted;
+	gboolean allow_untrusted;
 	gboolean allow_reinstall;
 	gboolean allow_downgrade;
 	gboolean purge;
@@ -58,7 +58,7 @@ enum {
 	PROP_0,
 	PROP_SIMULATE,
 	PROP_ONLY_DOWNLOAD,
-	PROP_ONLY_TRUSTED,
+	PROP_ALLOW_UNTRUSTED,
 	PROP_ALLOW_REINSTALL,
 	PROP_ALLOW_DOWNGRADE,
 	PROP_PURGE,
@@ -440,9 +440,9 @@ pk_task_simulate_ready_cb (GObject *source_object, GAsyncResult *res, gpointer u
 	/* get exit code */
 	state->exit_enum = pk_results_get_exit_code (state->results);
 	if (state->exit_enum == PK_EXIT_ENUM_NEED_UNTRUSTED) {
-		g_debug ("retrying with !only-trusted");
-		pk_bitfield_remove (state->transaction_flags,
-				    PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+		g_debug ("retrying with allow-untrusted");
+		pk_bitfield_add (state->transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 		/* retry this */
 		pk_task_do_async_simulate_action (g_steal_pointer (&gtask));
 		return;
@@ -460,12 +460,12 @@ pk_task_simulate_ready_cb (GObject *source_object, GAsyncResult *res, gpointer u
 	sack = pk_results_get_package_sack (state->results);
 
 	/* if we did a simulate and we got a message that a package was untrusted,
-	 * there's no point trying to do the action with only-trusted */
+	 * there is no point trying to do the action without allow-untrusted */
 	untrusted_sack = pk_package_sack_filter_by_info (sack, PK_INFO_ENUM_UNTRUSTED);
 	if (pk_package_sack_get_size (untrusted_sack) > 0) {
-		g_debug ("we got an untrusted message, so skipping only-trusted");
-		pk_bitfield_remove (state->transaction_flags,
-				    PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+		g_debug ("we got an untrusted message, so setting allow-untrusted");
+		pk_bitfield_add (state->transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 	}
 
 	/* remove all the packages we want to ignore */
@@ -988,8 +988,8 @@ pk_task_ready_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
 
 	/* need untrusted */
 	if (state->exit_enum == PK_EXIT_ENUM_NEED_UNTRUSTED) {
-		pk_bitfield_remove (state->transaction_flags,
-				    PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+		pk_bitfield_add (state->transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 
 		/* running non-interactive */
 		if (!interactive) {
@@ -1136,7 +1136,7 @@ pk_task_install_packages_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_INSTALL_PACKAGES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	if (priv->allow_reinstall) {
 		pk_bitfield_add (state->transaction_flags,
 				 PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL);
@@ -1197,7 +1197,7 @@ pk_task_update_packages_async (PkTask *task,
 	/* save state */
 	state = g_slice_new0 (PkTaskState);
 	state->role = PK_ROLE_ENUM_UPDATE_PACKAGES;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->package_ids = g_strdupv (package_ids);
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
@@ -1253,7 +1253,7 @@ pk_task_upgrade_system_async (PkTask *task,
 	/* save state */
 	state = g_slice_new0 (PkTaskState);
 	state->role = PK_ROLE_ENUM_UPGRADE_SYSTEM;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->upgrade_id = g_strdup (upgrade_id);
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
@@ -1373,11 +1373,11 @@ pk_task_install_files_async (PkTask *task,
 	/* save state */
 	state = g_slice_new0 (PkTaskState);
 	state->role = PK_ROLE_ENUM_INSTALL_FILES;
-	if (priv->only_trusted)
-		state->transaction_flags = pk_bitfield_value (
-		    PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
-	else
-		state->transaction_flags = 0;
+	state->transaction_flags = 0;
+	if (priv->allow_untrusted) {
+		pk_bitfield_add (state->transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
+	}
 	state->files = g_strdupv (files);
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
@@ -1434,7 +1434,7 @@ pk_task_resolve_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_RESOLVE;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 
 	if (priv->allow_downgrade)
 		pk_bitfield_add (state->transaction_flags,
@@ -1494,7 +1494,7 @@ pk_task_search_names_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_SEARCH_NAME;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->values = g_strdupv (values);
 	state->request = pk_task_generate_request_id ();
@@ -1547,7 +1547,7 @@ pk_task_search_details_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_SEARCH_DETAILS;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->values = g_strdupv (values);
 	state->request = pk_task_generate_request_id ();
@@ -1600,7 +1600,7 @@ pk_task_search_groups_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_SEARCH_GROUP;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->values = g_strdupv (values);
 	state->request = pk_task_generate_request_id ();
@@ -1653,7 +1653,7 @@ pk_task_search_files_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_SEARCH_FILE;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->values = g_strdupv (values);
 	state->request = pk_task_generate_request_id ();
@@ -1705,7 +1705,7 @@ pk_task_get_details_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_DETAILS;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->package_ids = g_strdupv (package_ids);
 	state->request = pk_task_generate_request_id ();
 
@@ -1756,7 +1756,7 @@ pk_task_get_update_detail_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_UPDATE_DETAIL;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->package_ids = g_strdupv (package_ids);
 	state->request = pk_task_generate_request_id ();
 
@@ -1809,7 +1809,7 @@ pk_task_download_packages_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_DOWNLOAD_PACKAGES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->package_ids = g_strdupv (package_ids);
 	state->directory = g_strdup (directory);
 	state->request = pk_task_generate_request_id ();
@@ -1860,7 +1860,7 @@ pk_task_get_updates_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_UPDATES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->request = pk_task_generate_request_id ();
 
@@ -1915,7 +1915,7 @@ pk_task_get_dependencies_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_DEPENDENCIES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->package_ids = g_strdupv (package_ids);
 	state->recursive = recursive;
@@ -1967,7 +1967,7 @@ pk_task_get_packages_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_PACKAGES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->request = pk_task_generate_request_id ();
 
@@ -2022,7 +2022,7 @@ pk_task_get_dependents_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_DEPENDENTS;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->package_ids = g_strdupv (package_ids);
 	state->recursive = recursive;
@@ -2076,7 +2076,7 @@ pk_task_what_provides_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_WHAT_PROVIDES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->values = g_strdupv (values);
 	state->request = pk_task_generate_request_id ();
@@ -2128,7 +2128,7 @@ pk_task_get_files_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_FILES;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->package_ids = g_strdupv (package_ids);
 	state->request = pk_task_generate_request_id ();
 
@@ -2178,7 +2178,7 @@ pk_task_refresh_cache_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_REFRESH_CACHE;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->force = force;
 	state->request = pk_task_generate_request_id ();
 
@@ -2228,7 +2228,7 @@ pk_task_get_repo_list_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_GET_REPO_LIST;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->filters = filters;
 	state->request = pk_task_generate_request_id ();
 
@@ -2280,7 +2280,7 @@ pk_task_repo_enable_async (PkTask *task,
 	state->role = PK_ROLE_ENUM_REPO_ENABLE;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->repo_id = g_strdup (repo_id);
 	state->enabled = enabled;
 	state->request = pk_task_generate_request_id ();
@@ -2328,7 +2328,7 @@ pk_task_repair_system_async (PkTask *task,
 	/* save state */
 	state = g_slice_new0 (PkTaskState);
 	state->role = PK_ROLE_ENUM_REPAIR_SYSTEM;
-	state->transaction_flags = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	state->transaction_flags = 0;
 	state->progress_callback = progress_callback;
 	state->progress_user_data = progress_user_data;
 	state->request = pk_task_generate_request_id ();
@@ -2466,47 +2466,55 @@ pk_task_get_only_download (PkTask *task)
 }
 
 /**
- * pk_task_set_only_trusted:
+ * pk_task_set_allow_untrusted:
  * @task: a valid #PkTask instance
- * @only_trusted: %TRUE to allow only authenticated packages
+ * @allow_untrusted: %TRUE to install local files without trying a trusted-only install first
  *
- * If only authenticated packages should be allowed in the
- * transaction.
+ * Sets if untrusted packages are allowed right away when installing local
+ * files with pk_task_install_files_async().
  *
- * Since: 0.9.5
+ * This only affects installing local files. Every other transaction always
+ * starts out allowing only trusted packages. If that is not enough, the task
+ * repeats it with untrusted packages allowed, after asking the untrusted
+ * question, or after the simulate question if the simulation already reported
+ * untrusted packages. A non-interactive task does not ask. With this set to
+ * %FALSE, a file installation goes through that same procedure.
+ *
+ * Since: 2.0.0
  **/
 void
-pk_task_set_only_trusted (PkTask *task, gboolean only_trusted)
+pk_task_set_allow_untrusted (PkTask *task, gboolean allow_untrusted)
 {
 	PkTaskPrivate *priv = GET_PRIVATE(task);
 
 	g_return_if_fail (PK_IS_TASK (task));
 
-	if (priv->only_trusted == only_trusted)
+	if (priv->allow_untrusted == allow_untrusted)
 		return;
 
-	priv->only_trusted = only_trusted;
-	g_object_notify_by_pspec (G_OBJECT(task), obj_properties[PROP_ONLY_TRUSTED]);
+	priv->allow_untrusted = allow_untrusted;
+	g_object_notify_by_pspec (G_OBJECT(task), obj_properties[PROP_ALLOW_UNTRUSTED]);
 }
 
 /**
- * pk_task_get_only_trusted:
+ * pk_task_get_allow_untrusted:
  * @task: a valid #PkTask instance
  *
- * Gets if we allow only authenticated packages in the transaction.
+ * Gets if untrusted packages are allowed right away when installing local
+ * files. See pk_task_set_allow_untrusted() for what this does and does not affect.
  *
- * Return value: %TRUE if we allow only authenticated packages
+ * Return value: %TRUE if local files are installed without trying a trusted-only install first
  *
- * Since: 0.9.5
+ * Since: 2.0.0
  **/
 gboolean
-pk_task_get_only_trusted (PkTask *task)
+pk_task_get_allow_untrusted (PkTask *task)
 {
 	PkTaskPrivate *priv = GET_PRIVATE(task);
 
 	g_return_val_if_fail (PK_IS_TASK (task), FALSE);
 
-	return priv->only_trusted;
+	return priv->allow_untrusted;
 }
 
 /**
@@ -2655,8 +2663,8 @@ pk_task_get_property (GObject *object, guint prop_id, GValue *value, GParamSpec 
 	case PROP_ONLY_DOWNLOAD:
 		g_value_set_boolean (value, priv->only_download);
 		break;
-	case PROP_ONLY_TRUSTED:
-		g_value_set_boolean (value, priv->only_trusted);
+	case PROP_ALLOW_UNTRUSTED:
+		g_value_set_boolean (value, priv->allow_untrusted);
 		break;
 	case PROP_ALLOW_REINSTALL:
 		g_value_set_boolean (value, priv->allow_reinstall);
@@ -2689,8 +2697,8 @@ pk_task_set_property (GObject *object, guint prop_id, const GValue *value, GPara
 	case PROP_ONLY_DOWNLOAD:
 		priv->only_download = g_value_get_boolean (value);
 		break;
-	case PROP_ONLY_TRUSTED:
-		priv->only_trusted = g_value_get_boolean (value);
+	case PROP_ALLOW_UNTRUSTED:
+		priv->allow_untrusted = g_value_get_boolean (value);
 		break;
 	case PROP_ALLOW_REINSTALL:
 		priv->allow_reinstall = g_value_get_boolean (value);
@@ -2747,18 +2755,22 @@ pk_task_class_init (PkTaskClass *klass)
 								       G_PARAM_STATIC_STRINGS);
 
 	/**
-	 * PkTask:only-trusted:
+	 * PkTask:allow-untrusted:
 	 *
-         * %TRUE if only authenticated packages should be allowed in the transaction.
-         *
-	 * Since: 0.9.5
+	 * %TRUE if untrusted packages should be allowed right away when installing
+	 * local files, instead of trying a trusted-only install first.
+	 *
+	 * This only affects pk_task_install_files_async(), see
+	 * pk_task_set_allow_untrusted() for what happens otherwise.
+	 *
+	 * Since: 2.0.0
 	 */
-	obj_properties[PROP_ONLY_TRUSTED] = g_param_spec_boolean ("only-trusted",
-								  NULL,
-								  NULL,
-								  TRUE,
-								  G_PARAM_READWRITE |
-								      G_PARAM_STATIC_STRINGS);
+	obj_properties[PROP_ALLOW_UNTRUSTED] = g_param_spec_boolean ("allow-untrusted",
+								     NULL,
+								     NULL,
+								     FALSE,
+								     G_PARAM_READWRITE |
+									 G_PARAM_STATIC_STRINGS);
 
 	/**
 	 * PkTask:allow-reinstall:

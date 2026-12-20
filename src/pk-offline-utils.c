@@ -857,7 +857,7 @@ pk_offline_do_schedule (PkOfflineKind kind,
  * @upgrade_id: (nullable): the system upgrade, for %PK_OFFLINE_KIND_UPGRADE
  * @transaction_flags: the flags of the transaction that has downloaded it. Those
  * in %PK_OFFLINE_TRANSACTION_FLAGS are kept, and the offline update helper
- * applies the update with them. Without %PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED it
+ * applies the update with them. With %PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED it
  * may install packages that are not trusted, the caller has to be authorized
  * for that.
  * @apply_mode: how systemd should enter update mode for a registered update

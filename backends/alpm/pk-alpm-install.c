@@ -75,7 +75,7 @@ void
 pk_alpm_install_files_thread (PkBackendJob *job, GVariant* params, gpointer p)
 {
 	PkBackend *backend = pk_backend_job_get_backend (job);
-	gboolean only_trusted;
+	gboolean allow_untrusted;
 	g_autoptr(GVariant) handles = NULL;
 	g_auto(GStrv) full_paths = NULL;
 	PkBitfield flags;
@@ -88,9 +88,9 @@ pk_alpm_install_files_thread (PkBackendJob *job, GVariant* params, gpointer p)
 		pk_backend_job_error_code (job, PK_ERROR_ENUM_INVALID_PACKAGE_FILE, "%s", error->message);
 		return;
 	}
-	only_trusted = pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	allow_untrusted = pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 
-	if (!only_trusted && !pk_alpm_disable_signatures (backend, &error))
+	if (allow_untrusted && !pk_alpm_disable_signatures (backend, &error))
 		goto out;
 
 	/* ONLY_DOWNLOAD must fetch missing dependencies without installing the
@@ -113,7 +113,7 @@ pk_alpm_install_files_thread (PkBackendJob *job, GVariant* params, gpointer p)
 out:
 	pk_alpm_transaction_end (job, (error == NULL) ? &error : NULL);
 
-	if (!only_trusted) {
+	if (allow_untrusted) {
 		GError **e = (error == NULL) ? &error : NULL;
 		pk_alpm_enable_signatures (backend, e);
 	}

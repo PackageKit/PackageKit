@@ -751,13 +751,13 @@ typedef enum {
  * PkTransactionFlagEnum:
  * @PK_TRANSACTION_FLAG_ENUM_NONE: No transaction flag
  * @PK_TRANSACTION_FLAG_ENUM_SIMULATE: Simulate transaction
- * @PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED: Only allow trusted packages
  * @PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD: Only download packages
  * @PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS: When removing packages, remove ones depending on them, instead of failing
  * @PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE: When removing or updating packages, or upgrading the system, also remove auto-installed dependencies that became unused
  * @PK_TRANSACTION_FLAG_ENUM_PURGE: Also remove residual data of packages that get removed
- * @PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL: Exclusively allow package reinstallation
+ * @PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED: Allow untrusted packages in the transaction
  * @PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL: Allow package reinstallation
+ * @PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL: Exclusively allow package reinstallation
  * @PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE: Allow packages to be downgraded
  * @PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE: Change nothing now, but download everything and schedule the update or system upgrade to be applied offline
  *
@@ -766,13 +766,13 @@ typedef enum {
 typedef enum {
 	PK_TRANSACTION_FLAG_ENUM_NONE,		    /* Since: 0.8.1 */
 	PK_TRANSACTION_FLAG_ENUM_SIMULATE,	    /* Since: 0.8.1 */
-	PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED,	    /* Since: 0.8.1 */
 	PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD,	    /* Since: 0.8.1 */
 	PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS, /* Since: 2.0.0 */
 	PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE,	    /* Since: 2.0.0 */
 	PK_TRANSACTION_FLAG_ENUM_PURGE,		    /* Since: 2.0.0 */
-	PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL,    /* Since: 1.0.2 */
+	PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED,   /* Since: 2.0.0 */
 	PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL,   /* Since: 1.0.2 */
+	PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL,    /* Since: 1.0.2 */
 	PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE,   /* Since: 1.0.2 */
 	PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE,  /* Since: 2.0.0 */
 	/*< private >*/

@@ -311,8 +311,8 @@ class PackageKitPortageMixin(object):
     def _is_allow_reinstall(self, transaction_flags):
         return self._has_flag(transaction_flags, pkb.TRANSACTION_FLAG_ALLOW_REINSTALL)
 
-    def _is_only_trusted(self, transaction_flags):
-        return self._has_flag(transaction_flags, pkb.TRANSACTION_FLAG_ONLY_TRUSTED)
+    def _is_allow_untrusted(self, transaction_flags):
+        return self._has_flag(transaction_flags, pkb.TRANSACTION_FLAG_ALLOW_UNTRUSTED)
 
     def _is_simulate(self, transaction_flags):
         return self._has_flag(transaction_flags, pkb.TRANSACTION_FLAG_SIMULATE)
@@ -1587,14 +1587,14 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
 
     def install_packages(self, transaction_flags, pkgs):
 
-        only_trusted = self._is_only_trusted(transaction_flags)
+        allow_untrusted = self._is_allow_untrusted(transaction_flags)
         simulate = self._is_simulate(transaction_flags)
         only_download = self._is_only_download(transaction_flags)
         allow_downgrade = self._is_allow_downgrade(transaction_flags)
         allow_reinstall = self._is_allow_reinstall(transaction_flags)
 
         return self._install_packages(
-            only_trusted,
+            allow_untrusted,
             pkgs,
             simulate=simulate,
             only_download=only_download,
@@ -1604,7 +1604,7 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
 
     def _install_packages(
         self,
-        only_trusted,
+        allow_untrusted,
         pkgs,
         simulate=False,
         only_download=False,
@@ -1643,7 +1643,8 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
         if not cpv_list:
             return
 
-        if only_trusted:
+        # nothing we install is verified, so it all counts as untrusted
+        if not allow_untrusted:
             self.error(
                 pkb.ERROR_MISSING_GPG_SIGNATURE,
                 "Portage backend does not support GPG signature verification",
@@ -2290,15 +2291,12 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
 
     def update_packages(self, transaction_flags, pkgs):
 
-        only_trusted = self._is_only_trusted(transaction_flags)
         simulate = self._is_simulate(transaction_flags)
         only_download = self._is_only_download(transaction_flags)
 
-        return self._update_packages(
-            only_trusted, pkgs, simulate=simulate, only_download=only_download
-        )
+        return self._update_packages(pkgs, simulate=simulate, only_download=only_download)
 
-    def _update_packages(self, only_trusted, pkgs, simulate=False, only_download=False):
+    def _update_packages(self, pkgs, simulate=False, only_download=False):
         # TODO: manage errors
         # TODO: manage config file updates
         # TODO: every updated pkg should emit self.package()
@@ -2319,9 +2317,6 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
 
         if not cpv_list:
             return
-
-        if only_trusted:
-            pass
 
         myopts = {}
 

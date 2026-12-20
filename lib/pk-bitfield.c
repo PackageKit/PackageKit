@@ -318,7 +318,7 @@ pk_filter_bitfield_from_string (const gchar *filters)
  *
  * Converts a enumerated type bitfield to its text representation
  *
- * Return value: the enumerated constant value, e.g. "only-trusted;simulate"
+ * Return value: the enumerated constant value, e.g. "simulate;allow-untrusted"
  *
  * Since: 0.8.1
  **/
@@ -354,7 +354,7 @@ pk_transaction_flag_bitfield_to_string (PkBitfield transaction_flags)
 
 /**
  * pk_transaction_flag_bitfield_from_string:
- * @transaction_flags: the enumerated constant value, e.g. "only-trusted;simulate"
+ * @transaction_flags: the enumerated constant value, e.g. "simulate;allow-untrusted"
  *
  * Converts text representation to its enumerated type bitfield, or 0 for invalid
  *

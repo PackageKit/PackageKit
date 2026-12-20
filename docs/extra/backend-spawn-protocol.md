@@ -78,7 +78,7 @@ is a failure that should never happen:
 - Messages about a job carry `job`, an opaque string chosen by the daemon
   and unique for the lifetime of the helper process.
 - Enum values are the strings from `lib/pk-enum.c` (`"search-name"`, `"installed"`,
-  `"~devel"`, `"only-trusted"`, ...). Unknown sizes are `null`.
+  `"~devel"`, `"allow-untrusted"`, ...). Unknown sizes are `null`.
 - Receivers ignore unknown keys.
 - From the helper, a line that is not a JSON object with `ev`, or a known
   event with a missing or mistyped field or an unknown enum value, is a
@@ -184,7 +184,7 @@ Sent only while idle. The helper releases its resources and exits with 0.
  "roles":["search-name","resolve","install-packages","get-updates"],
  "filters":["installed","devel","free","newest"],"groups":["games","system"],
  "mime_types":["application/x-tar"],
- "transaction_flags":["simulate","only-trusted","only-download"],"parallel":false}
+ "transaction_flags":["simulate","allow-untrusted","only-download"],"parallel":false}
 ```
 
 | Field                           | Type             | Meaning                                                   |
@@ -199,7 +199,7 @@ Sent only while idle. The helper releases its resources and exits with 0.
 
 The daemon refuses a transaction that carries a flag which is not in `transaction_flags`, so
 a helper never sees a flag it did not list. A helper that leaves the field out is assumed to
-handle the common flags: `simulate`, `only-trusted`, `remove-dependents`, `autoremove`, `purge`,
+handle the common flags: `simulate`, `allow-untrusted`, `remove-dependents`, `autoremove`, `purge`,
 `just-reinstall`, `allow-reinstall` and `allow-downgrade`.
 
 ### 5.2 Progress and state
@@ -358,7 +358,7 @@ Ends the job; later events for the same id are ignored.
 ← {"ev":"status","job":"1","status":"query"}
 ← {"ev":"packages","job":"1","items":[{"package_id":"foo;1.0;x86_64;main;","info":"available","summary":"A foo"}]}
 ← {"ev":"finished","job":"1"}
-→ {"op":"run","job":"2","role":"install-packages","flags":["only-trusted"],"package_ids":["foo;1.0;x86_64;main;"],"ctx":{…}}
+→ {"op":"run","job":"2","role":"install-packages","flags":[],"package_ids":["foo;1.0;x86_64;main;"],"ctx":{…}}
 ← {"ev":"status","job":"2","status":"download"}
 ← {"ev":"package-status","job":"2","package_id":"foo;1.0;x86_64;main;","info":"downloading"}
 ← {"ev":"percentage","job":"2","value":50}

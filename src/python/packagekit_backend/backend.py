@@ -129,7 +129,7 @@ class Backend:
     # system right away, adds it to its own list.
     transaction_flags = (
         'simulate',
-        'only-trusted',
+        'allow-untrusted',
         'remove-dependents',
         'autoremove',
         'purge',

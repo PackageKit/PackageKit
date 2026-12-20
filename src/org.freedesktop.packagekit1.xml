@@ -402,7 +402,7 @@
         `UpgradeSystem`, e.g. `fedora-42`. Only present for a system upgrade.
       - `transaction-flags` (`t`): The transaction flags it will be applied
         with, taken from the transaction that has scheduled it. Only
-        `only-trusted` and `autoremove` can be set.
+        `allow-untrusted` and `autoremove` can be set.
       - `triggered` (`b`): Whether the next boot applies it, see `Trigger`.
       - `action` (`u`): The action enum, what happens once it has been applied.
         Only present if `triggered` is true.

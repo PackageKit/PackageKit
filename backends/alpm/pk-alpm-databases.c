@@ -33,7 +33,7 @@ typedef struct
 } PkBackendRepo;
 
 static gboolean
-pk_alpm_disabled_repos_configure (PkBackend *backend, gboolean only_trusted, GError **error)
+pk_alpm_disabled_repos_configure (PkBackend *backend, gboolean allow_untrusted, GError **error)
 {
 	PkBackendAlpmPrivate *priv = pk_backend_get_user_data (backend);
 	const alpm_list_t *i;
@@ -50,7 +50,7 @@ pk_alpm_disabled_repos_configure (PkBackend *backend, gboolean only_trusted, GEr
 		alpm_siglevel_t level = repo->level;
 		alpm_db_t *db;
 
-		if (!only_trusted) {
+		if (allow_untrusted) {
 			level &= ~ALPM_SIG_PACKAGE;
 			level &= ~ALPM_SIG_DATABASE;
 			level &= ~ALPM_SIG_USE_DEFAULT;
@@ -89,19 +89,19 @@ pk_alpm_add_database (PkBackend *backend, const gchar *name, alpm_list_t *server
 gboolean
 pk_alpm_disable_signatures (PkBackend *backend, GError **error)
 {
-	return pk_alpm_disabled_repos_configure (backend, FALSE, error);
+	return pk_alpm_disabled_repos_configure (backend, TRUE, error);
 }
 
 gboolean
 pk_alpm_enable_signatures (PkBackend *backend, GError **error)
 {
-	return pk_alpm_disabled_repos_configure (backend, TRUE, error);
+	return pk_alpm_disabled_repos_configure (backend, FALSE, error);
 }
 
 gboolean
 pk_alpm_initialize_databases (PkBackend *backend, GError **error)
 {
-	if (!pk_alpm_disabled_repos_configure (backend, TRUE, error))
+	if (!pk_alpm_disabled_repos_configure (backend, FALSE, error))
 		return FALSE;
 
 	return TRUE;

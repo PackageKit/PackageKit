@@ -32,9 +32,7 @@ G_BEGIN_DECLS
 /* The transaction flags an update is applied with when the system is in update
  * mode, the same as for the transaction that has scheduled it. Apart from
  * simulating, nothing else can be combined with scheduling. */
-#define PK_OFFLINE_TRANSACTION_FLAGS                                 \
-	(pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED) | \
-	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
+#define PK_OFFLINE_TRANSACTION_FLAGS (pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE))
 
 /**
  * PkOfflineApplyMode:

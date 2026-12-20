@@ -232,6 +232,8 @@
           - Normal users require admin authentication to upgrade the operating
             system to a new release as this can make the system unbootable or
             stop other applications from working.
+          - If untrusted packages are allowed for the upgrade, user's permission
+            to install untrusted packages will be checked as well.
      -->
     <description>Upgrade the operating system</description>
     <message>Authentication is required to upgrade the operating system</message>
@@ -248,6 +250,8 @@
           - Normal users require admin authentication to repair the system
             since this can make the system unbootable or stop other
             applications from working.
+          - If untrusted packages are allowed for the repair, user's permission
+            to install untrusted packages will be checked as well.
      -->
     <description>Repair System</description>
     <message>Authentication is required to repair the installed software</message>

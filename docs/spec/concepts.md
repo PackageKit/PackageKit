@@ -503,36 +503,48 @@ The user is not given the chance to requeue the transaction as it is a fatal err
 ![](pk-transactions-trusted.png)
 
 In this non-trivial example, a local file install is being attempted.
-First the `InstallFile` is called with the `only_trusted`
-flag set.
-This will fail if the package does not have a valid GPG key, and ordinarily the transaction
-would fail. What the client can do, e.g. using `libpackagekit`, is
-to re-request the `InstallFile` with `non-trusted`.
-This will use a different PolicyKit authentication, and allow the file to succeed.
+A transaction only installs trusted packages unless the client explicitly allows more,
+so `InstallFiles` is first called without the `allow-untrusted` transaction flag.
+If one of the packages is not signed, or its signature can not be verified, the backend
+emits an error such as `missing-gpg-signature` or `bad-gpg-signature` and the transaction
+ends with the exit code `need-untrusted` instead of `failed`.
+Nothing has been installed at this point.
 
-So why do we bother calling `only_trusted` in the first place?
-Well, the only_trusted PolicyKit role can be saved in the gnome-keyring, or could be
-set to the users password as the GPG key is already only_trusted by the user.
-The `non-trusted` action would likely ask for the administrator password,
-and not allowed to be saved. This gives the user the benifit of installing only_trusted local
-files without a password (common case) but requiring something stronger for untrusted or
-unsigned files.
+The exit code tells the client that the same request might succeed if untrusted packages
+were allowed. The client should ask the user whether the package is to be installed anyway,
+and if so, repeat the request in a new transaction with the `allow-untrusted` flag set.
+In `libpackagekit`, `PkTask` does this for you and asks the question using its
+`untrusted_question` virtual function.
+
+So why do we bother with the first attempt at all?
+A transaction with `allow-untrusted` needs the
+`org.freedesktop.packagekit.package-install-untrusted` PolicyKit authorization, which
+by default asks for the administrator password every time and is never retained.
+The authorization for installing trusted packages may be retained for a while, or may be
+granted to some users without asking, depending on the local policy.
+This gives the user the benefit of installing trusted packages with as few password
+prompts as possible (the common case), but requires something stronger for unsigned
+packages or packages from an untrusted source.
+It also means that a client which never sets the flag can not install an untrusted package
+by accident.
+
+The same applies to `InstallPackages` and `UpdatePackages`.
 
 ### Transaction example: Auto Untrusted
 
 ![](pk-transactions-auto-untrusted.png)
 
-If `SimulateInstallPackage` or
-`SimulateInstallFile` is used then the client
-may receive a `INFO_UNTRUSTED` package.
+If the transaction is run with the `simulate` flag first, which needs no authorization,
+then the client may receive a `::Package()` signal with the info `untrusted` for each
+package that would be installed although it is not trusted.
 
-This is used to inform the client that the action would require
-the untrusted authentication type, which means the client does
-not attempt to do `SimulateInstallPackage(only_trusted=TRUE)`
-and only does `SimulateInstallPackage(only_trusted=FALSE)`.
-This ensures the user has to only authenticate once for the
-transaction as the `only_trusted=TRUE` action
-may also require a password.
+This informs the client that the real transaction is going to need the untrusted
+authorization. The client can then skip the attempt without `allow-untrusted`, which could
+only end with `need-untrusted`, and set the flag right away.
+This ensures the user has to authenticate only once for the transaction, as installing
+trusted packages may also require a password.
+As the untrusted packages are known before anything is changed, they can be pointed out to
+the user in the same dialog that confirms the transaction.
 
 ### Transaction example: Trusting a signing key
 

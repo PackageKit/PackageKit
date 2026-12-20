@@ -8,8 +8,18 @@ Guide to porting backends from 1.x to 2.0
    mode. The daemon schedules the update once the job has succeeded. It only
    passes the flag to backends that list it in
    pk_backend_get_transaction_flags(), and the only other flags that come
-   with it are `only-trusted`, `autoremove` and `simulate`. The first two
+   with it are `allow-untrusted`, `autoremove` and `simulate`. The first two
    are passed again when the update is applied.
+
+ * The `only-trusted` transaction flag is gone, its inverse `allow-untrusted`
+   (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED) replaces it. A transaction may
+   now only install trusted packages unless the client asks for more, so
+   every check has to be turned around: where a backend refused unsigned
+   packages, or packages signed with a key that is not trusted, if
+   PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED was set, it now has to refuse them
+   unless PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED is set. Signature checks
+   may only be relaxed when the flag is there. When simulating, report such
+   packages with PK_INFO_ENUM_UNTRUSTED rather than failing, as before.
 
  * Refreshing the cache does not drop a scheduled offline update anymore, as
    the daemon can not know whether there was anything new. The backend has to

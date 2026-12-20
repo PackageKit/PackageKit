@@ -757,7 +757,7 @@ class PackageKitEopkgBackend(pkb.Backend):
     def install_files(self, transaction_flags, inst_files):
         """Installs given package into system"""
 
-        # FIXME: use only_trusted
+        # FIXME: refuse untrusted packages unless allow-untrusted is set
 
         if pkb.TRANSACTION_FLAG_SIMULATE in transaction_flags:
             for f in inst_files:
@@ -805,7 +805,7 @@ class PackageKitEopkgBackend(pkb.Backend):
         self.percentage(0)
         packages = list()
 
-        # FIXME: use only_trusted
+        # FIXME: refuse untrusted packages unless allow-untrusted is set
         for package_id in package_ids:
             package = pkb.split_package_id(package_id)[0]
             if self.installdb.has_package(package):
@@ -1009,7 +1009,7 @@ class PackageKitEopkgBackend(pkb.Backend):
     def update_packages(self, transaction_flags, package_ids):
         """Updates given package to its latest version"""
 
-        # FIXME: use only_trusted
+        # FIXME: refuse untrusted packages unless allow-untrusted is set
         # FIXME: install progress
         self.allow_cancel(True)
         self.percentage(None)

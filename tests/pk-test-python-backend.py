@@ -126,7 +126,7 @@ class PythonBackendTest(unittest.TestCase):
         self.assertEqual(hello['filters'], ['installed'])
         self.assertEqual(hello['groups'], ['system'])
         self.assertEqual(hello['mime_types'], [])
-        self.assertIn('only-trusted', hello['transaction_flags'])
+        self.assertIn('allow-untrusted', hello['transaction_flags'])
         self.assertNotIn('only-download', hello['transaction_flags'])
         self.assertFalse(hello['parallel'])
         self.assertEqual(

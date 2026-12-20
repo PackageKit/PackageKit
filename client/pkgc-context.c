@@ -225,8 +225,8 @@ pkgc_context_apply_settings (PkgcliContext *ctx)
 		      ctx->purge,
 		      "cache-age",
 		      ctx->cache_age,
-		      "only-trusted",
-		      !ctx->allow_untrusted,
+		      "allow-untrusted",
+		      ctx->allow_untrusted,
 		      NULL);
 }
 

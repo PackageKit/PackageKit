@@ -193,7 +193,7 @@ pk_alpm_sync_thread (PkBackendJob* job, GVariant* params, gpointer p)
 	PkBackend *backend = pk_backend_job_get_backend (job);
 	PkBackendAlpmPrivate *priv = pk_backend_get_user_data (backend);
 	PkBitfield flags;
-	gboolean only_trusted;
+	gboolean allow_untrusted;
 	alpm_list_t *i;
 	alpm_list_t *asdeps = NULL, *asexplicit = NULL;
 	alpm_transflag_t alpm_flags = 0;
@@ -201,9 +201,9 @@ pk_alpm_sync_thread (PkBackendJob* job, GVariant* params, gpointer p)
 	g_autoptr(GError) error = NULL;
 
 	g_variant_get (params, "(t^a&s)", &flags, &package_ids);
-	only_trusted = pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED);
+	allow_untrusted = pk_bitfield_contain (flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 
-	if (!only_trusted && !pk_alpm_disable_signatures (backend, &error))
+	if (allow_untrusted && !pk_alpm_disable_signatures (backend, &error))
 		goto out;
 
 	if (p) {
@@ -276,7 +276,7 @@ pk_alpm_sync_thread (PkBackendJob* job, GVariant* params, gpointer p)
 out:
 	pk_alpm_transaction_end (job, (error == NULL) ? &error : NULL);
 
-	if (!only_trusted) {
+	if (allow_untrusted) {
 		GError **e = (error == NULL) ? &error : NULL;
 		pk_alpm_enable_signatures (backend, e);
 	}

@@ -2014,7 +2014,7 @@ pk_client_upgrade_system (PkClient *client,
 /**
  * pk_client_repair_system:
  * @client: a valid #PkClient instance
- * @transaction_flags: if only trusted packages should be installed
+ * @transaction_flags: a transaction type bitfield
  * @cancellable: a #GCancellable or %NULL
  * @progress_callback: (scope call): the function to run when the progress changes
  * @progress_user_data: data to pass to @progress_callback

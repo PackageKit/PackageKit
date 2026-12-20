@@ -701,6 +701,15 @@ static std::optional<TransactionRequest> requestForInstallFiles(PkBackendJob *jo
     request.install = apt->resolveLocalFiles(full_paths);
     for (PkgInfo &pki : request.install)
         pki.mode = InstallMode::Manual;
+
+    // Local packages are never trusted. When simulating we report them as
+    // such instead of failing, so the client knows that it has to set
+    // ALLOW_UNTRUSTED for the real transaction.
+    if (pk_bitfield_contain(request.flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)
+        && !pk_bitfield_contain(request.flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
+        PkgList untrusted = request.install;
+        apt->emitPackages(untrusted, PK_FILTER_ENUM_NONE, PK_INFO_ENUM_UNTRUSTED);
+    }
     return request;
 }
 

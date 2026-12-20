@@ -213,7 +213,7 @@ pkgc_repo_remove (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **arg
 
 	/* Remove repository */
 	pk_client_repo_remove_async (PK_CLIENT (ctx->task),
-				     PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED,
+				     0,	      /* transaction_flags */
 				     argv[1], /* repo_id */
 				     autoremove,
 				     ctx->cancellable,

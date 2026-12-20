@@ -2705,11 +2705,11 @@ pk_transaction_authorize_actions (PkTransaction *transaction, PkRoleEnum role, G
 
 	/* log */
 	syslog (LOG_AUTH | LOG_INFO,
-		"uid %i is trying to obtain %s auth (only_trusted:%i)",
+		"uid %i is trying to obtain %s auth (allow_untrusted:%i)",
 		transaction->client_uid,
 		action_id,
 		pk_bitfield_contain (transaction->cached_transaction_flags,
-				     PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED));
+				     PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED));
 
 	/* set transaction state */
 	pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_WAITING_FOR_AUTH);
@@ -2743,8 +2743,8 @@ pk_transaction_authorize_actions (PkTransaction *transaction, PkRoleEnum role, G
 
 	/* do not use the default icon and wording for some roles */
 	if ((role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_UPDATE_PACKAGES) &&
-	    !pk_bitfield_contain (transaction->cached_transaction_flags,
-				  PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
+	    pk_bitfield_contain (transaction->cached_transaction_flags,
+				 PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)) {
 
 		/* don't use the friendly PackageKit icon as this is
 		 * might be a ricky authorisation */
@@ -2835,7 +2835,11 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 {
 	const gchar *policy = NULL;
 	GPtrArray *result = NULL;
+	gboolean allow_untrusted;
 	gboolean check_install_untrusted = FALSE;
+
+	allow_untrusted = pk_bitfield_contain (transaction_flags,
+					       PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED);
 
 	result = g_ptr_array_new_with_free_func (g_free);
 	if (result == NULL)
@@ -2846,7 +2850,7 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 	 * other way around. No other flag that needs an authorization can be
 	 * combined with it, see pk_transaction_check_flags_for_role(). */
 	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE)) {
-		if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED))
+		if (allow_untrusted)
 			g_ptr_array_add (
 			    result,
 			    g_strdup ("org.freedesktop.packagekit.package-install-untrusted"));
@@ -2858,12 +2862,20 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 		return result;
 	}
 
-	if ((role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_INSTALL_FILES ||
-	     role == PK_ROLE_ENUM_UPDATE_PACKAGES) &&
-	    !pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)) {
+	if (allow_untrusted &&
+	    (role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_INSTALL_FILES ||
+	     role == PK_ROLE_ENUM_UPDATE_PACKAGES)) {
 		g_ptr_array_add (result,
 				 g_strdup ("org.freedesktop.packagekit.package-install-untrusted"));
 		check_install_untrusted = TRUE;
+	}
+
+	/* upgrading or repairing the system installs packages too, so untrusted
+	 * ones need the same authorization here, on top of the one for the role */
+	if (allow_untrusted &&
+	    (role == PK_ROLE_ENUM_UPGRADE_SYSTEM || role == PK_ROLE_ENUM_REPAIR_SYSTEM)) {
+		g_ptr_array_add (result,
+				 g_strdup ("org.freedesktop.packagekit.package-install-untrusted"));
 	}
 
 	if (role == PK_ROLE_ENUM_INSTALL_PACKAGES &&
@@ -2991,11 +3003,12 @@ pk_transaction_check_flags_for_role (PkRoleEnum role, PkBitfield transaction_fla
 			return FALSE;
 		}
 		if ((transaction_flags & ~allowed) != 0) {
-			g_set_error_literal (error,
-					     PK_TRANSACTION_ERROR,
-					     PK_TRANSACTION_ERROR_INPUT_INVALID,
-					     "the schedule-offline transaction flag can only be "
-					     "combined with only-trusted, autoremove and simulate");
+			g_set_error_literal (
+			    error,
+			    PK_TRANSACTION_ERROR,
+			    PK_TRANSACTION_ERROR_INPUT_INVALID,
+			    "the schedule-offline transaction flag can only be "
+			    "combined with allow-untrusted, autoremove and simulate");
 			return FALSE;
 		}
 	}

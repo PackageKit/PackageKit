@@ -1708,7 +1708,7 @@ pk_test_spawn_module_func (void)
 			  ==,
 			  pk_bitfield_from_enums (PK_TRANSACTION_FLAG_ENUM_NONE,
 						  PK_TRANSACTION_FLAG_ENUM_SIMULATE,
-						  PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED,
+						  PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED,
 						  -1));
 
 	/* a query: two batches of packages, progress, status */
@@ -2275,13 +2275,16 @@ pk_test_scheduler_parallel_func (void)
 	    NULL);
 	g_strfreev (array);
 
-	/* run a second (and exclusive!) action in parallel */
+	/* run a second (and exclusive!) action in parallel. The dummy backend
+	 * does not trust this package, and would fail right away otherwise. */
 	array = g_strsplit ("libawesome;42;amd64;debian;", " ", -1);
 	transaction1 = pk_scheduler_get_transaction (tlist, tid_item2);
 	pk_transaction_skip_auth_checks (transaction1, TRUE);
 	pk_transaction_install_packages (
 	    transaction1,
-	    g_variant_new ("(t^as)", pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_NONE), array),
+	    g_variant_new ("(t^as)",
+			   pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED),
+			   array),
 	    NULL);
 	g_strfreev (array);
 
@@ -3288,6 +3291,7 @@ static gchar *pk_test_offline_ids[] = { (gchar *) "powertop;0.1.3;i386;fedora;",
 					(gchar *) "hal;0.1;i386;fedora;",
 					NULL };
 
+/* the update may install untrusted packages, so its record has a flag to keep */
 static void
 pk_test_offline_schedule_update (gchar **package_ids)
 {
@@ -3296,7 +3300,7 @@ pk_test_offline_schedule_update (gchar **package_ids)
 	pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
 			     package_ids,
 			     NULL,
-			     pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED),
+			     pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED),
 			     PK_OFFLINE_APPLY_MODE_SOFT_REBOOT,
 			     &error);
 	g_assert_no_error (error);
@@ -3401,7 +3405,7 @@ pk_test_offline_schedule_func (void)
 	g_assert_no_error (error);
 	g_assert_cmpuint (transaction_flags,
 			  ==,
-			  pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED));
+			  pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED));
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UPDATE, PK_OFFLINE_ACTION_UNKNOWN);
 	ids = pk_offline_get_scheduled_package_ids (&error);
 	g_assert_no_error (error);
@@ -3431,7 +3435,7 @@ pk_test_offline_schedule_func (void)
 	g_assert_true (g_variant_lookup (value, "package-ids", "^a&s", NULL));
 	g_assert_false (g_variant_lookup (value, "upgrade-id", "&s", &text));
 	g_assert_true (g_variant_lookup (value, "transaction-flags", "t", &flags));
-	g_assert_cmpuint (flags, ==, pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED));
+	g_assert_cmpuint (flags, ==, pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED));
 	g_assert_true (g_variant_lookup (value, "triggered", "b", &flag));
 	g_assert_true (flag);
 	g_assert_true (g_variant_lookup (value, "action", "u", &number));
@@ -3472,6 +3476,11 @@ pk_test_offline_schedule_func (void)
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UPDATE, PK_OFFLINE_ACTION_UNKNOWN);
 	g_assert_true (pk_offline_get_scheduled (NULL, NULL, NULL, &transaction_flags, NULL));
 	g_assert_cmpuint (transaction_flags, ==, 0);
+
+	/* no flags is a valid record of its own: trusted packages only */
+	g_assert_true (g_file_get_contents (content_file, &content, NULL, NULL));
+	g_assert_nonnull (strstr (content, "TransactionFlags=\n"));
+	g_clear_pointer (&content, g_free);
 	g_assert_true (pk_offline_schedule (PK_OFFLINE_KIND_UPDATE,
 					    ids_fewer,
 					    NULL,
@@ -3527,9 +3536,9 @@ pk_test_offline_schedule_func (void)
 	 * one that is never kept */
 	pk_test_offline_schedule_update (pk_test_offline_ids);
 	g_assert_true (g_file_get_contents (content_file, &content, NULL, NULL));
-	g_assert_nonnull (strstr (content, "TransactionFlags=only-trusted,\n"));
-	content_parts = g_strsplit (content, "TransactionFlags=only-trusted,\n", 2);
-	content_bad = g_strjoinv ("TransactionFlags=only-trusted,allow-downgrade,\n",
+	g_assert_nonnull (strstr (content, "TransactionFlags=allow-untrusted,\n"));
+	content_parts = g_strsplit (content, "TransactionFlags=allow-untrusted,\n", 2);
+	content_bad = g_strjoinv ("TransactionFlags=allow-untrusted,allow-downgrade,\n",
 				  content_parts);
 	g_assert_true (g_file_set_contents (content_file, content_bad, -1, NULL));
 	g_assert_false (pk_offline_get_scheduled (NULL, NULL, NULL, NULL, &error));

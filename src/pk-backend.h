@@ -1,6 +1,7 @@
 /* -*- Mode: C; tab-width: 8; indent-tabs-mode: t; c-basic-offset: 8 -*-
  *
  * Copyright (C) 2007-2014 Richard Hughes <richard@hughsie.com>
+ * Copyright (C) 2016-2026 Matthias Klumpp <matthias@tenstral.net>
  *
  * Licensed under the GNU General Public License Version 2
  *
@@ -98,12 +99,12 @@ gboolean     pk_backend_watch_file (PkBackend		*backend,
 /* clang-format off */
 #define PK_BACKEND_TRANSACTION_FLAGS_COMMON                         \
 	(pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE) |          \
-	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED) |      \
 	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_REMOVE_DEPENDENTS) | \
 	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE) |        \
 	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_PURGE) |             \
-	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL) |    \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED) |   \
 	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_REINSTALL) |   \
+	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_JUST_REINSTALL) |    \
 	 pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ALLOW_DOWNGRADE))
 /* clang-format on */
 

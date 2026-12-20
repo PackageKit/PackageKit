@@ -813,7 +813,7 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
 
     // GOS-397: handle all of these
     if (! (transaction_flags == 0
-            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_TRUSTED)
+            || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ALLOW_UNTRUSTED)
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD))
         )
