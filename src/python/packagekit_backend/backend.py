@@ -301,6 +301,15 @@ class Backend:
     def require_restart(self, restart, package_id):
         self._emit('require-restart', restart=restart, package_id=package_id)
 
+    def invalidate_offline(self):
+        """Make the daemon drop a scheduled offline update.
+
+        Call this when the packages that were downloaded for a scheduled
+        offline update may not fit anymore, for example after refresh_cache()
+        has fetched new package data.
+        """
+        self._emit('invalidate-offline')
+
     def package(self, package_id, info, summary='', severity=None):
         """Queue a query result."""
         item = {'package_id': package_id, 'info': info, 'summary': summary}

@@ -1075,6 +1075,14 @@ pk_backend_protocol_handle_event (const gchar *log_domain,
 			return FALSE;
 		pk_backend_job_require_restart (job, value, package_id);
 
+	} else if (g_strcmp0 (ev, "invalidate-offline") == 0) {
+		PkBackend *backend = pk_backend_job_get_backend (job);
+
+		/* the helper has found that a scheduled offline update can not
+		 * be applied anymore, e.g. after it has refreshed its cache */
+		if (backend != NULL)
+			pk_backend_invalidate_offline (backend);
+
 	} else if (g_strcmp0 (ev, "packages") == 0) {
 		return pk_backend_protocol_handle_packages (root, job, error);
 

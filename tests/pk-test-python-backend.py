@@ -61,6 +61,7 @@ class TestBackend(Backend):
     def refresh_cache(self, force):
         if force:
             raise PkError(ERROR_NOT_SUPPORTED, 'forced refresh')
+        self.invalidate_offline()
         raise ValueError('boom')
 
     def install_packages(self, flags, package_ids):
@@ -189,8 +190,9 @@ class PythonBackendTest(unittest.TestCase):
         self.assertEqual(events[0]['details'], 'forced refresh')
 
         events = self.run_job('4', 'refresh-cache', force=False)
-        self.assertEqual(events[0]['code'], ERROR_INTERNAL_ERROR)
-        self.assertIn('ValueError: boom', events[0]['details'])
+        self.assertEqual(events[0], {'ev': 'invalidate-offline', 'job': '4'})
+        self.assertEqual(events[1]['code'], ERROR_INTERNAL_ERROR)
+        self.assertIn('ValueError: boom', events[1]['details'])
 
         events = self.run_job('5', 'get-updates', filters=[])
         self.assertEqual(events[0]['code'], ERROR_NOT_SUPPORTED)

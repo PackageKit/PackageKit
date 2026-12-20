@@ -859,6 +859,10 @@ class PackageKitEopkgBackend(pkb.Backend):
             percentage += slice
             self.percentage(percentage)
 
+        # The repository indexes may list other package versions now than the
+        # ones a scheduled offline update has downloaded.
+        self.invalidate_offline()
+
     @privileged
     def remove_packages(self, transaction_flags, package_ids):
         """Removes given package from system"""

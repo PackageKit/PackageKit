@@ -3649,8 +3649,10 @@ pk_test_offline_register_func (void)
 	g_autofree gchar *registration_dir = NULL;
 	g_autofree gchar *trigger = NULL;
 	g_autoptr(GError) error = NULL;
+	gboolean finished = FALSE;
 	g_autoptr(GKeyFile) conf = g_key_file_new ();
 	g_autoptr(PkBackend) backend = pk_backend_new (conf);
+	g_autoptr(PkBackendJob) job = pk_backend_job_new (conf);
 
 	pk_test_offline_reset_root ();
 	registration_dir = g_build_filename (pk_test_offline_root,
@@ -3733,7 +3735,19 @@ pk_test_offline_register_func (void)
 	g_assert_cmpint (g_unlink (registration), ==, 0);
 	g_assert_true (pk_offline_expire_schedule (NULL));
 	pk_test_offline_assert_scheduled (PK_OFFLINE_KIND_UPGRADE, PK_OFFLINE_ACTION_REBOOT);
-	pk_backend_invalidate_offline (backend);
+
+	/* a spawned backend invalidates the offline update with an event of its
+	 * running job, which ends in pk_backend_invalidate_offline() */
+	pk_backend_job_set_backend (job, backend);
+	g_assert_true (
+	    pk_backend_protocol_handle_event (G_LOG_DOMAIN,
+					      "{\"ev\":\"invalidate-offline\",\"job\":\"1\"}",
+					      "1",
+					      job,
+					      &finished,
+					      &error));
+	g_assert_no_error (error);
+	g_assert_false (finished);
 	while (g_main_context_iteration (NULL, FALSE))
 		;
 	g_assert_false (g_file_test (trigger, G_FILE_TEST_EXISTS));

@@ -24,7 +24,8 @@ Guide to porting backends from 1.x to 2.0
  * Refreshing the cache does not drop a scheduled offline update anymore, as
    the daemon can not know whether there was anything new. The backend has to
    call pk_backend_invalidate_offline() if a refresh has changed its package
-   data. Spawned backends can not do that yet.
+   data. Spawned backends send the `invalidate-offline` event for that, which
+   is Backend.invalidate_offline() in the Python library.
 
  * Spawned backends no longer need a C shim: ship a backend.conf manifest
    and the helper in $libdir/packagekit/backends/<name>/ and talk the JSON

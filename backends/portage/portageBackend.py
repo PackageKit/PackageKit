@@ -1872,6 +1872,11 @@ class PackageKitPortageBackend(PackageKitPortageMixin, pkb.Backend):
             action_sync(self.pvar.settings, self.pvar.trees, self.pvar.mtimedb, myopts, "")
         except Exception:
             self.error(pkb.ERROR_INTERNAL_ERROR, traceback.format_exc())
+            return
+
+        # The synced repositories may list other package versions now than the
+        # ones a scheduled offline update has downloaded.
+        self.invalidate_offline()
 
     def remove_packages(self, transaction_flags, pkgs):
         return self._remove_packages(transaction_flags, pkgs)

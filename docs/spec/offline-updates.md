@@ -156,7 +156,8 @@ Frontends learn about all of this from the change notifications of the
 - Do not record anything yourself. PackageKit schedules the offline update
   once the job has finished successfully.
 - If refreshing the package cache has changed the package data, call
-  `pk_backend_invalidate_offline()` to drop the scheduled offline update.
+  `pk_backend_invalidate_offline()` to drop the scheduled offline update. A
+  spawned backend sends the `invalidate-offline` event instead.
   PackageKit does not drop it after each refresh on its own, as it can not know
   whether anything relevant has changed.
 - If your package manager can run hooks after it has changed packages, let it

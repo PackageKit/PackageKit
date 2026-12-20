@@ -215,6 +215,7 @@ All carry `job`. `value` percentages are integers 0–100.
 | `download-size-remaining` | `value` (bytes)                                 | `pk_backend_job_set_download_size_remaining`                                    |
 | `allow-cancel`            | `value` (boolean)                               | `pk_backend_job_set_allow_cancel`                                               |
 | `require-restart`         | `restart` (`enum_restart`), `package_id`        | `pk_backend_job_require_restart`                                                |
+| `invalidate-offline`      | none                                            | `pk_backend_invalidate_offline`                                                 |
 
 ```json
 {"ev":"status","job":"42","status":"download"}
