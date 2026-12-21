@@ -131,8 +131,10 @@ pkgc_dispatch_command (PkgcliContext *ctx, int argc, char **argv)
 		return PKGC_EXIT_SYNTAX_ERROR;
 	}
 
-	if (g_strcmp0 (command_name, "monitor") != 0) {
-		/* we defer initialization of the context if we are monitoring the bus */
+	if (g_strcmp0 (command_name, "monitor") != 0 &&
+	    g_strcmp0 (command_name, "repo-check") != 0) {
+		/* we defer initialization of the context if we are monitoring the bus,
+		 * and a repository file is checked without the daemon */
 
 		/* connect to PK with the selected parameters */
 		if (!pkgc_context_init (ctx, &error)) {

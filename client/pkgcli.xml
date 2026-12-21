@@ -440,6 +440,43 @@
         </listitem>
       </varlistentry>
       <varlistentry>
+        <term><command>repo-install</command></term>
+        <listitem>
+          <para>
+            Add the software repository that a repository file
+            (<filename>.pkgrepo</filename>) describes, together with its
+            signing keys. Such files are provided by software vendors and
+            work on any distribution the vendor supports.
+          </para>
+          <para>
+            The command first shows the repository that the file describes, including the
+            host name that the software is downloaded from, and asks for
+            confirmation. Software from an added repository is trusted like
+            the software of the operating system, so only add repositories
+            of vendors you trust. Nothing is installed by this command.
+          </para>
+          <para>
+            If the vendor does not support this system, the address of a
+            help page of the vendor is shown.
+
+            Takes the name of a repository file as parameter.
+          </para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><command>repo-check</command></term>
+        <listitem>
+          <para>
+            Check a repository file for errors, and list the selectors of
+            the systems it has sections for. This is meant for those who
+            write repository files, and does not need the PackageKit
+            daemon.
+
+            Takes the name of a repository file as parameter.
+          </para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
         <term><command>repo-remove</command></term>
         <listitem>
           <para>

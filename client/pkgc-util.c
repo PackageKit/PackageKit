@@ -1301,6 +1301,152 @@ pkgc_print_repos (PkgcliContext *ctx, GPtrArray *repos)
 }
 
 /**
+ * pkgc_print_repo_file_detail_json:
+ * @details: the repository of a repository file, as reported by a RepoInstall transaction
+ *
+ * Print the ID, names, origin host, keys and suggested packages of a repository
+ * file as one JSON object.
+ */
+static void
+pkgc_print_repo_file_detail_json (PkRepoDetail *details)
+{
+	g_autoptr(json_t) root = json_object ();
+
+	/* clang-format off */
+	const struct {
+		const gchar *name;
+		const gchar *value;
+	} strings[] = {
+		{ "id",		pk_repo_detail_get_id (details) },
+		{ "name",	pk_repo_detail_get_name (details) },
+		{ "vendor",	pk_repo_detail_get_vendor (details) },
+		{ "homepage",	pk_repo_detail_get_homepage (details) },
+		{ "help_url",	pk_repo_detail_get_help_url (details) },
+		{ "url",	pk_repo_detail_get_url (details) },
+		{ "url_host",	pk_repo_detail_get_url_host (details) },
+	};
+	const struct {
+		const gchar *name;
+		const gchar *const *values;
+	} lists[] = {
+		{ "suggested_packages",	pk_repo_detail_get_suggested_packages (details) },
+		{ "key_fingerprints",	pk_repo_detail_get_key_fingerprints (details) },
+		{ "key_checksums",	pk_repo_detail_get_key_checksums (details) },
+	};
+	/* clang-format on */
+
+	for (guint i = 0; i < G_N_ELEMENTS (strings); i++) {
+		if (strings[i].value != NULL)
+			json_object_set_new (root, strings[i].name, json_string (strings[i].value));
+	}
+	for (guint i = 0; i < G_N_ELEMENTS (lists); i++) {
+		json_t *array = json_array ();
+
+		for (guint j = 0; lists[i].values != NULL && lists[i].values[j] != NULL; j++)
+			json_array_append_new (array, json_string (lists[i].values[j]));
+		json_object_set_new (root, lists[i].name, array);
+	}
+
+	pkgc_print_json (root);
+}
+
+/**
+ * pkgc_print_repo_file_detail:
+ * @ctx: a valid #PkgcliContext
+ * @details: the repository of a repository file, as reported by a RepoInstall transaction
+ *
+ * Print the repository that a repository file describes. The host that the software comes
+ * from is the only verified fact, so it is shown first and the names from
+ * the file are marked as not verified.
+ */
+void
+pkgc_print_repo_file_detail (PkgcliContext *ctx, PkRepoDetail *details)
+{
+	const gchar *const *suggested;
+	const gchar *const *keys;
+	const gchar *url_host;
+
+	if (details == NULL)
+		return;
+	pkgc_context_stop_progress_bar (ctx);
+	if (ctx->output_mode == PKGCLI_MODE_JSON) {
+		pkgc_print_repo_file_detail_json (details);
+		return;
+	}
+
+	g_print ("%s%s%s\n",
+		 pkgc_get_color (ctx, COLOR_BOLD),
+		 pk_repo_detail_get_id (details),
+		 pkgc_get_reset_color (ctx));
+
+	url_host = pk_repo_detail_get_url_host (details);
+	if (url_host != NULL) {
+		g_print (
+		    "%*s%s %s%s%s\n",
+		    PKGC_DETAIL_INDENT,
+		    "",
+		    /* TRANSLATORS: label for the host name a software repository is downloaded from */
+		    _("Software source:"),
+		      pkgc_get_color (ctx, COLOR_BOLD),
+		      url_host,
+		      pkgc_get_reset_color (ctx));
+		g_print ("%*s%s %s\n",
+			 PKGC_DETAIL_INDENT,
+			 "",
+			 /* TRANSLATORS: label for the URL of a software repository */
+			 _("Location:"), pk_repo_detail_get_url (details));
+	}
+
+	g_print (
+	    "%*s%s %s\n",
+	    PKGC_DETAIL_INDENT,
+	    "",
+	    /* TRANSLATORS: label for the name a repository file gives to its repository; nobody
+		  * has verified it */
+	    _("Name (not verified):"), pk_repo_detail_get_name (details));
+	g_print (
+	    "%*s%s %s\n",
+	    PKGC_DETAIL_INDENT,
+	    "",
+	    /* TRANSLATORS: label for the vendor name in a repository file; nobody has verified it */
+	    _("Vendor (not verified):"), pk_repo_detail_get_vendor (details));
+	g_print ("%*s%s %s\n",
+		 PKGC_DETAIL_INDENT,
+		 "",
+		 /* TRANSLATORS: label for the website of the vendor of a repository */
+		 _("Homepage:"), pk_repo_detail_get_homepage (details));
+
+	keys = pk_repo_detail_get_key_fingerprints (details);
+	for (guint i = 0; keys != NULL && keys[i] != NULL; i++) {
+		g_print ("%*s%s %s\n",
+			 PKGC_DETAIL_INDENT,
+			 "",
+			 /* TRANSLATORS: label for the fingerprint of a signing key */
+			 _("Key fingerprint:"), keys[i]);
+	}
+	keys = pk_repo_detail_get_key_checksums (details);
+	for (guint i = 0; keys != NULL && keys[i] != NULL; i++) {
+		g_print ("%*s%s %s\n",
+			 PKGC_DETAIL_INDENT,
+			 "",
+			 /* TRANSLATORS: label for the SHA-256 checksum of the data of a signing
+			  * key, shown if its fingerprint is not known */
+			 _("Key checksum (SHA-256):"), keys[i]);
+	}
+
+	suggested = pk_repo_detail_get_suggested_packages (details);
+	if (suggested != NULL && suggested[0] != NULL) {
+		g_autofree gchar *joined = g_strjoinv (" ", (gchar **) suggested);
+
+		g_print ("%*s%s %s\n",
+			 PKGC_DETAIL_INDENT,
+			 "",
+			 /* TRANSLATORS: label for the packages a repository suggests to install */
+			 _("Suggested packages:"), joined);
+	}
+}
+
+/**
  * pkgc_print_refreshed_repos:
  *
  * Print the sources that were processed while refreshing the metadata,
