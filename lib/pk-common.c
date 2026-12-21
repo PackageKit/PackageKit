@@ -39,6 +39,7 @@
 #include "pk-common.h"
 #include "pk-common-private.h"
 #include "pk-enum.h"
+#include "pk-os-release-private.h"
 
 /**
  * pk_iso8601_present:
@@ -232,80 +233,30 @@ pk_get_os_id_machine_type (void)
 	return g_strdup (buf.machine);
 }
 
-/*
- * pk_parse_os_release:
+/**
+ * pk_os_release_dup_value:
+ * @vars: the os-release variables as returned by pk_os_release_load()
+ * @key: the variable name, e.g. "VERSION_ID"
+ * @error: a #GError, or %NULL
  *
- * Internal helper to parse os-release
+ * Copies the value of a mandatory os-release variable.
+ *
+ * Return value: (transfer full): the value, or %NULL with @error set if os-release lacks @key
  **/
-static gboolean
-pk_parse_os_release (gchar **id, gchar **name, gchar **version_id, gchar **home_url, GError **error)
+static gchar *
+pk_os_release_dup_value (GHashTable *vars, const gchar *key, GError **error)
 {
-	const gchar *filename = "/etc/os-release";
-	gboolean ret;
-	g_autofree gchar *contents = NULL;
-	g_autoptr(GKeyFile) key_file = NULL;
-	g_autoptr(GString) str = NULL;
+	const gchar *value = g_hash_table_lookup (vars, key);
 
-	/* load data */
-	if (!g_file_test (filename, G_FILE_TEST_EXISTS))
-		filename = "/usr/lib/os-release";
-	if (!g_file_get_contents (filename, &contents, NULL, error))
-		return FALSE;
-
-	/* make a valid GKeyFile from the .ini data by prepending a header */
-	str = g_string_new (contents);
-	g_string_prepend (str, "[os-release]\n");
-	key_file = g_key_file_new ();
-	ret = g_key_file_load_from_data (key_file, str->str, -1, G_KEY_FILE_NONE, error);
-	if (!ret) {
-		return FALSE;
+	if (value == NULL) {
+		g_set_error (error,
+			     G_IO_ERROR,
+			     G_IO_ERROR_NOT_FOUND,
+			     "os-release does not set %s",
+			     key);
+		return NULL;
 	}
-
-	/* get keys */
-	if (id != NULL) {
-		g_autofree gchar *tmp = g_key_file_get_string (key_file, "os-release", "ID", error);
-		if (tmp == NULL)
-			return FALSE;
-		*id = g_shell_unquote (tmp, error);
-		if (*id == NULL)
-			return FALSE;
-	}
-	if (name != NULL) {
-		g_autofree gchar *tmp = g_key_file_get_string (key_file,
-							       "os-release",
-							       "NAME",
-							       error);
-		if (tmp == NULL)
-			return FALSE;
-		*name = g_shell_unquote (tmp, error);
-		if (*name == NULL)
-			return FALSE;
-	}
-	if (version_id != NULL) {
-		g_autofree gchar *tmp = g_key_file_get_string (key_file,
-							       "os-release",
-							       "VERSION_ID",
-							       error);
-		if (tmp == NULL)
-			return FALSE;
-		*version_id = g_shell_unquote (tmp, error);
-		if (*version_id == NULL)
-			return FALSE;
-	}
-	if (home_url != NULL) {
-		/* optional in os-release */
-		g_autofree gchar *tmp = g_key_file_get_string (key_file,
-							       "os-release",
-							       "HOME_URL",
-							       NULL);
-		*home_url = NULL;
-		if (tmp != NULL) {
-			*home_url = g_shell_unquote (tmp, error);
-			if (*home_url == NULL)
-				return FALSE;
-		}
-	}
-	return TRUE;
+	return g_strdup (value);
 }
 
 /**
@@ -367,13 +318,21 @@ pk_os_dns_to_rdns (const gchar *url, const gchar *suffix)
 gchar *
 pk_get_os_appstream_id (GError **error)
 {
+	g_autoptr(GHashTable) vars = NULL;
 	g_autofree gchar *id = NULL;
-	g_autofree gchar *home_url = NULL;
+	const gchar *home_url;
 
 	if (g_getenv ("PK_SELF_TEST") != NULL)
 		return g_strdup ("org.selftest.selftest");
-	if (!pk_parse_os_release (&id, NULL, NULL, &home_url, error))
+	vars = pk_os_release_load (NULL, error);
+	if (vars == NULL)
 		return NULL;
+	id = pk_os_release_dup_value (vars, "ID", error);
+	if (id == NULL)
+		return NULL;
+
+	/* HOME_URL is optional in os-release */
+	home_url = g_hash_table_lookup (vars, "HOME_URL");
 	if (home_url == NULL || home_url[0] == '\0')
 		return g_steal_pointer (&id);
 	return pk_os_dns_to_rdns (home_url, id);
@@ -382,28 +341,46 @@ pk_get_os_appstream_id (GError **error)
 /**
  * pk_get_os_id:
  *
- * Get the distribution ID for the current host, typically "distro;version;arch"
+ * Get the distribution ID for the current host, typically "distro;version;arch".
+ *
+ * The version is the VERSION_ID from os-release. Rolling and development
+ * releases often do not set one, in which case VERSION_CODENAME and then
+ * BUILD_ID are used, e.g. "debian;forky;x86_64" or "arch;rolling;x86_64".
+ * If none of them is set, the version part is empty.
  *
  * Return value: a distribution ID
  **/
 gchar *
 pk_get_os_id (void)
 {
-	gboolean ret;
 	g_autoptr(GError) error = NULL;
+	g_autoptr(GHashTable) vars = NULL;
 	g_autofree gchar *arch = NULL;
-	g_autofree gchar *id = NULL;
-	g_autofree gchar *version = NULL;
+	const gchar *id;
+	const gchar *version;
 
 	/* we don't want distro specific results in 'make check' */
 	if (g_getenv ("PK_SELF_TEST") != NULL)
 		return g_strdup ("selftest;11.91;i686");
 
-	ret = pk_parse_os_release (&id, NULL, &version, NULL, &error);
-	if (!ret) {
+	vars = pk_os_release_load (NULL, &error);
+	if (vars == NULL) {
 		g_warning ("failed to load os-release: %s", error->message);
 		return NULL;
 	}
+	id = g_hash_table_lookup (vars, "ID");
+	if (id == NULL) {
+		g_warning ("os-release does not set ID");
+		return NULL;
+	}
+
+	version = g_hash_table_lookup (vars, "VERSION_ID");
+	if (version == NULL)
+		version = g_hash_table_lookup (vars, "VERSION_CODENAME");
+	if (version == NULL)
+		version = g_hash_table_lookup (vars, "BUILD_ID");
+	if (version == NULL)
+		version = "";
 
 	arch = pk_get_os_id_machine_type ();
 	return g_strdup_printf ("%s;%s;%s", id, version, arch);
@@ -420,14 +397,11 @@ pk_get_os_id (void)
 gchar *
 pk_get_os_name (GError **error)
 {
-	gboolean ret;
-	gchar *name = NULL;
+	g_autoptr(GHashTable) vars = pk_os_release_load (NULL, error);
 
-	ret = pk_parse_os_release (NULL, &name, NULL, NULL, error);
-	if (!ret)
+	if (vars == NULL)
 		return NULL;
-
-	return name;
+	return pk_os_release_dup_value (vars, "NAME", error);
 }
 
 /**
@@ -441,14 +415,11 @@ pk_get_os_name (GError **error)
 gchar *
 pk_get_os_version_id (GError **error)
 {
-	gboolean ret;
-	gchar *version_id = NULL;
+	g_autoptr(GHashTable) vars = pk_os_release_load (NULL, error);
 
-	ret = pk_parse_os_release (NULL, NULL, &version_id, NULL, error);
-	if (!ret)
+	if (vars == NULL)
 		return NULL;
-
-	return version_id;
+	return pk_os_release_dup_value (vars, "VERSION_ID", error);
 }
 
 /**

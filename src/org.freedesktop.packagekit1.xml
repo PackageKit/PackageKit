@@ -121,7 +121,10 @@
 
       The identification of the running operating system, in the
       `id;version;arch` form, e.g. `"debian;13;x86_64"`, built from the
-      `ID` and `VERSION_ID` of os-release and the machine type.
+      `ID` and `VERSION_ID` of os-release and the machine type. On systems
+      without a `VERSION_ID`, the version is the `VERSION_CODENAME` or else
+      the `BUILD_ID`, as in `"debian;forky;x86_64"`, and it is empty if none
+      of them is set.
     -->
     <property name="OsId" type="s" access="read"/>
 

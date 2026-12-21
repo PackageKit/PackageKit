@@ -82,6 +82,8 @@ libpackagekit_priv_src = files(
     'pk-common-private.h',
     'pk-console-private.c',
     'pk-console-private.h',
+    'pk-os-release-private.c',
+    'pk-os-release-private.h',
     'pk-progress-private.h',
     'pk-progress-bar.c',
     'pk-progress-bar.h',

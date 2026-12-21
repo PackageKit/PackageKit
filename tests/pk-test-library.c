@@ -35,6 +35,7 @@
 #include "pk-debug.h"
 #include "pk-enum.h"
 #include "pk-offline-update.h"
+#include "pk-os-release-private.h"
 #include "pk-package.h"
 #include "pk-package-id.h"
 #include "pk-package-ids.h"
@@ -205,6 +206,105 @@ pk_test_os_rdns_func (void)
 	for (guint i = 0; i < G_N_ELEMENTS (cases); i++) {
 		g_autofree gchar *rdns = pk_os_dns_to_rdns (cases[i].url, cases[i].suffix);
 		g_assert_cmpstr (rdns, ==, cases[i].expected);
+	}
+}
+
+/**
+ * pk_test_os_release_write:
+ * @root: the fake root directory
+ * @subdir: the directory below @root to hold the file, e.g. "etc"
+ * @contents: the text of the os-release file
+ *
+ * Places an os-release file in a fake root.
+ **/
+static void
+pk_test_os_release_write (const gchar *root, const gchar *subdir, const gchar *contents)
+{
+	g_autoptr(GError) error = NULL;
+	g_autofree gchar *dir = g_build_filename (root, subdir, NULL);
+	g_autofree gchar *filename = g_build_filename (dir, "os-release", NULL);
+
+	g_assert_cmpint (g_mkdir_with_parents (dir, 0755), ==, 0);
+	g_file_set_contents (filename, contents, -1, &error);
+	g_assert_no_error (error);
+}
+
+static void
+pk_test_os_release_func (void)
+{
+	g_autoptr(GError) error = NULL;
+	g_autoptr(GHashTable) vars = NULL;
+	g_autofree gchar *root = NULL;
+	g_autofree gchar *etc_file = NULL;
+
+	root = g_dir_make_tmp ("pk-test-os-release-XXXXXX", &error);
+	g_assert_no_error (error);
+
+	/* no os-release at all */
+	vars = pk_os_release_load (root, &error);
+	g_assert_error (error, G_FILE_ERROR, G_FILE_ERROR_NOENT);
+	g_assert_null (vars);
+	g_clear_error (&error);
+
+	/* the vendor copy is used when /etc has none */
+	pk_test_os_release_write (root, "usr/lib", "ID=vendor\n");
+	vars = pk_os_release_load (root, &error);
+	g_assert_no_error (error);
+	g_assert_cmpstr (g_hash_table_lookup (vars, "ID"), ==, "vendor");
+	g_clear_pointer (&vars, g_hash_table_unref);
+
+	/* a rolling release without VERSION_ID, plus lines to be skipped */
+	pk_test_os_release_write (root,
+				  "etc",
+				  "# a comment\n"
+				  "\n"
+				  "ID=debian\n"
+				  "  NAME=\"Debian GNU/Linux\"  \n"
+				  "PRETTY_NAME='Debian \"forky\"'\n"
+				  "VERSION_CODENAME=forky\n"
+				  "ID_LIKE=\"one two\"\n"
+				  "EMPTY=\n"
+				  "lower=case\n"
+				  "9DIGIT=first\n"
+				  "NO_ASSIGNMENT\n"
+				  "BROKEN=\"unterminated\n"
+				  "TWICE=first\n"
+				  "TWICE=second\n"
+				  "GONE=value\n"
+				  "GONE=\"\"\n"
+				  "LAST=no-newline");
+	vars = pk_os_release_load (root, &error);
+	g_assert_no_error (error);
+	g_assert_cmpstr (g_hash_table_lookup (vars, "ID"), ==, "debian");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "NAME"), ==, "Debian GNU/Linux");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "PRETTY_NAME"), ==, "Debian \"forky\"");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "VERSION_CODENAME"), ==, "forky");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "ID_LIKE"), ==, "one two");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "TWICE"), ==, "second");
+	g_assert_cmpstr (g_hash_table_lookup (vars, "LAST"), ==, "no-newline");
+	g_assert_null (g_hash_table_lookup (vars, "VERSION_ID"));
+	g_assert_null (g_hash_table_lookup (vars, "EMPTY"));
+	g_assert_null (g_hash_table_lookup (vars, "GONE"));
+	g_assert_null (g_hash_table_lookup (vars, "lower"));
+	g_assert_null (g_hash_table_lookup (vars, "9DIGIT"));
+	g_assert_null (g_hash_table_lookup (vars, "NO_ASSIGNMENT"));
+	g_assert_null (g_hash_table_lookup (vars, "BROKEN"));
+	g_assert_cmpuint (g_hash_table_size (vars), ==, 7);
+
+	/* clean up */
+	etc_file = g_build_filename (root, "etc", "os-release", NULL);
+	g_assert_cmpint (g_unlink (etc_file), ==, 0);
+	g_clear_pointer (&etc_file, g_free);
+	etc_file = g_build_filename (root, "usr", "lib", "os-release", NULL);
+	g_assert_cmpint (g_unlink (etc_file), ==, 0);
+	{
+		g_autofree gchar *etc = g_build_filename (root, "etc", NULL);
+		g_autofree gchar *usr_lib = g_build_filename (root, "usr", "lib", NULL);
+		g_autofree gchar *usr = g_build_filename (root, "usr", NULL);
+		g_assert_cmpint (g_rmdir (etc), ==, 0);
+		g_assert_cmpint (g_rmdir (usr_lib), ==, 0);
+		g_assert_cmpint (g_rmdir (usr), ==, 0);
+		g_assert_cmpint (g_rmdir (root), ==, 0);
 	}
 }
 
@@ -1103,6 +1203,7 @@ main (int argc, char **argv)
 	/* tests go here */
 	g_test_add_func ("/libpackagekit/common", pk_test_common_func);
 	g_test_add_func ("/libpackagekit/os-rdns", pk_test_os_rdns_func);
+	g_test_add_func ("/libpackagekit/os-release", pk_test_os_release_func);
 	g_test_add_func ("/libpackagekit/enum", pk_test_enum_func);
 	g_test_add_func ("/libpackagekit/file", pk_test_file_func);
 	g_test_add_func ("/libpackagekit/bitfield", pk_test_bitfield_func);

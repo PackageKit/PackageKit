@@ -1797,7 +1797,9 @@ pk_control_class_init (PkControlClass *klass)
 	 * PkControl:os-id:
 	 *
 	 * The running operating system as `id;version;arch`, e.g.
-	 * "debian;12;x86_64".
+	 * "debian;12;x86_64". The version is the VERSION_ID from os-release,
+	 * or the VERSION_CODENAME and then the BUILD_ID on systems without
+	 * one. It is empty if none of them is set.
 	 *
 	 * Since: 2.0.0
 	 */
