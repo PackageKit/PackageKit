@@ -246,15 +246,6 @@ static void handleErrnoEvent(PkBackendJob* job, pkg_event* ev)
     }
 }
 
-static uint adjustProgress(uint progress, uint adjustCur, uint adjustMax) {
-    if (adjustMax != 0)
-    {
-        progress /= adjustMax;
-        progress += (100 * adjustCur) / adjustMax;
-    }
-    return progress;
-}
-
 static void InitCategories()
 {
 #define NELEMS(x) (sizeof(x) / sizeof((x)[0]))
@@ -1264,10 +1255,22 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
     std::string directory (directory0);
     static std::string cacheDir = pkg_object_string(pkg_config_get("PKG_CACHEDIR"));
     uint jobsCount = g_strv_length (package_ids);
-    uint jobNumber = 0;
 
-    pkgDb.setEventHandler([job, &jobsCount, &jobNumber](pkg_event* ev) {
+    pkgDb.setEventHandler([job, &jc](pkg_event* ev) {
+        if (jc.cancelIfRequested())
+            return true;
+
         switch (ev->type) {
+            case PKG_EVENT_PKG_FETCH_BEGIN:
+            {
+                jc.allowCancel();
+
+                pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD);
+                pk_backend_job_set_percentage (job, 0);
+                PackageView pkgView(ev->e_pkg_fetching.pkg);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_DOWNLOADING);
+                break;
+            }
             case PKG_EVENT_NOT_FOUND:
                 pk_backend_job_error_code (job,
                         PK_ERROR_ENUM_PACKAGE_NOT_FOUND,
@@ -1276,49 +1279,48 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
             case PKG_EVENT_PROGRESS_TICK:
             {
                 uint progress = (ev->e_progress_tick.current * 100) / ev->e_progress_tick.total;
-                progress = adjustProgress(progress, jobNumber, jobsCount);
                 pk_backend_job_set_percentage (job, progress);
-                break;
-            }
-            case PKG_EVENT_FETCH_FINISHED:
-            {
-                jobNumber++;
                 break;
             }
             default:
                 break;
         }
 
-        return 0;
+        return jc.cancelIfRequested();
     });
 
     pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD);
 
+    Jobs jobs(PKG_JOBS_FETCH, pkgDb.handle(), "download_packages");
+
+    // TODO: set reponame when libpkg start reporting it
+    // if (reponame != NULL && pkg_jobs_set_repository(jobs, reponame) != EPKG_OK)
+
+    if (!directory.empty()) {
+        // This flag is required to convince libpkg to download
+        // into an arbitrary directory
+        jobs << PKG_FLAG_FETCH_MIRROR;
+        jobs.setDestination(directory);
+    }
+
     for (guint i = 0; i < jobsCount; i++) {
-        Jobs jobs(PKG_JOBS_FETCH, pkgDb.handle(), "download_packages");
-
-        // TODO: set reponame when libpkg start reporting it
-        // if (reponame != NULL && pkg_jobs_set_repository(jobs, reponame) != EPKG_OK)
-
-        if (!directory.empty()) {
-            // This flag is required to convince libpkg to download
-            // into an arbitrary directory
-            jobs << PKG_FLAG_FETCH_MIRROR;
-            jobs.setDestination(directory);
-        }
-
         PackageView pkg(package_ids[i]);
         gchar* pkg_namever = pkg.nameversion();
         jobs.add(MATCH_EXACT, &pkg_namever, 1);
+    }
 
-        if (jobs.solve() == 0)
-            continue;
+    if (jobs.solve() == 0)
+        return;
 
-        if (!jobs.apply()) {
-            pk_backend_job_error_code (job, PK_ERROR_ENUM_PACKAGE_DOWNLOAD_FAILED,
-                                       "libpkg fetching error");
-            return;
-        }
+    if (!jobs.apply()) {
+        pk_backend_job_error_code (job, PK_ERROR_ENUM_PACKAGE_DOWNLOAD_FAILED,
+                                    "libpkg fetching error");
+        return;
+    }
+
+    for (guint i = 0; i < jobsCount; i++) {
+        PackageView pkg(package_ids[i]);
+        gchar* pkg_namever = pkg.nameversion();
 
         std::string filepath = directory.empty()
                     ? cacheDir + "/" + pkg_namever + ".pkg"
@@ -1327,9 +1329,6 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
         g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func((GDestroyNotify)pk_file_free);
         g_ptr_array_add(files, pk_file_new(filepath.c_str(), PK_FILE_KIND_ENUM_REGULAR));
         pk_backend_job_files(job, pkg.packageKitId(), files);
-
-        if (jc.cancelIfRequested())
-            return;
     }
 }
 
