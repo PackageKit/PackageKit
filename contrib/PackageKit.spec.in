@@ -202,6 +202,7 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %{_datadir}/polkit-1/actions/*.policy
 %{_datadir}/polkit-1/rules.d/*
 %{_metainfodir}/org.freedesktop.packagekit.metainfo.xml
+%{_datadir}/mime/packages/org.freedesktop.packagekit.repo.xml
 %{_libexecdir}/packagekitd
 %{_libexecdir}/packagekit-direct
 %{_bindir}/pkgcli

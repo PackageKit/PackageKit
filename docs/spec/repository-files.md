@@ -85,7 +85,8 @@ spaces between the brackets:
 
 The file starts with the line `[pkgrepo]`, without any space or comment on that
 line. This makes the first ten bytes of every repository file the same, by
-which the file type is recognized. The `[info]` table follows as the second
+which the file type is recognized. The media type of repository files is
+`application/vnd.packagekit.repo`. The `[info]` table follows as the second
 table, and all other tables can be in any order. No table can occur twice.
 
 A file has at most 64 tables, and a table at most 64 keys.
