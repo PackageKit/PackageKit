@@ -34,9 +34,6 @@ pk_backend_modules += shared_module(
     c_args: [
         '-DPK_LOG_PREFIX="PACKAGEKIT"',
         '-DG_LOG_DOMAIN="PackageKit-alpm"',
-        '-DPK_BACKEND_CONFIG_FILE="@0@"'.format(join_paths(get_option('sysconfdir'), 'packagekit', 'alpm.d', 'pacman.conf')),
-        '-DPK_BACKEND_GROUP_FILE="@0@"'.format(join_paths(get_option('sysconfdir'), 'packagekit', 'alpm.d', 'groups.list')),
-        '-DPK_BACKEND_REPO_FILE="@0@"'.format(join_paths(get_option('sysconfdir'), 'packagekit', 'alpm.d', 'repos.list')),
         '-DPK_BACKEND_DEFAULT_PATH="/bin:/usr/bin:/sbin:/usr/sbin"',
     ],
     install: true,
@@ -51,6 +48,5 @@ install_data(
 install_data(
     'groups.list',
     'pacman.conf',
-    'repos.list',
-    install_dir: join_paths(get_option('sysconfdir'), 'packagekit', 'alpm.d')
+    install_dir: join_paths(get_option('datadir'), 'packagekit', 'alpm.d')
 )

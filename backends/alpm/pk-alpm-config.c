@@ -20,6 +20,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <config.h>
+
 #include <alpm.h>
 #include <glob.h>
 #include <string.h>
@@ -1049,6 +1051,26 @@ pk_alpm_config_configure_alpm (PkBackend *backend, PkAlpmConfig *config, GError 
 	pk_alpm_config_configure_repos (backend, config, handle, error);
 
 	return handle;
+}
+
+/**
+ * pk_alpm_config_find_file:
+ * @name: the base name of the file, e.g. "pacman.conf"
+ *
+ * Locates one of the backend's configuration files. A copy the admin placed
+ * in /etc/packagekit/alpm.d replaces the vendor file from the data directory
+ * as a whole.
+ *
+ * Returns: (transfer full): the path of the file to read
+ **/
+gchar *
+pk_alpm_config_find_file (const gchar *name)
+{
+	g_autofree gchar *path = g_build_filename (SYSCONFDIR, "packagekit", "alpm.d", name, NULL);
+
+	if (g_file_test (path, G_FILE_TEST_EXISTS))
+		return g_steal_pointer (&path);
+	return g_build_filename (DATADIR, "packagekit", "alpm.d", name, NULL);
 }
 
 alpm_handle_t *

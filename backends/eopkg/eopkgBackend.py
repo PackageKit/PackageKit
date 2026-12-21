@@ -21,7 +21,8 @@
 # Copyright (C) 2024 Solus Developers <releng@getsol.us>
 
 # Notes to PiSi based distribution maintainers
-# /etc/packagekit/pisi.conf must contain a mapping of PiSi component to
+# /usr/share/packagekit/eopkg.d/groups.list (or a replacement for it in
+# /etc/packagekit/eopkg.d) must contain a mapping of PiSi component to
 # PackageKit groups for correct operation, i.e.
 #   system.utils       = system
 #   desktop.gnome      = desktop-gnome
@@ -177,7 +178,11 @@ class SimplePisiHandler(pisi.ui.UI):
 
 
 class PackageKitEopkgBackend(pkb.Backend):
-    SETTINGS_FILE = "/etc/packagekit/eopkg.d/groups.list"
+    # a copy in /etc replaces the vendor file as a whole
+    SETTINGS_FILES = (
+        "/etc/packagekit/eopkg.d/groups.list",
+        "/usr/share/packagekit/eopkg.d/groups.list",
+    )
 
     name = "eopkg"
     description = "Eopkg - Solus Package Manager"
@@ -240,8 +245,11 @@ class PackageKitEopkgBackend(pkb.Backend):
 
     def _load_settings(self):
         """Load the PK Group-> PiSi component mapping"""
-        if os.path.exists(self.SETTINGS_FILE):
-            with open(self.SETTINGS_FILE, "r") as mapping:
+        settings_file = next(
+            (path for path in self.SETTINGS_FILES if os.path.exists(path)), None
+        )
+        if settings_file is not None:
+            with open(settings_file, "r") as mapping:
                 self.groups = {}
                 for line in mapping.readlines():
                     line = line.replace("\r", "").replace("\n", "").strip()

@@ -23,4 +23,5 @@
 #include <alpm.h>
 #include <glib.h>
 
+gchar		*pk_alpm_config_find_file	(const gchar *name);
 alpm_handle_t	*pk_alpm_configure	(PkBackend *backend, const gchar *filename, gboolean is_check, GError **error);

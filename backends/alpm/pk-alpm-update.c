@@ -405,7 +405,8 @@ pk_alpm_get_updates_thread (PkBackendJob *job, GVariant* params, gpointer p)
 	FILE *file;
 	int stored_count;
 	alpm_handle_t* old_handle = priv->alpm;
-	alpm_handle_t* handle = priv->alpm_check ? priv->alpm_check : pk_alpm_configure (backend, PK_BACKEND_CONFIG_FILE, TRUE, &error);
+	g_autofree gchar *conf_file = pk_alpm_config_find_file ("pacman.conf");
+	alpm_handle_t* handle = priv->alpm_check ? priv->alpm_check : pk_alpm_configure (backend, conf_file, TRUE, &error);
 
 	alpm_logaction (handle, PK_LOG_PREFIX, "synchronizing package lists\n");
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD_PACKAGELIST);

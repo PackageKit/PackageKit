@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "pk-alpm-groups.h"
+#include "pk-alpm-config.h"
 
 static GHashTable *grps = NULL;
 static PkBitfield groups = 0;
@@ -35,11 +36,12 @@ pk_alpm_group_map_new (GError **error)
 	g_autoptr(GFile) file = NULL;
 	g_autoptr(GFileInputStream) is = NULL;
 	g_autoptr(GDataInputStream) input = NULL;
+	g_autofree gchar *path = pk_alpm_config_find_file ("groups.list");
 
 	GError *e = NULL;
 
-	g_debug ("reading group map from %s", PK_BACKEND_GROUP_FILE);
-	file = g_file_new_for_path (PK_BACKEND_GROUP_FILE);
+	g_debug ("reading group map from %s", path);
+	file = g_file_new_for_path (path);
 	is = g_file_read (file, NULL, &e);
 	if (is == NULL) {
 		g_propagate_error (error, e);

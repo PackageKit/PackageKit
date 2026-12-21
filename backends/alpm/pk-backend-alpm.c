@@ -80,10 +80,11 @@ static gboolean
 pk_alpm_initialize (PkBackend *backend, GError **error)
 {
 	PkBackendAlpmPrivate *priv = pk_backend_get_user_data (backend);
+	g_autofree gchar *conf_file = pk_alpm_config_find_file ("pacman.conf");
 
-	priv->alpm = pk_alpm_configure (backend, PK_BACKEND_CONFIG_FILE, FALSE, error);
+	priv->alpm = pk_alpm_configure (backend, conf_file, FALSE, error);
 	if (priv->alpm == NULL) {
-		g_prefix_error (error, "using %s: ", PK_BACKEND_CONFIG_FILE);
+		g_prefix_error (error, "using %s: ", conf_file);
 		return FALSE;
 	}
 
