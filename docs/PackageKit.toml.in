@@ -31,6 +31,7 @@ content_files = [
   "backend-spawn.md",
   "backend-spawn-protocol.md",
   "offline-updates.md",
+  "repository-files.md",
   "provides-component-naming.md",
   "setting-the-proxy.md",
   "security.md",
