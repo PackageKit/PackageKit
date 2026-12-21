@@ -190,7 +190,6 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %license COPYING
 %doc README.md AUTHORS NEWS
 %dir %{_datadir}/packagekit
-%dir %{_sysconfdir}/packagekit
 %dir %{_localstatedir}/lib/packagekit
 %dir %{_localstatedir}/cache/app-info
 %dir %{_localstatedir}/cache/app-info/icons
@@ -240,7 +239,7 @@ systemctl disable packagekit-offline-update.service > /dev/null 2>&1 || :
 %files command-not-found
 %{_sysconfdir}/profile.d/*
 %{_libexecdir}/pk-command-not-found
-%config(noreplace) %{_sysconfdir}/packagekit/CommandNotFound.conf
+%{_datadir}/packagekit/CommandNotFound.conf
 
 %files devel
 # Empty on purpose

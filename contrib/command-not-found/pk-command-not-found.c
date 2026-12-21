@@ -571,13 +571,55 @@ pk_cnf_get_policy_from_file (GKeyFile *file, const gchar *key)
 	return policy;
 }
 
+/*
+ * pk_cnf_load_config_file:
+ * @conf: the key file to fill
+ *
+ * Reads the vendor defaults from the data directory first, then lets every
+ * key set in the system configuration directory override them.
+ *
+ * Returns: %TRUE if at least one of the two files could be read
+ */
+static gboolean
+pk_cnf_load_config_file (GKeyFile *conf)
+{
+	const gchar *dirs[] = { DATADIR "/packagekit", SYSCONFDIR "/packagekit", NULL };
+	gboolean found = FALSE;
+
+	for (guint i = 0; dirs[i] != NULL; i++) {
+		g_autofree gchar *path = g_build_filename (dirs[i], "CommandNotFound.conf", NULL);
+		g_autoptr(GKeyFile) file = g_key_file_new ();
+		g_autoptr(GError) error = NULL;
+		g_auto(GStrv) groups = NULL;
+
+		if (!g_key_file_load_from_file (file, path, G_KEY_FILE_NONE, &error)) {
+			if (!g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
+				g_printerr ("failed to load config file %s: %s\n",
+					    path,
+					    error->message);
+			continue;
+		}
+		found = TRUE;
+
+		groups = g_key_file_get_groups (file, NULL);
+		for (guint j = 0; groups[j] != NULL; j++) {
+			g_auto(GStrv) keys = g_key_file_get_keys (file, groups[j], NULL, NULL);
+			for (guint k = 0; keys[k] != NULL; k++) {
+				g_autofree gchar *value = g_key_file_get_value (file,
+										groups[j],
+										keys[k],
+										NULL);
+				g_key_file_set_value (conf, groups[j], keys[k], value);
+			}
+		}
+	}
+	return found;
+}
+
 static PkCnfPolicyConfig *
 pk_cnf_get_config (void)
 {
 	GKeyFile *file;
-	gboolean ret;
-	g_autofree gchar *path = NULL;
-	g_autoptr(GError) error = NULL;
 	PkCnfPolicyConfig *config;
 
 	/* create */
@@ -595,10 +637,8 @@ pk_cnf_get_config (void)
 
 	/* load file */
 	file = g_key_file_new ();
-	path = g_build_filename (SYSCONFDIR, "packagekit", "CommandNotFound.conf", NULL);
-	ret = g_key_file_load_from_file (file, path, G_KEY_FILE_NONE, &error);
-	if (!ret) {
-		g_printerr ("failed to load config file: %s\n", error->message);
+	if (!pk_cnf_load_config_file (file)) {
+		g_printerr ("failed to load config file: no CommandNotFound.conf found\n");
 		goto out;
 	}
 
