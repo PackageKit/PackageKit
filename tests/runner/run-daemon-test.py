@@ -100,12 +100,14 @@ def prepare_temp_root(config_file):
 
     def _skip_state_files(directory, names):
         # Only the layout and the links to the backend modules are wanted;
-        # regular files are state left behind by other test runs.
+        # regular files are state left behind by other test runs. The one
+        # exception is the os-release file that describes the test system.
         return [
             n
             for n in names
             if os.path.isfile(os.path.join(directory, n))
             and not os.path.islink(os.path.join(directory, n))
+            and not (n == 'os-release' and os.path.basename(directory) == 'etc')
         ]
 
     tmpdir = tempfile.mkdtemp(prefix='pk-test-root-')

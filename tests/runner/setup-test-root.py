@@ -71,6 +71,17 @@ def main():
     # config, and location for the offline-update trigger file
     os.makedirs(os.path.join(root, 'etc'), exist_ok=True)
 
+    # the operating system that the daemon finds in the root, which the tests
+    # for repository files rely on
+    with open(os.path.join(root, 'etc', 'os-release'), 'w') as f:
+        f.write(
+            'NAME="PackageKit Test OS"\n'
+            'ID=pktest\n'
+            'ID_LIKE=pkparent\n'
+            'VERSION_ID=1.2\n'
+            'VERSION_CODENAME=testing\n'
+        )
+
     with open(args.stamp, 'w') as f:
         f.write('')
     return 0
