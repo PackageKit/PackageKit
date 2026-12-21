@@ -20,7 +20,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-12-16 01:51+0000\n"
+"PO-Revision-Date: 2026-12-21 11:08+0000\n"
 "Last-Translator: Anders Jonsson <haaninjo@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/packagekit/translations/sv/>\n"
 "Language: sv\n"
@@ -77,12 +77,12 @@ msgstr "Bakgrundsprocessen kraschade mitt under transaktionen!"
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "Hämta bara paketen, ändra ingenting"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "Hämta allt och schemalägg det att tillämpas i frånkopplat läge medan systemet startar om"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -208,10 +208,8 @@ msgid "No packages require updating"
 msgstr "Inga paket behöver uppdateras"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "Ingen uppdatering i frånkopplat läge har förberetts."
+msgstr "Ingen uppdatering i frånkopplat läge har schemalagts."
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -219,19 +217,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "Misslyckades med att utlösa frånkopplad uppdatering: %s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "Uppdatering i frånkopplat läge har schemalagts. Systemet uppdateras vid nästa omstart."
+msgstr "Uppdatering i frånkopplat läge har utlösts. Den tillämpas vid nästa uppstart."
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "Den frånkopplade uppdateringen har schemalagts, men nästa uppstart tillämpar den inte. Kör ”offline-update trigger” för att ändra på det."
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "Uppdatering i frånkopplat läge har schemalagts. För att tillämpa den, stäng ner eller starta om med flaggan för att installera uppdateringar, t.ex. med ”systemctl reboot --apply-offline-update”."
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -248,13 +244,12 @@ msgstr ""
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "Flaggorna %s och %s kan inte användas tillsammans."
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "Misslyckades med att läsa frånkopplad uppdateringsåtgärd: %s"
+msgstr "Misslyckades med att läsa status för frånkopplad uppdatering: %s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -262,30 +257,23 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "Uppdatering i frånkopplat läge har utlösts. Åtgärd efter uppdateringen: %s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "Uppdatering i frånkopplat läge har schemalagts. Systemet uppdateras vid nästa omstart."
+msgstr "Uppdatering i frånkopplat läge har schemalagts. Den tillämpas vid begäran, när systemet stängs ner eller startas om."
 
 #: client/pkgc-manage.c:892
-#, fuzzy
-#| msgid "Offline update is not triggered."
 msgid "Offline update is scheduled, but not triggered."
-msgstr "Frånkopplad uppdatering utlöses inte."
+msgstr "Uppdatering i frånkopplat läge har schemalagts, men inte utlösts."
 
 #. TRANSLATORS: Packages that are scheduled for an offline update
 #: client/pkgc-manage.c:909
-#, fuzzy
-#| msgid "Prepared packages:"
 msgid "Scheduled packages:"
-msgstr "Förberedda paket:"
+msgstr "Schemalagda paket:"
 
 #. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
 #: client/pkgc-manage.c:925
-#, fuzzy, c-format
-#| msgid "Getting system upgrades"
+#, c-format
 msgid "Scheduled system upgrade: %s"
-msgstr "Hämtar systemuppgraderingar"
+msgstr "Schemalagd systemuppgradering: %s"
 
 #: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
@@ -308,15 +296,6 @@ msgstr "Uppdaterad: %s"
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
 #: client/pkgc-manage.c:979
-#, fuzzy
-#| msgid ""
-#| "Trigger & manage offline system updates.\n"
-#| "\n"
-#| "You can select one of these requests:\n"
-#| "  prepare - prepare an offline update and trigger it (default)\n"
-#| "  trigger - trigger a (manually prepared) offline update\n"
-#| "  cancel  - cancel a planned offline update\n"
-#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
@@ -329,10 +308,10 @@ msgstr ""
 "Utlös och hantera systemuppdateringar i frånkopplat läge.\n"
 "\n"
 "Välj en av följande åtgärder:\n"
-"  prepare - förbered en uppdatering i frånkopplat läge och utlös den (standard)\n"
-"  trigger - utlös en (manuellt förberedd) uppdatering i frånkopplat läge\n"
-"  cancel  - avbryt en planerad uppdatering i frånkopplat läge\n"
-"  status  - visa status för en förberedd eller slutförd uppdatering i frånkopplat läge"
+"  prepare - hämta alla uppdateringar och schemalägg dem i frånkopplat läge (standard)\n"
+"  trigger - få nästa omstart att tillämpa den schemalagda uppdatering i frånkopplat läge\n"
+"  cancel  - avbryt den schemalagda uppdateringen i frånkopplat läge\n"
+"  status  - visa status för en schemalagd eller slutförd uppdatering i frånkopplat läge"
 
 #: client/pkgc-manage.c:1006
 #, c-format
@@ -341,7 +320,7 @@ msgstr "Misslyckades med att avbryta frånkopplad uppdatering: %s"
 
 #: client/pkgc-manage.c:1010
 msgid "Offline update cancelled"
-msgstr "Frånkopplad uppdatering avbröts"
+msgstr "Uppdatering i frånkopplat läge avbröts"
 
 #: client/pkgc-manage.c:1064
 #, c-format
@@ -632,7 +611,7 @@ msgstr "Visa paketinformation"
 #. TRANSLATORS: Description for list-dependencies command in pkgcli help
 #: client/pkgc-query.c:1115
 msgid "List dependencies of the specified package(s)"
-msgstr "Visa beroenden för angivna paket"
+msgstr "Lista beroenden för angivna paket"
 
 #. TRANSLATORS: Description for list-requiring command in pkgcli help
 #: client/pkgc-query.c:1123
@@ -1247,7 +1226,7 @@ msgstr "Användaren avbröt valet"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr "Stoppa alla programuppgifter och avsluta"
+msgstr "Stoppa alla programvaruuppgifter och avsluta"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
@@ -1273,10 +1252,8 @@ msgstr "Autentisering krävs för att installera programvara"
 #. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:60
-#, fuzzy
-#| msgid "Install signed package"
 msgid "Install untrusted package"
-msgstr "Installera signerat paket"
+msgstr "Installera paket som inte är betrott"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:61
 msgid "Authentication is required to install untrusted software"
@@ -1291,16 +1268,12 @@ msgstr "Autentisering krävs för att installera programvara som inte är betrod
 #. - This is not retained, as whoever may do this without a password
 #. can choose what gets installed on the system as root.
 #: data/policy/org.freedesktop.packagekit.policy.in:81
-#, fuzzy
-#| msgid "Install package"
 msgid "Install local package file"
-msgstr "Installera paket"
+msgstr "Installera lokal paketfil"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:82
-#, fuzzy
-#| msgid "Authentication is required to install software"
 msgid "Authentication is required to install a local package file"
-msgstr "Autentisering krävs för att installera programvara"
+msgstr "Autentisering krävs för att installera en lokal paketfil"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install a local
@@ -1309,16 +1282,12 @@ msgstr "Autentisering krävs för att installera programvara"
 #. this without a password is equivalent to handing out root access.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:99
-#, fuzzy
-#| msgid "Install untrusted local file"
 msgid "Install untrusted local package file"
-msgstr "Installera lokal fil som inte är betrodd"
+msgstr "Installera lokal paketfil som inte är betrodd"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:100
-#, fuzzy
-#| msgid "Authentication is required to install untrusted software"
 msgid "Authentication is required to install an untrusted local package file"
-msgstr "Autentisering krävs för att installera programvara som inte är betrodd"
+msgstr "Autentisering krävs för att installera en lokal paketfil som inte är betrodd"
 
 #. SECURITY
 #. - Normal users require admin authentication to reinstall packages.
@@ -1475,16 +1444,12 @@ msgstr "Autentisering krävs för att reparera den installerade programvaran"
 #. - Normal users are able to schedule updates to be installed
 #. offline, and to cancel updates again, without a password.
 #: data/policy/org.freedesktop.packagekit.policy.in:311
-#, fuzzy
-#| msgid "Failed to cancel offline update: %s"
 msgid "Schedule or cancel offline updates"
-msgstr "Misslyckades med att avbryta frånkopplad uppdatering: %s"
+msgstr "Schemalägg eller avbryt frånkopplade uppdateringar"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:312
-#, fuzzy
-#| msgid "Authentication is required to trigger offline updates"
 msgid "Authentication is required to schedule or cancel offline updates"
-msgstr "Autentisering krävs för att utlösa uppdateringar i frånkopplat läge"
+msgstr "Autentisering krävs för att schemalägga eller avbryta frånkopplade uppdateringar"
 
 #. SECURITY:
 #. - Normal users require admin authentication to upgrade the system
@@ -1492,31 +1457,23 @@ msgstr "Autentisering krävs för att utlösa uppdateringar i frånkopplat läge
 #. stop other applications from working. Cancelling an upgrade that
 #. an admin has scheduled needs the same authentication.
 #: data/policy/org.freedesktop.packagekit.policy.in:328
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Schedule or cancel an offline upgrade of the operating system"
-msgstr "Autentisering krävs för att uppgradera operativsystemet"
+msgstr "Schemalägg eller avbryt en frånkopplad uppgradering av operativsystemet"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:329
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
-msgstr "Autentisering krävs för att uppgradera operativsystemet"
+msgstr "Autentisering krävs för att schemalägga eller avbryta en frånkopplad uppgradering av operativsystemet"
 
 #. SECURITY:
 #. - Normal users are able to clear the results of the last offline
 #. update, which are shown once it has been applied.
 #: data/policy/org.freedesktop.packagekit.policy.in:343
-#, fuzzy
-#| msgid "Cancel offline update"
 msgid "Clear the results of offline updates"
-msgstr "Avbryt frånkopplad uppdatering"
+msgstr "Rensa resultaten för frånkopplade uppdateringar"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:344
-#, fuzzy
-#| msgid "Authentication is required to clear the offline updates message"
 msgid "Authentication is required to clear the results of offline updates"
-msgstr "Autentisering krävs för att rensa meddelandet om uppdateringar i frånkopplat läge"
+msgstr "Autentisering krävs för att rensa resultaten för frånkopplade uppdateringar"
 
 #: lib/pk-console-private.c:737
 #, c-format
