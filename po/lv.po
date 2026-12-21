@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-12-15 09:51+0000\n"
+"PO-Revision-Date: 2026-12-21 11:08+0000\n"
 "Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <https://hosted.weblate.org/projects/packagekit/translations/lv/>\n"
 "Language: lv\n"
@@ -70,12 +70,12 @@ msgstr "Dēmons avarēja transakcijas laikā!"
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "Tikai lejupielādēt pakotnes, neko nemainīt"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "Lejupielādēt visu un ieplānot lietošanu bezsaistē, kamēr sistēma pārstartējas"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -201,10 +201,8 @@ msgid "No packages require updating"
 msgstr "Neviena pakotne nav jāatjaunina"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "Nav sagatavots neviens bezsaistes atjauninājums."
+msgstr "Nav ieplānots neviens bezsaistes atjauninājums."
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -212,19 +210,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "Neizdevās ierosināt bezsaistes atjauninājumu: %s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "Bezsaistes atjauninājums ir ieplānots. Sistēma tiks atjaunināta nākamajā pārstartēšanā."
+msgstr "Bezsaistes atjauninājums ir aktivizēts. Tas tiks lietots nākamajā sāknēšanā."
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "Bezsaistes atjauninājums ir ieplānots, taču nākamajā sāknēšanā tas netiks lietots. Lai to mainītu, izpildiet 'offline-update trigger'."
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "Bezsaistes atjauninājums ir ieplānots. Lai to lietotu, izslēdziet vai pārstartējiet datoru ar atjauninājumu instalēšanas opciju, piemēram, ar 'systemctl reboot --apply-offline-update'."
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -241,13 +237,12 @@ msgstr ""
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "Opcijas %s un %s nevar izmantot vienlaikus."
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "Neizdevās nolasīt bezsaistes atjaunināšanas darbību: %s"
+msgstr "Neizdevās nolasīt bezsaistes atjaunināšanas stāvokli: %s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -255,30 +250,23 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "Bezsaistes atjaunināšana ir aktivizēta. Darbība pēc atjaunināšanas: %s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "Bezsaistes atjauninājums ir ieplānots. Sistēma tiks atjaunināta nākamajā pārstartēšanā."
+msgstr "Bezsaistes atjauninājums ir ieplānots. Tas tiks lietots pēc pieprasījuma, kad sistēma tiks izslēgta vai pārstartēta."
 
 #: client/pkgc-manage.c:892
-#, fuzzy
-#| msgid "Offline update is not triggered."
 msgid "Offline update is scheduled, but not triggered."
-msgstr "Bezsaistes atjaunināšana nav aktivizēta."
+msgstr "Bezsaistes atjauninājums ir ieplānots, bet nav aktivizēts."
 
 #. TRANSLATORS: Packages that are scheduled for an offline update
 #: client/pkgc-manage.c:909
-#, fuzzy
-#| msgid "Prepared packages:"
 msgid "Scheduled packages:"
-msgstr "Sagatavotās pakotnes:"
+msgstr "Ieplānotās pakotnes:"
 
 #. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
 #: client/pkgc-manage.c:925
-#, fuzzy, c-format
-#| msgid "Getting system upgrades"
+#, c-format
 msgid "Scheduled system upgrade: %s"
-msgstr "Iegūst sistēmas jauninājumus"
+msgstr "Ieplānotais sistēmas jauninājums: %s"
 
 #: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
@@ -301,15 +289,6 @@ msgstr "Atjaunināts: %s"
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
 #: client/pkgc-manage.c:979
-#, fuzzy
-#| msgid ""
-#| "Trigger & manage offline system updates.\n"
-#| "\n"
-#| "You can select one of these requests:\n"
-#| "  prepare - prepare an offline update and trigger it (default)\n"
-#| "  trigger - trigger a (manually prepared) offline update\n"
-#| "  cancel  - cancel a planned offline update\n"
-#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
@@ -319,13 +298,13 @@ msgid ""
 "  cancel  - cancel the scheduled offline update\n"
 "  status  - show status information about a scheduled or finished offline update"
 msgstr ""
-"Ierosināt un pārvaldīt bezsaistes sistēmas atjauninājumus.\n"
+"Aktivizēt un pārvaldīt bezsaistes sistēmas atjauninājumus.\n"
 "\n"
 "Varat izvēlēties vienu no šiem pieprasījumiem:\n"
-"  prepare - sagatavot bezsaistes atjauninājumu un to ierosināt (noklusējums)\n"
-"  trigger - ierosināt (manuāli sagatavotu) bezsaistes atjauninājumu\n"
-"  cancel  - atcelt plānoto bezsaistes atjauninājumu\n"
-"  status  - parādīt statusa informāciju par sagatavotu vai pabeigtu bezsaistes atjauninājumu"
+"  prepare - lejupielādēt visus atjauninājumus un ieplānot tos kā bezsaistes atjauninājumu (noklusējums)\n"
+"  trigger - likt nākamajai sāknēšanai lietot ieplānoto bezsaistes atjauninājumu\n"
+"  cancel  - atcelt ieplānoto bezsaistes atjauninājumu\n"
+"  status  - parādīt statusa informāciju par ieplānotu vai pabeigtu bezsaistes atjauninājumu"
 
 #: client/pkgc-manage.c:1006
 #, c-format
@@ -344,7 +323,7 @@ msgstr "Nezināms bezsaistes atjaunināšanas pieprasījums: %s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "Uzticēties parakstīšanas atslēgai ar norādīto ID, lai pārbaudītu pakotnes."
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1120
@@ -358,13 +337,12 @@ msgstr "Sistēma veiksmīgi salabota"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "Atcelt visu lietotāju visus rindā gaidošos pakotņu pārvaldības uzdevumus un likt dēmonam beigt darbu, tiklīdz izpildāmie uzdevumi ir pabeigti."
 
 #: client/pkgc-manage.c:1168
-#, fuzzy, c-format
-#| msgid "Failed to load the backend: %s"
+#, c-format
 msgid "Failed to make the daemon yield: %s"
-msgstr "Neizdevās ielādēt aizmugursistēmu: %s"
+msgstr "Neizdevās likt dēmonam atkāpties: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
 #: client/pkgc-manage.c:1188
@@ -403,10 +381,8 @@ msgstr "Pārvaldīt bezsaistes sistēmas atjauninājumus"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
 #: client/pkgc-manage.c:1237
-#, fuzzy
-#| msgid "Install package signature"
 msgid "Trust a package signing key"
-msgstr "Instalēt pakotnes parakstu"
+msgstr "Uzticēties pakotņu parakstīšanas atslēgai"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
 #: client/pkgc-manage.c:1244
@@ -416,7 +392,7 @@ msgstr "Salabot pakotņu sistēmu"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "Apturēt visus gaidošos uzdevumus un beigt dēmona darbu"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -1243,11 +1219,11 @@ msgstr "Lietotājs atcēla izvēli"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "Apturēt visus programmatūras uzdevumus un beigt darbu"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "Nepieciešama autentifikācija, lai apturētu visu lietotāju visus gaidošos pakotņu pārvaldības uzdevumus un beigtu pārvaldības dēmona darbu"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1269,10 +1245,8 @@ msgstr "Nepieciešama autentifikācija, lai instalētu programmatūru"
 #. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:60
-#, fuzzy
-#| msgid "Install signed package"
 msgid "Install untrusted package"
-msgstr "Instalēt parakstītu pakotni"
+msgstr "Instalēt neuzticamu pakotni"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:61
 msgid "Authentication is required to install untrusted software"
@@ -1287,16 +1261,12 @@ msgstr "Nepieciešama autentifikācija, lai instalētu neuzticamu programmatūru
 #. - This is not retained, as whoever may do this without a password
 #. can choose what gets installed on the system as root.
 #: data/policy/org.freedesktop.packagekit.policy.in:81
-#, fuzzy
-#| msgid "Install package"
 msgid "Install local package file"
-msgstr "Instalēt pakotni"
+msgstr "Instalēt lokālu pakotnes datni"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:82
-#, fuzzy
-#| msgid "Authentication is required to install software"
 msgid "Authentication is required to install a local package file"
-msgstr "Nepieciešama autentifikācija, lai instalētu programmatūru"
+msgstr "Nepieciešama autentifikācija, lai instalētu lokālu pakotnes datni"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install a local
@@ -1305,16 +1275,12 @@ msgstr "Nepieciešama autentifikācija, lai instalētu programmatūru"
 #. this without a password is equivalent to handing out root access.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:99
-#, fuzzy
-#| msgid "Install untrusted local file"
 msgid "Install untrusted local package file"
-msgstr "Instalēt neuzticamu vietējo datni"
+msgstr "Instalēt neuzticamu lokālu pakotnes datni"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:100
-#, fuzzy
-#| msgid "Authentication is required to install untrusted software"
 msgid "Authentication is required to install an untrusted local package file"
-msgstr "Nepieciešama autentifikācija, lai instalētu neuzticamu programmatūru"
+msgstr "Nepieciešama autentifikācija, lai instalētu neuzticamu lokālu pakotnes datni"
 
 #. SECURITY
 #. - Normal users require admin authentication to reinstall packages.
@@ -1471,16 +1437,12 @@ msgstr "Nepieciešama autentifikācija, lai salabotu instalēto programmatūru"
 #. - Normal users are able to schedule updates to be installed
 #. offline, and to cancel updates again, without a password.
 #: data/policy/org.freedesktop.packagekit.policy.in:311
-#, fuzzy
-#| msgid "Failed to cancel offline update: %s"
 msgid "Schedule or cancel offline updates"
-msgstr "Neizdevās atcelt bezsaistes atjauninājumu: %s"
+msgstr "Ieplānot vai atcelt bezsaistes atjauninājumus"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:312
-#, fuzzy
-#| msgid "Authentication is required to trigger offline updates"
 msgid "Authentication is required to schedule or cancel offline updates"
-msgstr "Lai ierosinātu bezsaistes atjauninājumus, nepieciešama autentifikācija"
+msgstr "Nepieciešama autentifikācija, lai ieplānotu vai atceltu bezsaistes atjauninājumus"
 
 #. SECURITY:
 #. - Normal users require admin authentication to upgrade the system
@@ -1488,31 +1450,23 @@ msgstr "Lai ierosinātu bezsaistes atjauninājumus, nepieciešama autentifikāci
 #. stop other applications from working. Cancelling an upgrade that
 #. an admin has scheduled needs the same authentication.
 #: data/policy/org.freedesktop.packagekit.policy.in:328
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Schedule or cancel an offline upgrade of the operating system"
-msgstr "Nepieciešama autentifikācija, lai jauninātu operētājsistēmu"
+msgstr "Ieplānot vai atcelt operētājsistēmas bezsaistes jaunināšanu"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:329
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
-msgstr "Nepieciešama autentifikācija, lai jauninātu operētājsistēmu"
+msgstr "Nepieciešama autentifikācija, lai ieplānotu vai atceltu operētājsistēmas bezsaistes jaunināšanu"
 
 #. SECURITY:
 #. - Normal users are able to clear the results of the last offline
 #. update, which are shown once it has been applied.
 #: data/policy/org.freedesktop.packagekit.policy.in:343
-#, fuzzy
-#| msgid "Trigger offline updates"
 msgid "Clear the results of offline updates"
-msgstr "Izpildīt nesaistes atjauninājumus"
+msgstr "Notīrīt bezsaistes atjauninājumu rezultātus"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:344
-#, fuzzy
-#| msgid "Authentication is required to clear the offline updates message"
 msgid "Authentication is required to clear the results of offline updates"
-msgstr "Lai notīrītu bezsaistes atjauninājumu ziņojumu, nepieciešama autentifikācija"
+msgstr "Nepieciešama autentifikācija, lai notīrītu bezsaistes atjauninājumu rezultātus"
 
 #: lib/pk-console-private.c:737
 #, c-format
@@ -1953,7 +1907,7 @@ msgstr "Iegūst nodrošinājumus"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1193
 msgid "Trusting signing key"
-msgstr ""
+msgstr "Uzticas parakstīšanas atslēgai"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1197
@@ -2008,10 +1962,8 @@ msgstr "Pakotne"
 
 #. TRANSLATORS: the ID of the package repository
 #: lib/pk-task-text.c:120
-#, fuzzy
-#| msgid "Software source name"
 msgid "Software source ID"
-msgstr "Programmatūras avota nosaukums"
+msgstr "Programmatūras avota ID"
 
 #. TRANSLATORS: the key URL
 #: lib/pk-task-text.c:124
