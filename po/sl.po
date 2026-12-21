@@ -12,7 +12,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-12-20 23:51+0000\n"
+"PO-Revision-Date: 2026-12-21 11:08+0000\n"
 "Last-Translator: Martin Srebotnjak <filmsi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovenian <https://hosted.weblate.org/projects/packagekit/translations/sl/>\n"
 "Language: sl\n"
@@ -69,12 +69,12 @@ msgstr "Ozadnji program se je sesul med transakcijo!"
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "Samo prenesi pakete, ničesar ne spreminjaj"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "Prenesi vse in načrtuj namestitev brez povezave, medtem ko se sistem znova zaganja"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -200,10 +200,8 @@ msgid "No packages require updating"
 msgstr "Noben paket ne zahteva posodobitve"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "Nobena posodobitev brez povezave ni pripravljena."
+msgstr "Nobena posodobitev brez povezave ni načrtovana."
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -211,19 +209,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "Ni uspelo sprožiti posodobitve brez povezave: %s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "Načrtovana je posodobitev brez povezave. Sistem se bo ob naslednjem ponovnem zagonu posodobil."
+msgstr "Načrtovana je posodobitev brez povezave. Uveljavljena bo ob naslednjem zagonu."
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "Načrtovana je posodobitev brez povezave, vendar ob naslednjem zagonu ne bo uveljavljena. Zaženite 'offline-update trigger', da to spremenite."
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "Načrtovana je posodobitev brez povezave. Za njeno uveljavitev izklopite ali znova zaženite sistem z možnostjo namestitve posodobitev, npr. z ukazom »systemctl reboot --apply-offline-update«."
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -240,13 +236,12 @@ msgstr ""
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "Možnosti %s in %s ni mogoče uporabiti skupaj."
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "Ni uspelo prebrati dejanja posodobitve brez povezave: %s"
+msgstr "Neuspelo branje stanja posodobitve brez povezave: %s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -254,30 +249,23 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "Posodobitev brez povezave je sprožena. Dejanje po posodobitvi: %s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "Načrtovana je posodobitev brez povezave. Sistem se bo ob naslednjem ponovnem zagonu posodobil."
+msgstr "Načrtovana je posodobitev brez povezave. Uveljavi se na zahtevo, ob zaustavitvi ali ponovnem zagonu sistema."
 
 #: client/pkgc-manage.c:892
-#, fuzzy
-#| msgid "Offline update is not triggered."
 msgid "Offline update is scheduled, but not triggered."
-msgstr "Posodobitev brez povezave ni sprožena."
+msgstr "Posodobitev brez povezave je načrtovana, vendar ni sprožena."
 
 #. TRANSLATORS: Packages that are scheduled for an offline update
 #: client/pkgc-manage.c:909
-#, fuzzy
-#| msgid "Prepared packages:"
 msgid "Scheduled packages:"
-msgstr "Pripravljeni paketi:"
+msgstr "Načrtovani paketi:"
 
 #. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
 #: client/pkgc-manage.c:925
-#, fuzzy, c-format
-#| msgid "Getting system upgrades"
+#, c-format
 msgid "Scheduled system upgrade: %s"
-msgstr "Pridobivanje sistemskih posodobitev"
+msgstr "Načrtovane sistemske posodobitve: %s"
 
 #: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
@@ -300,15 +288,6 @@ msgstr "Posodobljeno: %s"
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
 #: client/pkgc-manage.c:979
-#, fuzzy
-#| msgid ""
-#| "Trigger & manage offline system updates.\n"
-#| "\n"
-#| "You can select one of these requests:\n"
-#| "  prepare - prepare an offline update and trigger it (default)\n"
-#| "  trigger - trigger a (manually prepared) offline update\n"
-#| "  cancel  - cancel a planned offline update\n"
-#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
@@ -321,10 +300,10 @@ msgstr ""
 "Sprožite in upravljajte posodobitve sistema brez povezave.\n"
 "\n"
 "Izberete lahko eno od naslednjih zahtev:\n"
-"  prepare - pripravi posodobitev brez povezave in jo sproži (privzeto)\n"
-"  trigger - sproži (ročno pripravljeno) posodobitev brez povezave\n"
+"  prepare - prenesi vse posodobitve in jih načrtuj kot posodobitve brez povezave (privzeto)\n"
+"  trigger - načrtovana posodobitev brez povezave naj se uveljavi ob naslednjem zagonu\n"
 "  cancel  - prekliče načrtovano posodobitev brez povezave\n"
-"  status  - pokaže podatke o stanju pripravljene ali dokončane posodobitev brez povezave"
+"  status  - pokaže podatke o stanju načrtovane ali dokončane posodobitev brez povezave"
 
 #: client/pkgc-manage.c:1006
 #, c-format
@@ -1265,10 +1244,8 @@ msgstr "Za namestitev programja je obvezna overitev"
 #. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:60
-#, fuzzy
-#| msgid "Install signed package"
 msgid "Install untrusted package"
-msgstr "Namesti podpisan paket"
+msgstr "Namesti zaupanja nevreden paket"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:61
 msgid "Authentication is required to install untrusted software"
@@ -1283,16 +1260,12 @@ msgstr "Za namestitev programja, ki ni zaupanja vredno, je obvezna overitev"
 #. - This is not retained, as whoever may do this without a password
 #. can choose what gets installed on the system as root.
 #: data/policy/org.freedesktop.packagekit.policy.in:81
-#, fuzzy
-#| msgid "Install package"
 msgid "Install local package file"
-msgstr "Namesti paket"
+msgstr "Namesti krajevno datoteko paketa"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:82
-#, fuzzy
-#| msgid "Authentication is required to install software"
 msgid "Authentication is required to install a local package file"
-msgstr "Za namestitev programja je obvezna overitev"
+msgstr "Za namestitev krajevne datoteke paketa je obvezna overitev"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install a local
@@ -1301,16 +1274,12 @@ msgstr "Za namestitev programja je obvezna overitev"
 #. this without a password is equivalent to handing out root access.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:99
-#, fuzzy
-#| msgid "Install untrusted local file"
 msgid "Install untrusted local package file"
-msgstr "Namesti krajevno datoteko, ki ni zaupanja vredna"
+msgstr "Namesti krajevno datoteko paketa, ki ni zaupanja vredna"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:100
-#, fuzzy
-#| msgid "Authentication is required to install untrusted software"
 msgid "Authentication is required to install an untrusted local package file"
-msgstr "Za namestitev programja, ki ni zaupanja vredno, je obvezna overitev"
+msgstr "Za namestitev krajevne datoteke paketa, ki ni zaupanja vredna, je obvezna overitev"
 
 #. SECURITY
 #. - Normal users require admin authentication to reinstall packages.
@@ -1467,16 +1436,12 @@ msgstr "Za popravilo nameščenega programja je obvezna overitev"
 #. - Normal users are able to schedule updates to be installed
 #. offline, and to cancel updates again, without a password.
 #: data/policy/org.freedesktop.packagekit.policy.in:311
-#, fuzzy
-#| msgid "Failed to cancel offline update: %s"
 msgid "Schedule or cancel offline updates"
-msgstr "Ni uspelo preklicati posodobitve brez povezave: %s"
+msgstr "Načrtuj ali prekliči posodobitve brez povezave"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:312
-#, fuzzy
-#| msgid "Authentication is required to trigger offline updates"
 msgid "Authentication is required to schedule or cancel offline updates"
-msgstr "Za proženje posodobitev v stanju nepovezanosti je potrebno overjanje"
+msgstr "Za načrtovanje ali preklic posodobitev brez povezave je potrebno overjanje"
 
 #. SECURITY:
 #. - Normal users require admin authentication to upgrade the system
@@ -1484,31 +1449,23 @@ msgstr "Za proženje posodobitev v stanju nepovezanosti je potrebno overjanje"
 #. stop other applications from working. Cancelling an upgrade that
 #. an admin has scheduled needs the same authentication.
 #: data/policy/org.freedesktop.packagekit.policy.in:328
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Schedule or cancel an offline upgrade of the operating system"
-msgstr "Za nadgradnjo operacijskega sistema je zahtevana overitev"
+msgstr "Načrtujte ali prekličite nadgradnjo operacijskega sistema brez povezave"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:329
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
-msgstr "Za nadgradnjo operacijskega sistema je zahtevana overitev"
+msgstr "Za načrtovanje ali preklic nadgradnje operacijskega sistema brez povezave je potrebna overitev"
 
 #. SECURITY:
 #. - Normal users are able to clear the results of the last offline
 #. update, which are shown once it has been applied.
 #: data/policy/org.freedesktop.packagekit.policy.in:343
-#, fuzzy
-#| msgid "Cancel offline update"
 msgid "Clear the results of offline updates"
-msgstr "Prekliči posodobitev brez povezave"
+msgstr "Počisti rezultate posodobitev brez povezave"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:344
-#, fuzzy
-#| msgid "Authentication is required to clear the offline updates message"
 msgid "Authentication is required to clear the results of offline updates"
-msgstr "Za odstranitev sporočila o posodobitvah v stanju nepovezanosti je potrebno overjanje"
+msgstr "Za čiščenje rezultatov posodobitev v stanju nepovezanosti je potrebno overjanje"
 
 #: lib/pk-console-private.c:737
 #, c-format
