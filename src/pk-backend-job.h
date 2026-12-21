@@ -185,7 +185,7 @@ void	       pk_backend_job_package_status (PkBackendJob *job,
 
 void	       pk_backend_job_repo_detail (PkBackendJob *job,
 					   const gchar	*repo_id,
-					   const gchar	*description,
+					   const gchar	*name,
 					   gboolean	 enabled);
 void	       pk_backend_job_update_details (PkBackendJob *job,
 					      GPtrArray	   *update_details);

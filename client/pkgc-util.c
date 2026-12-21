@@ -1222,11 +1222,11 @@ pkgc_repo_sort_func (gconstpointer a, gconstpointer b)
 static const gchar *
 pkgc_repo_get_name (PkRepoDetail *repo)
 {
-	const gchar *description = pk_repo_detail_get_description (repo);
+	const gchar *name = pk_repo_detail_get_name (repo);
 
-	if (description == NULL || description[0] == '\0')
+	if (name == NULL || name[0] == '\0')
 		return pk_repo_detail_get_id (repo);
-	return description;
+	return name;
 }
 
 /**
@@ -1237,13 +1237,11 @@ pkgc_print_repos_json (GPtrArray *repos)
 {
 	for (guint i = 0; i < repos->len; i++) {
 		PkRepoDetail *repo = g_ptr_array_index (repos, i);
-		const gchar *description = pk_repo_detail_get_description (repo);
+		const gchar *name = pk_repo_detail_get_name (repo);
 		g_autoptr(json_t) root = json_object ();
 
 		json_object_set_new (root, "id", json_string (pk_repo_detail_get_id (repo)));
-		json_object_set_new (root,
-				     "description",
-				     json_string (description ? description : ""));
+		json_object_set_new (root, "name", json_string (name ? name : ""));
 		json_object_set_new (root,
 				     "enabled",
 				     json_boolean (pk_repo_detail_get_enabled (repo)));

@@ -1669,6 +1669,10 @@ pk_test_spawn_module_func (void)
 	gboolean ret;
 	const gchar *package_ids[] = { "foo;1.0;x86_64;main;", "bar;2.1;x86_64;main;", NULL };
 	const gchar *values[] = { "ba", "foo", NULL };
+	const gchar *repo_suites[] = { "stable", "testing", NULL };
+	GVariantBuilder repo;
+	GVariantBuilder repo_keys;
+	GVariantBuilder repo_options;
 	g_autoptr(GError) error = NULL;
 	g_autoptr(GKeyFile) conf = NULL;
 	g_autoptr(PkBackend) backend = NULL;
@@ -1772,6 +1776,43 @@ pk_test_spawn_module_func (void)
 	pk_backend_repo_set_data (backend, job, "main", "key", "value");
 	pk_test_spawn_module_job_wait (backend, job, 5000);
 	g_assert_cmpuint (sm_repo_sig, ==, 1);
+
+	/* a repository to add, with its nested description and options */
+	g_variant_builder_init (&repo, G_VARIANT_TYPE_VARDICT);
+	g_variant_builder_add (&repo, "{sv}", "name", g_variant_new_string ("Example Product"));
+	g_variant_builder_add (&repo, "{sv}", "vendor", g_variant_new_string ("Example Corp"));
+	g_variant_builder_add (&repo,
+			       "{sv}",
+			       "url",
+			       g_variant_new_string ("https://packages.example.org/spawn"));
+	g_variant_builder_init (&repo_keys, G_VARIANT_TYPE ("a(ss)"));
+	g_variant_builder_add (&repo_keys,
+			       "(ss)",
+			       "openpgp",
+			       "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAA\n"
+			       "-----END PGP PUBLIC KEY BLOCK-----\n");
+	g_variant_builder_add (&repo, "{sv}", "keys", g_variant_builder_end (&repo_keys));
+	g_variant_builder_init (&repo_options, G_VARIANT_TYPE_VARDICT);
+	g_variant_builder_add (&repo_options,
+			       "{sv}",
+			       "suites",
+			       g_variant_new_strv (repo_suites, -1));
+	g_variant_builder_add (&repo_options, "{sv}", "signed", g_variant_new_boolean (TRUE));
+	g_variant_builder_add (&repo_options, "{sv}", "priority", g_variant_new_uint32 (7));
+	g_variant_builder_add (&repo_options, "{sv}", "channel", g_variant_new_string ("beta"));
+	sm_repo_details = 0;
+	sm_error = -1;
+	job = pk_test_spawn_module_job_new (conf, backend);
+	pk_backend_repo_install (backend,
+				 job,
+				 0,
+				 "org.example.spawn",
+				 g_variant_builder_end (&repo),
+				 g_variant_builder_end (&repo_options));
+	pk_test_spawn_module_job_wait (backend, job, 5000);
+	g_assert_cmpint (sm_error, ==, -1);
+	g_assert_cmpint (sm_exit, ==, PK_EXIT_ENUM_SUCCESS);
+	g_assert_cmpuint (sm_repo_details, ==, 1);
 
 	/* errors: a specific one, and an exception in the helper */
 	job = pk_test_spawn_module_job_new (conf, backend);
@@ -2406,6 +2447,8 @@ pk_test_scheduler_parallel_func (void)
 /* what the clients were told, by transaction ID */
 static GHashTable *client_errors = NULL;
 static GHashTable *client_exits = NULL;
+static GHashTable *client_repo_details = NULL;
+static GHashTable *client_repo_ids = NULL;
 
 static void
 pk_test_scheduler_signal_cb (GDBusConnection *connection,
@@ -2426,6 +2469,19 @@ pk_test_scheduler_signal_cb (GDBusConnection *connection,
 	} else if (g_strcmp0 (signal_name, "Finished") == 0) {
 		g_variant_get (parameters, "(uu)", &code, NULL);
 		g_hash_table_insert (client_exits, g_strdup (object_path), GUINT_TO_POINTER (code));
+	} else if (g_strcmp0 (signal_name, "RepoDetails") == 0 && client_repo_details != NULL) {
+		g_autoptr(GVariant) repos = g_variant_get_child_value (parameters, 0);
+		g_autoptr(GVariant) repo = NULL;
+		GVariant *dict = NULL;
+		const gchar *repo_id = NULL;
+
+		/* a RepoInstall transaction reports one repository, once */
+		g_assert_cmpuint (g_variant_n_children (repos), ==, 1);
+		g_assert_false (g_hash_table_contains (client_repo_details, object_path));
+		repo = g_variant_get_child_value (repos, 0);
+		g_variant_get (repo, "(&s@a{sv})", &repo_id, &dict);
+		g_hash_table_insert (client_repo_details, g_strdup (object_path), dict);
+		g_hash_table_insert (client_repo_ids, g_strdup (object_path), g_strdup (repo_id));
 	}
 }
 
@@ -2800,6 +2856,282 @@ pk_test_scheduler_lock_required_func (void)
 	g_dbus_connection_signal_unsubscribe (connection, subscription_id);
 	g_clear_pointer (&client_errors, g_hash_table_unref);
 	g_clear_pointer (&client_exits, g_hash_table_unref);
+	g_object_unref (db);
+}
+
+/*
+ * pk_test_repo_install_file_new:
+ * @id: the ID of the repository
+ * @sections: the repository sections of the file
+ *
+ * Builds a repository file from the head of a file of the test corpus,
+ * which has the description and a signing key called "main".
+ *
+ * Returns: (transfer full): the text of the repository file
+ */
+static gchar *
+pk_test_repo_install_file_new (const gchar *id, const gchar *sections)
+{
+	g_autoptr(GError) error = NULL;
+	g_autofree gchar *filename = NULL;
+	g_autofree gchar *data = NULL;
+	g_autofree gchar *with_id = NULL;
+	g_auto(GStrv) head = NULL;
+	g_auto(GStrv) parts = NULL;
+
+	filename = g_build_filename (TESTDATADIR, "pkgrepo", "valid", "minimal.pkgrepo", NULL);
+	g_file_get_contents (filename, &data, NULL, &error);
+	g_assert_no_error (error);
+
+	head = g_strsplit (data, "[repo.", 2);
+	g_assert_cmpuint (g_strv_length (head), ==, 2);
+	parts = g_strsplit (head[0], "\"org.example.product\"", 2);
+	g_assert_cmpuint (g_strv_length (parts), ==, 2);
+	return g_strconcat (parts[0], "\"", id, "\"", parts[1], sections, NULL);
+}
+
+/*
+ * pk_test_repo_install_run:
+ * @tlist: the scheduler
+ * @flags: the transaction flags
+ * @content: the text of a repository file
+ *
+ * Runs a RepoInstall transaction to its end.
+ *
+ * Returns: (transfer full): the ID of the transaction
+ */
+static gchar *
+pk_test_repo_install_run (PkScheduler *tlist, PkBitfield flags, const gchar *content)
+{
+	gchar *tid = pk_test_scheduler_create_transaction (tlist);
+	PkTransaction *transaction = pk_scheduler_get_transaction (tlist, tid);
+
+	pk_transaction_skip_auth_checks (transaction, TRUE);
+	pk_transaction_repo_install (transaction,
+				     g_variant_new ("(tsa{sv})", flags, content, NULL),
+				     NULL);
+	pk_test_scheduler_wait_finished (tid);
+	return tid;
+}
+
+static void
+pk_test_transaction_repo_install_func (void)
+{
+	gboolean ret;
+	guint subscription_id;
+	GVariant *details;
+	GError *error = NULL;
+	const gchar *str = NULL;
+	g_autofree gchar *file = NULL;
+	g_autofree gchar *file_other_os = NULL;
+	g_autofree gchar *file_network = NULL;
+	g_autofree gchar *file_signature = NULL;
+	g_autofree gchar *file_fixed = NULL;
+	g_autofree gchar *tid_simulate = NULL;
+	g_autofree gchar *tid_install = NULL;
+	g_autofree gchar *tid_again = NULL;
+	g_autofree gchar *tid_invalid = NULL;
+	g_autofree gchar *tid_other_os = NULL;
+	g_autofree gchar *tid_network = NULL;
+	g_autofree gchar *tid_network_again = NULL;
+	g_autofree gchar *tid_signature = NULL;
+	g_autofree gchar *tid_fixed = NULL;
+	g_autofree const gchar **strv = NULL;
+	g_autoptr(GDBusConnection) connection = NULL;
+	g_autoptr(GKeyFile) conf = NULL;
+	g_autoptr(PkBackend) backend = NULL;
+	g_autoptr(PkScheduler) tlist = NULL;
+
+	conf = pk_test_conf_new ();
+	db = pk_transaction_db_new (conf);
+	ret = pk_transaction_db_load (db, &error);
+	g_assert_no_error (error);
+	g_assert_true (ret);
+
+	g_key_file_set_string (conf, "Daemon", "DefaultBackend", "dummy");
+	backend = pk_backend_new (conf);
+	ret = pk_backend_load (backend, NULL);
+	g_assert_true (ret);
+
+	tlist = pk_scheduler_new (conf);
+	pk_scheduler_set_backend (tlist, backend);
+
+	client_errors = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+	client_exits = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, NULL);
+	client_repo_ids = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, g_free);
+	client_repo_details = g_hash_table_new_full (g_str_hash,
+						     g_str_equal,
+						     g_free,
+						     (GDestroyNotify) g_variant_unref);
+	connection = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+	g_assert_no_error (error);
+	subscription_id = g_dbus_connection_signal_subscribe (connection,
+							      NULL,
+							      PK_DBUS_INTERFACE_TRANSACTION,
+							      NULL,
+							      NULL,
+							      NULL,
+							      G_DBUS_SIGNAL_FLAGS_NONE,
+							      pk_test_scheduler_signal_cb,
+							      NULL,
+							      NULL);
+
+	/* the test root has an os-release with ID=pktest, VERSION_ID=1.2 and ID_LIKE=pkparent */
+	file = pk_test_repo_install_file_new (
+	    "org.example.one",
+	    "[repo.\"dummy.pktest.1\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/one/${VERSION_CODENAME}\"\n"
+	    "channel = \"stable\"\n"
+	    "\n"
+	    "[repo.\"dummy.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/any\"\n");
+
+	/* a simulation reports the repository of the file and changes nothing */
+	tid_simulate = pk_test_repo_install_run (
+	    tlist,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE),
+	    file);
+	g_assert_false (g_hash_table_contains (client_errors, tid_simulate));
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_simulate)),
+			  ==,
+			  PK_EXIT_ENUM_SUCCESS);
+	details = g_hash_table_lookup (client_repo_details, tid_simulate);
+	g_assert_nonnull (details);
+	g_assert_cmpstr (g_hash_table_lookup (client_repo_ids, tid_simulate),
+			 ==,
+			 "org.example.one");
+	g_assert_true (g_variant_lookup (details, "name", "&s", &str));
+	g_assert_cmpstr (str, ==, "Example Product");
+	g_assert_false (g_variant_lookup (details, "enabled", "b", &ret));
+	g_assert_true (g_variant_lookup (details, "vendor", "&s", &str));
+	g_assert_cmpstr (str, ==, "Example Corp");
+	g_assert_true (g_variant_lookup (details, "help-url", "&s", &str));
+	g_assert_true (g_str_has_prefix (str, "https://www.example.org/help/"));
+	g_assert_true (g_variant_lookup (details, "url", "&s", &str));
+	g_assert_cmpstr (str, ==, "https://packages.example.org/one/testing");
+	g_assert_true (g_variant_lookup (details, "url-host", "&s", &str));
+	g_assert_cmpstr (str, ==, "packages.example.org");
+
+	/* of the keys, the client gets the fingerprint and nothing else */
+	g_assert_true (g_variant_lookup (details, "key-fingerprints", "^a&s", &strv));
+	g_assert_cmpuint (g_strv_length ((gchar **) strv), ==, 1);
+	g_assert_cmpstr (strv[0], ==, "51DC83D15C073ECF39148D0286EF591BC949F3D7");
+	g_assert_false (g_variant_lookup (details, "key-checksums", "^a&s", NULL));
+	g_assert_false (g_variant_lookup (details, "keys", "@aa{sv}", NULL));
+	g_assert_false (g_variant_lookup (details, "options", "@a{sv}", NULL));
+	g_assert_false (g_variant_lookup (details, "selector", "&s", &str));
+
+	/* the simulation did not add anything, so the repository can be added now */
+	tid_install = pk_test_repo_install_run (tlist, 0, file);
+	g_assert_false (g_hash_table_contains (client_errors, tid_install));
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_install)),
+			  ==,
+			  PK_EXIT_ENUM_SUCCESS);
+	g_assert_true (g_hash_table_contains (client_repo_details, tid_install));
+
+	/* but only once */
+	tid_again = pk_test_repo_install_run (tlist, 0, file);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_again)),
+			  ==,
+			  PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_again)),
+			  ==,
+			  PK_EXIT_ENUM_FAILED);
+
+	/* data that is no repository file has no description either */
+	tid_invalid = pk_test_repo_install_run (tlist, 0, "[Flatpak Repo]\nTitle=Something else\n");
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_invalid)),
+			  ==,
+			  PK_ERROR_ENUM_REPO_FILE_INVALID);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_invalid)),
+			  ==,
+			  PK_EXIT_ENUM_FAILED);
+	g_assert_false (g_hash_table_contains (client_repo_details, tid_invalid));
+
+	/* a file for other systems still tells where to find help, also for a simulation */
+	file_other_os = pk_test_repo_install_file_new (
+	    "org.example.other",
+	    "[repo.\"dummy.otheros.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/other\"\n"
+	    "\n"
+	    "[repo.\"apt.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/apt\"\n"
+	    "suites = [\"stable\"]\n"
+	    "components = [\"main\"]\n");
+	tid_other_os = pk_test_repo_install_run (
+	    tlist,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE),
+	    file_other_os);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_other_os)),
+			  ==,
+			  PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_other_os)),
+			  ==,
+			  PK_EXIT_ENUM_FAILED);
+	details = g_hash_table_lookup (client_repo_details, tid_other_os);
+	g_assert_nonnull (details);
+	g_assert_true (g_variant_lookup (details, "help-url", "&s", &str));
+	g_assert_true (g_str_has_prefix (str, "https://www.example.org/help/"));
+	g_assert_false (g_variant_lookup (details, "url", "&s", &str));
+	g_assert_false (g_variant_lookup (details, "key-fingerprints", "^a&s", NULL));
+
+	/* a section for the parent distribution applies, and its options reach the backend:
+	 * the dummy backend keeps a repository of which the first refresh fails
+	 * for a reason that may go away */
+	file_network = pk_test_repo_install_file_new (
+	    "org.example.network",
+	    "[repo.\"dummy.pkparent.*\"]\n"
+	    "derivatives = true\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/network\"\n"
+	    "test-refresh = \"network\"\n");
+	tid_network = pk_test_repo_install_run (tlist, 0, file_network);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_network)),
+			  ==,
+			  PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_network)),
+			  ==,
+			  PK_EXIT_ENUM_FAILED);
+	details = g_hash_table_lookup (client_repo_details, tid_network);
+	g_assert_nonnull (details);
+	g_assert_true (g_variant_lookup (details, "url", "&s", &str));
+	g_assert_cmpstr (str, ==, "https://packages.example.org/network");
+	tid_network_again = pk_test_repo_install_run (tlist, 0, file_network);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_network_again)),
+			  ==,
+			  PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+
+	/* while one of which the metadata does not match the keys is not kept */
+	file_signature = pk_test_repo_install_file_new (
+	    "org.example.signature",
+	    "[repo.\"dummy.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/signature\"\n"
+	    "test-refresh = \"signature\"\n");
+	tid_signature = pk_test_repo_install_run (tlist, 0, file_signature);
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_signature)),
+			  ==,
+			  PK_ERROR_ENUM_BAD_GPG_SIGNATURE);
+	file_fixed = pk_test_repo_install_file_new (
+	    "org.example.signature",
+	    "[repo.\"dummy.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/signature\"\n");
+	tid_fixed = pk_test_repo_install_run (tlist, 0, file_fixed);
+	g_assert_false (g_hash_table_contains (client_errors, tid_fixed));
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_fixed)),
+			  ==,
+			  PK_EXIT_ENUM_SUCCESS);
+
+	g_dbus_connection_signal_unsubscribe (connection, subscription_id);
+	g_clear_pointer (&client_errors, g_hash_table_unref);
+	g_clear_pointer (&client_exits, g_hash_table_unref);
+	g_clear_pointer (&client_repo_details, g_hash_table_unref);
+	g_clear_pointer (&client_repo_ids, g_hash_table_unref);
 	g_object_unref (db);
 }
 
@@ -3587,6 +3919,7 @@ pk_test_offline_transaction_func (void)
 		{ PK_ROLE_ENUM_UPDATE_PACKAGES, 0, TRUE, TRUE, FALSE, FALSE },
 		{ PK_ROLE_ENUM_UPGRADE_SYSTEM, 0, TRUE, TRUE, FALSE, FALSE },
 		{ PK_ROLE_ENUM_REPO_REMOVE, 0, TRUE, FALSE, FALSE, FALSE },
+		{ PK_ROLE_ENUM_REPO_INSTALL, 0, TRUE, FALSE, FALSE, FALSE },
 		/* unless it failed before it got that far */
 		{ PK_ROLE_ENUM_INSTALL_PACKAGES, 0, FALSE, FALSE, TRUE, TRUE },
 		{ PK_ROLE_ENUM_INSTALL_PACKAGES, 0, FALSE, TRUE, FALSE, FALSE },
@@ -3808,6 +4141,8 @@ main (int argc, char **argv)
 	g_test_add_func ("/packagekit/scheduler-lock-required",
 			 pk_test_scheduler_lock_required_func);
 	g_test_add_func ("/packagekit/scheduler-lock-give-up", pk_test_scheduler_lock_give_up_func);
+	g_test_add_func ("/packagekit/transaction-repo-install",
+			 pk_test_transaction_repo_install_func);
 	g_test_add_func ("/packagekit/transaction-db", pk_test_transaction_db_func);
 	g_test_add_func ("/packagekit/proxy-store", pk_test_proxy_store_func);
 

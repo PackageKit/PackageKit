@@ -64,12 +64,20 @@ struct _PkRepoDetailClass
 	void (*_pk_reserved5) (void);
 };
 
-GType	      pk_repo_detail_get_type (void);
-PkRepoDetail *pk_repo_detail_new (void);
+GType		    pk_repo_detail_get_type (void);
+PkRepoDetail	   *pk_repo_detail_new (void);
 
-const gchar  *pk_repo_detail_get_id (PkRepoDetail *repo_detail);
-const gchar  *pk_repo_detail_get_description (PkRepoDetail *repo_detail);
-gboolean      pk_repo_detail_get_enabled (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_id (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_name (PkRepoDetail *repo_detail);
+gboolean	    pk_repo_detail_get_enabled (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_vendor (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_homepage (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_help_url (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_url (PkRepoDetail *repo_detail);
+const gchar	   *pk_repo_detail_get_url_host (PkRepoDetail *repo_detail);
+const gchar *const *pk_repo_detail_get_suggested_packages (PkRepoDetail *repo_detail);
+const gchar *const *pk_repo_detail_get_key_fingerprints (PkRepoDetail *repo_detail);
+const gchar *const *pk_repo_detail_get_key_checksums (PkRepoDetail *repo_detail);
 
 G_END_DECLS
 

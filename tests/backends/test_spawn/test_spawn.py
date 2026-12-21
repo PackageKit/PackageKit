@@ -138,6 +138,22 @@ class TestSpawnBackend(pkb.Backend):
             '2026-01-01T00:00:00Z',
         )
 
+    def repo_install(self, flags, repo_id, repo, options):
+        # report the repository only if all arguments arrived as the test sent them
+        key = repo['keys'][0]
+        if (
+            'simulate' in flags
+            or len(repo['keys']) != 1
+            or key['kind'] != 'openpgp'
+            or not key['data'].startswith('-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n')
+            or repo['url'] != 'https://packages.example.org/spawn'
+            or repo['vendor'] != 'Example Corp'
+            or options
+            != {'suites': ['stable', 'testing'], 'signed': True, 'priority': 7, 'channel': 'beta'}
+        ):
+            raise pkb.PkError(pkb.ERROR_REPO_FILE_INVALID, 'unexpected arguments')
+        self.repo_detail(repo_id, repo['name'], True)
+
     def trust_signing_key(self, key_id, repo_id):
         raise pkb.PkError(pkb.ERROR_GPG_FAILURE, 'bad key %s' % key_id)
 

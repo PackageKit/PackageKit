@@ -624,6 +624,56 @@
 
     <!--*********************************************************************-->
     <!--
+      RepoInstall:
+      @transaction_flags: If the transaction should be simulated. No other flag is permitted.
+      @content: The text of a repository file (`.pkgrepo`).
+      @options: Reserved for future use, must be empty.
+
+      This method adds the package repository that a repository file describes
+      for this system, together with its signing keys, and refreshes it. The
+      format of repository files and the rules by which a file is matched to
+      a system are part of the PackageKit specification.
+
+      The client reads the file and passes its text. The daemon alone
+      interprets it, and reports the repository it found with a `RepoDetails`
+      signal, so a client never has to parse the file itself.
+
+      With the `simulate` flag the daemon only reads the file and sends the
+      signal. Nothing is changed and no authorization is needed. Clients
+      should do this first, and show the user the repository that the file
+      describes.
+
+      A file that can not be used does not fail the method call. It ends the
+      transaction with an `ErrorCode`:
+
+      - `repo-file-invalid`: The file is malformed, or of a newer format
+        version than the daemon knows.
+      - `repo-not-supported-on-os`: The file has no section for the running
+        system, or the backend can not add repositories.
+      - `repo-already-exists`: A repository with the same ID or location is
+        configured already. It has to be removed before it can be added anew.
+      - `repo-install-refresh-failed`: The repository was added, but its
+        metadata could not be fetched yet, for example since the network is
+        down. This is the one error after which the system has changed.
+
+      If the repository metadata was fetched and then found to not match the
+      signing keys of the file, the repository is not kept.
+
+      The daemon never installs packages because of a repository file.
+
+      Callers need the org.freedesktop.packagekit.system-sources-install
+      permission, unless the transaction is simulated.
+    -->
+    <method name="RepoInstall">
+      <annotation name="org.freedesktop.DBus.GLib.Async" value=""/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In2" value="QVariantMap"/>
+      <arg type="t" name="transaction_flags" direction="in"/>
+      <arg type="s" name="content" direction="in"/>
+      <arg type="a{sv}" name="options" direction="in"/>
+    </method>
+
+    <!--*********************************************************************-->
+    <!--
       RepoRemove:
       @transaction_flags: If the transaction should be simulated.
       @repo_id: A repository identifier, e.g. `updates-testing`
@@ -1075,7 +1125,12 @@
       RepoDetails:
       @repos: An array of repositories, each array element is one repository.
 
-      This signal describes repositories on the system.
+      This signal describes repositories. `GetRepoList` reports the
+      repositories which are configured on the system. `RepoInstall` reports
+      the one repository that the given repository file describes for the
+      running system, also if the transaction is simulated or fails, provided
+      the daemon was able to read the description of the repository from the
+      file.
 
       The daemon may split the repositories of a transaction into multiple
       emissions of this signal. The content of one signal will never
@@ -1084,12 +1139,39 @@
 
       Each array element describes one repository as a struct: the
       repository ID followed by a dictionary with the remaining fields.
-      A key whose value is unset is omitted.
+      A key whose value is unknown or empty is omitted.
       Clients must ignore keys they do not know.
 
-      - `description`: A description of the repository. [`s`]
-      - `enabled`: If the repository is enabled and in use. Always
-        present. [`b`]
+      - `name`: The name of the repository, to be shown to the user. [`s`]
+      - `enabled`: If the repository is enabled and in use. Present for
+        every repository that is configured on the system, and absent for
+        one that `RepoInstall` only read from a repository file. [`b`]
+      - `vendor`: The name of the organization that provides the
+        repository. [`s`]
+      - `homepage`: The website of the vendor. [`s`]
+      - `help-url`: A page that explains which systems the repository
+        supports. Clients should offer to open it if `RepoInstall` was not
+        able to add the repository. [`s`]
+      - `suggested-packages`: Names of packages the vendor suggests to
+        install from the repository. A client may offer to install them with
+        `InstallPackages` once the repository has been added. [`as`]
+      - `url`: The location the packages of the repository are fetched
+        from. [`s`]
+      - `url-host`: The host name of `url`. [`s`]
+      - `key-fingerprints`: The fingerprints of the signing keys that are
+        trusted for the repository, in upper-case hex. [`as`]
+      - `key-checksums`: The SHA-256 checksums of the key data of those
+        signing keys for which the daemon was not able to determine a
+        fingerprint. A checksum identifies the key data as written in a
+        repository file, and can not be compared with a fingerprint that a
+        vendor publishes. [`as`]
+
+      For a repository that comes from a repository file, the `name`, the
+      `vendor`, the `homepage` and the `help-url` are claims of whoever
+      wrote the file, and are not verified. The `url-host` is where the
+      software really comes from, so clients should always show it next to
+      them. If the file has no section for the running system, `url`,
+      `url-host`, `key-fingerprints` and `key-checksums` are absent.
     -->
     <signal name="RepoDetails">
       <arg type="a(sa{sv})" name="repos" direction="out"/>

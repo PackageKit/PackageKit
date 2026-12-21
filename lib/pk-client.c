@@ -155,6 +155,7 @@ struct _PkClientState
 	gchar **package_ids;
 	gchar *parameter;
 	gchar *repo_id;
+	gchar *repo_file;
 	gchar **search;
 	gchar *tid;
 	gchar *upgrade_id;
@@ -317,6 +318,7 @@ pk_client_state_finalize (GObject *object)
 	g_free (state->key_id);
 	g_free (state->parameter);
 	g_free (state->repo_id);
+	g_free (state->repo_file);
 	g_strfreev (state->search);
 	g_free (state->value);
 	g_free (state->tid);
@@ -1543,10 +1545,15 @@ pk_client_signal_cb (GDBusProxy *proxy,
 				      state->transaction_id,
 				      NULL);
 			while (g_variant_iter_loop (dict, "{&sv}", &key, &value)) {
-				if (g_strcmp0 (key, "description") == 0) {
+				if (g_strcmp0 (key, "name") == 0 ||
+				    g_strcmp0 (key, "vendor") == 0 ||
+				    g_strcmp0 (key, "homepage") == 0 ||
+				    g_strcmp0 (key, "help-url") == 0 ||
+				    g_strcmp0 (key, "url") == 0 ||
+				    g_strcmp0 (key, "url-host") == 0) {
 					if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
 						g_object_set (item,
-							      "description",
+							      key,
 							      g_variant_get_string (value, NULL),
 							      NULL);
 				} else if (g_strcmp0 (key, "enabled") == 0) {
@@ -1555,10 +1562,24 @@ pk_client_signal_cb (GDBusProxy *proxy,
 							      "enabled",
 							      g_variant_get_boolean (value),
 							      NULL);
+				} else if (g_strcmp0 (key, "suggested-packages") == 0 ||
+					   g_strcmp0 (key, "key-fingerprints") == 0 ||
+					   g_strcmp0 (key, "key-checksums") == 0) {
+					if (g_variant_is_of_type (value,
+								  G_VARIANT_TYPE_STRING_ARRAY)) {
+						g_autofree const gchar **strv = NULL;
+
+						strv = g_variant_get_strv (value, NULL);
+						g_object_set (item, key, strv, NULL);
+					}
 				} else {
 					g_debug ("ignoring unknown RepoDetails key '%s'", key);
 				}
 			}
+
+			/* a failed transaction has no results, but its progress is still at hand */
+			if (state->role == PK_ROLE_ENUM_REPO_INSTALL)
+				pk_progress_set_repo_detail (state->progress, item);
 			pk_results_add_repo_detail (state->results, item);
 		}
 		return;
@@ -2204,6 +2225,22 @@ pk_client_call_role_method (PkClientState *state)
 						  state->transaction_flags,
 						  state->repo_id,
 						  state->autoremove),
+				   G_DBUS_CALL_FLAGS_NONE,
+				   PK_CLIENT_DBUS_METHOD_TIMEOUT,
+				   state->cancellable,
+				   pk_client_method_cb,
+				   g_object_ref (state));
+	} else if (state->role == PK_ROLE_ENUM_REPO_INSTALL) {
+		GVariantBuilder options;
+
+		/* there are no options yet */
+		g_variant_builder_init (&options, G_VARIANT_TYPE_VARDICT);
+		g_dbus_proxy_call (state->proxy,
+				   "RepoInstall",
+				   g_variant_new ("(tsa{sv})",
+						  state->transaction_flags,
+						  state->repo_file,
+						  &options),
 				   G_DBUS_CALL_FLAGS_NONE,
 				   PK_CLIENT_DBUS_METHOD_TIMEOUT,
 				   state->cancellable,
@@ -4112,6 +4149,85 @@ pk_client_repo_set_data_async (PkClient *client,
 	state->repo_id = g_strdup (repo_id);
 	state->parameter = g_strdup (parameter);
 	state->value = g_strdup (value);
+	state->progress = pk_progress_new_with_callback (progress_callback, progress_user_data);
+
+	/* check not already cancelled */
+	if (g_cancellable_set_error_if_cancelled (cancellable, &error)) {
+		pk_client_state_finish (state, g_steal_pointer (&error));
+		return;
+	}
+
+	/* identify */
+	pk_client_set_role (state, state->role);
+
+	/* get tid */
+	pk_control_get_tid_async (priv->control,
+				  pk_client_build_hints (client),
+				  cancellable,
+				  (GAsyncReadyCallback) pk_client_get_tid_cb,
+				  g_steal_pointer (&state));
+}
+
+/**
+ * pk_client_repo_install_async: (finish-func pk_client_generic_finish):
+ * @client: a valid #PkClient instance
+ * @transaction_flags: transaction flags, of which only
+ *	%PK_TRANSACTION_FLAG_ENUM_SIMULATE is permitted
+ * @repo_file: the content of a repository file (".pkgrepo")
+ * @cancellable: a #GCancellable or %NULL
+ * @progress_callback: (scope notified): the function to run when the progress changes
+ * @progress_user_data: data to pass to @progress_callback
+ * @callback_ready: the function to run on completion
+ * @user_data: the data to pass to @callback_ready
+ *
+ * Adds the package repository that a repository file describes for this
+ * system, and refreshes it. The caller reads the file and passes its text;
+ * the daemon is the one to interpret it.
+ *
+ * The daemon reports the repository that it read from the file as a
+ * #PkRepoDetail, which is available from the results and, even if the
+ * transaction fails, from the #PkProgress. A failed transaction commonly
+ * means that the vendor of the repository does not support this system, in
+ * which case the user should be pointed to pk_repo_detail_get_help_url().
+ *
+ * With %PK_TRANSACTION_FLAG_ENUM_SIMULATE the file is only read. Nothing is
+ * changed and no authorization is needed, so this is the way to show the
+ * user what a file is about before the repository is added.
+ *
+ * If the error code is %PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED, the
+ * repository has been added, and only its metadata could not be fetched
+ * yet. After any other error the system is unchanged.
+ *
+ * Since: 2.0.0
+ **/
+void
+pk_client_repo_install_async (PkClient *client,
+			      PkBitfield transaction_flags,
+			      const gchar *repo_file,
+			      GCancellable *cancellable,
+			      PkProgressCallback progress_callback,
+			      gpointer progress_user_data,
+			      GAsyncReadyCallback callback_ready,
+			      gpointer user_data)
+{
+	PkClientPrivate *priv = GET_PRIVATE(client);
+	g_autoptr(PkClientState) state = NULL;
+	g_autoptr(GError) error = NULL;
+
+	g_return_if_fail (PK_IS_CLIENT (client));
+	g_return_if_fail (repo_file != NULL);
+	g_return_if_fail (callback_ready != NULL);
+	g_return_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable));
+
+	/* save state */
+	state = pk_client_state_new (client,
+				     callback_ready,
+				     user_data,
+				     pk_client_repo_install_async,
+				     PK_ROLE_ENUM_REPO_INSTALL,
+				     cancellable);
+	state->transaction_flags = transaction_flags;
+	state->repo_file = g_strdup (repo_file);
 	state->progress = pk_progress_new_with_callback (progress_callback, progress_user_data);
 
 	/* check not already cancelled */

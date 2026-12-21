@@ -1955,7 +1955,7 @@ pk_backend_job_eula_required (PkBackendJob *job,
 void
 pk_backend_job_repo_detail (PkBackendJob *job,
 			    const gchar *repo_id,
-			    const gchar *description,
+			    const gchar *name,
 			    gboolean enabled)
 {
 	g_autoptr(PkRepoDetail) item = NULL;
@@ -1971,14 +1971,7 @@ pk_backend_job_repo_detail (PkBackendJob *job,
 
 	/* form PkRepoDetail struct */
 	item = pk_repo_detail_new ();
-	g_object_set (item,
-		      "repo-id",
-		      repo_id,
-		      "description",
-		      description,
-		      "enabled",
-		      enabled,
-		      NULL);
+	g_object_set (item, "repo-id", repo_id, "name", name, "enabled", enabled, NULL);
 
 	/* emit */
 	pk_backend_job_call_vfunc (job,
