@@ -176,6 +176,26 @@ pkgc_repo_disable (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **ar
 }
 
 /**
+ * pkgc_repo_on_client_finished_cb:
+ */
+static void
+pkgc_repo_on_client_finished_cb (GObject *source_object, GAsyncResult *res, gpointer user_data)
+{
+	PkgcliContext *ctx = user_data;
+	g_autoptr(GError) error = NULL;
+	g_autoptr(PkResults) results = NULL;
+
+	results = pk_client_generic_finish (PK_CLIENT (source_object), res, &error);
+	pkgc_context_stop_progress_bar (ctx);
+
+	if (error != NULL) {
+		pkgc_print_error (ctx, "%s", error->message);
+		ctx->exit_code = PKGC_EXIT_FAILURE;
+	}
+	g_main_loop_quit (ctx->loop);
+}
+
+/**
  * pkgc_repo_remove:
  *
  * Remove a repository
@@ -219,7 +239,7 @@ pkgc_repo_remove (PkgcliContext *ctx, PkgcliCommand *cmd, gint argc, gchar **arg
 				     ctx->cancellable,
 				     pkgc_context_on_progress_cb,
 				     ctx,
-				     pkgc_repo_on_task_finished_cb,
+				     pkgc_repo_on_client_finished_cb,
 				     ctx);
 
 	g_main_loop_run (ctx->loop);
