@@ -1,0 +1,82 @@
+[pkgrepo]
+format = 1
+
+# Repository of the Example product
+[info]
+id = "org.example.product"
+name = "Example Product"
+vendor = "Example Corp"
+homepage = "https://www.example.org/"
+help-url = "https://www.example.org/help/linux?topic=repo#install"
+suggested-packages = ["example", "example-data", "lib32+foo_bar.1"]
+
+[key.main]
+type = "openpgp"
+data = '''
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T
+9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE
+ExYKADgWIQRR3IPRXAc+zzkUjQKG71kbyUnz1wUCayh4/gIbAwULCQgHAgYVCgkI
+CwIEFgIDAQIeAQIXgAAKCRCG71kbyUnz11jHAP9LP31IWveI3C4TxQnaUdLk93mW
+QF3bH1zz3NFNmleePQEAqIwmNTHhiUlUfwOqXtgMvrBZb69/5n7QSf1AKjM95Q0=
+=eIOd
+-----END PGP PUBLIC KEY BLOCK-----
+'''
+
+[key.packages]
+type = "openpgp"
+data = '''
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+Comment: second key
+Version: 1
+
+mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T
+9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE
+ExYKADgWIQRR3IPRXAc+zzkUjQKG71kbyUnz1wUCayh4/gIbAwULCQgHAgYVCgkI
+CwIEFgIDAQIeAQIXgAAKCRCG71kbyUnz11jHAP9LP31IWveI3C4TxQnaUdLk93mW
+QF3bH1zz3NFNmleePQEAqIwmNTHhiUlUfwOqXtgMvrBZb69/5n7QSf1AKjM95Q0=
+=eIOd
+-----END PGP PUBLIC KEY BLOCK-----
+''' # the key for packages
+
+[repo."apt.*"]
+keys = ["main"]
+url = "https://packages.example.org/apt/${ID}"
+suites = ["${VERSION_CODENAME}", "${VERSION_CODENAME}-updates"]
+components = ["main", "non-free"]
+
+[repo."apt.debian.*"]
+derivatives = true
+keys = ["main"]
+url = "https://packages.example.org/debian/"
+suites = ["stable"]
+components = ["main"]
+architectures = ["amd64", "arm64"]
+
+[repo."apt.ubuntu.resolute"]
+keys = ["main"]
+url = "https://packages.example.org/ubuntu"
+suites = ["resolute"]
+components = ["main"]
+
+[repo."apt.ubuntu.26.04"]
+keys = ["main"]
+url = "https://packages.example.org/ubuntu-by-version"
+suites = ["ubuntu-26.04/updates"]
+components = ["main"]
+
+[repo."dnf.fedora.*"]
+keys = ["main", "packages"]
+url = "https://packages.example.org/rpm/fedora/$releasever/$basearch"
+signed-metadata = true
+
+[repo."dnf5.rhel.9"]
+derivatives-are-not-known-here = false
+keys = ["packages"]
+url = "https://packages.example.org/rpm/el/${VERSION_ID}/$basearch/"
+
+[repo."zypp.opensuse-tumbleweed.*"]
+keys = ["main"]
+url = "https://packages.example.org/rpm/tumbleweed"
+signed-metadata = false

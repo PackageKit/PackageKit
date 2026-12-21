@@ -109,9 +109,10 @@ String
 
 Multi-line string
 :   Text between two lines of three apostrophes: the opening `'''` ends the
-    line of the key, and the string ends with a line that starts with `'''`.
+    line of the key, and the string ends with a line that consists of `'''`,
+    which only a comment may follow.
     The text between them is taken exactly as it is, including its last
-    newline, and is at most 16 KiB of printable ASCII. It must not contain
+    newline, and is at most 64 KiB of printable ASCII. It must not contain
     any apostrophe. This type is only permitted for `data` in a key table.
 
 Boolean

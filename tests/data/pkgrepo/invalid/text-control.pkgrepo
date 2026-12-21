@@ -1,0 +1,28 @@
+[pkgrepo]
+format = 1
+
+[info]
+id = "org.example.product"
+name = "Example Product"
+vendor = "Example Corp"
+homepage = "https://www.example.org/"
+help-url = "https://www.example.org/help/linux?topic=repo#install"
+
+[key.main]
+type = "openpgp"
+data = '''
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+Comment: ab
+
+mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T
+9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE
+ExYKADgWIQRR3IPRXAc+zzkUjQKG71kbyUnz1wUCayh4/gIbAwULCQgHAgYVCgkI
+CwIEFgIDAQIeAQIXgAAKCRCG71kbyUnz11jHAP9LP31IWveI3C4TxQnaUdLk93mW
+QF3bH1zz3NFNmleePQEAqIwmNTHhiUlUfwOqXtgMvrBZb69/5n7QSf1AKjM95Q0=
+=eIOd
+-----END PGP PUBLIC KEY BLOCK-----
+'''
+
+[repo."dummy.*"]
+keys = ["main"]
+url = "https://packages.example.org/generic"
