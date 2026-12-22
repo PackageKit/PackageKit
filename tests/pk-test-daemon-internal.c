@@ -3116,6 +3116,12 @@ pk_test_transaction_repo_install_func (void)
 	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_errors, tid_signature)),
 			  ==,
 			  PK_ERROR_ENUM_BAD_GPG_SIGNATURE);
+
+	/* which is a plain failure: unlike a package, a repository can not be
+	 * taken untrusted, so there is nothing for the client to retry */
+	g_assert_cmpuint (GPOINTER_TO_UINT (g_hash_table_lookup (client_exits, tid_signature)),
+			  ==,
+			  PK_EXIT_ENUM_FAILED);
 	file_fixed = pk_test_repo_install_file_new (
 	    "org.example.signature",
 	    "[repo.\"dummy.*\"]\n"

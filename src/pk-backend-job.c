@@ -2021,6 +2021,10 @@ pk_backend_job_error_code (PkBackendJob *job, PkErrorEnum error_code, const gcha
 
 	/* some error codes have a different exit code */
 	need_untrusted = pk_backend_job_error_code_is_need_untrusted (error_code);
+
+	/* a repository can not be added untrusted, so there is nothing to retry */
+	if (job->role == PK_ROLE_ENUM_REPO_INSTALL)
+		need_untrusted = FALSE;
 	if (need_untrusted)
 		pk_backend_job_set_exit_code (job, PK_EXIT_ENUM_NEED_UNTRUSTED);
 	else if (error_code == PK_ERROR_ENUM_CANCELLED_PRIORITY)
