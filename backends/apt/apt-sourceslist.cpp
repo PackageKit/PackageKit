@@ -186,7 +186,8 @@ bool SourcesList::ReadSourceDeb822(const std::string &listpath)
 
 bool SourcesList::ReadSourceLegacy(const std::string &listpath)
 {
-    char buf[512];
+    std::string line;
+    const char *buf;
     const char *p;
     std::ifstream ifs(listpath.c_str(), std::ios::in);
     bool record_ok = true;
@@ -197,13 +198,20 @@ bool SourcesList::ReadSourceLegacy(const std::string &listpath)
     }
 
     while (ifs.eof() == false) {
-        p = buf;
         SourceRecord rec;
         std::string Type;
         std::string Section;
         std::string VURI;
 
-        ifs.getline(buf, sizeof(buf));
+        // A line can be of any length. Reading into a buffer of a fixed size
+        // would fail on a long one without reaching the end of the file, and
+        // this loop would never end.
+        line.clear();
+        std::getline(ifs, line);
+        if (ifs.bad())
+            return _error->Error("Can't read %s", listpath.c_str());
+        buf = line.c_str();
+        p = buf;
 
         rec.SourceFile = listpath;
         while (isspace(*p))

@@ -797,6 +797,30 @@ static void apt_test_purge_residual_package(void)
     }
 }
 
+static void apt_test_sources_long_line(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+
+    // lines of any length are read, as APT does
+    const std::string keyring = "/usr/share/keyrings/" + std::string(600, 'k') + ".gpg";
+    std::ofstream(partsDir / "long.list")
+        << "# " << std::string(700, 'c') << "\n"
+        << "deb [signed-by=" << keyring << "] https://long.example.org/apt stable main\n"
+        << "deb https://short.example.org/apt stable main\n";
+
+    SourcesList sources;
+    g_assert_true(sources.ReadSources());
+    guint found = 0;
+    for (const auto &rec : sources.SourceRecords) {
+        if (rec->Type & SourcesList::Comment)
+            continue;
+        if (rec->PrimaryURI == "https://long.example.org/apt/" || rec->PrimaryURI == "https://short.example.org/apt/")
+            found++;
+    }
+    g_assert_cmpuint(found, ==, 2);
+}
+
 static void apt_test_deb_file_open_error(void)
 {
     const std::string missing = testdata_dir + "/does-not-exist.deb";
@@ -829,6 +853,7 @@ int main(int argc, char **argv)
     g_test_add_func("/apt/sources/read", apt_test_sources_read);
     g_test_add_func("/apt/sources/write", apt_test_sources_write);
     g_test_add_func("/apt/sources/source-record-assign", apt_test_source_record_assign);
+    g_test_add_func("/apt/sources/long-line", apt_test_sources_long_line);
     g_test_add_func("/apt/utils/changelog-date", apt_test_changelog_date);
     g_test_add_func("/apt/updates/new-dependency", apt_test_updates_new_dependency);
     g_test_add_func("/apt/updates/new-dependency-auto", apt_test_update_marks_new_dependency_auto);
