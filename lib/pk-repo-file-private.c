@@ -2646,6 +2646,7 @@ pk_repo_file_openpgp_packet (const guchar *bin,
 /**
  * pk_repo_file_openpgp_fingerprint:
  * @armor: an armored OpenPGP public key block that passed pk_repo_file_check_armor()
+ * @is_public_key: (out): whether the block starts with a public key at all
  *
  * Computes the fingerprint of the primary key in an OpenPGP key block, so
  * that the user can be shown which key is about to be trusted.
@@ -2656,14 +2657,16 @@ pk_repo_file_openpgp_packet (const guchar *bin,
  * primary key with whatever belongs to it: if a second primary key follows,
  * the fingerprint of the first would say nothing about what gets trusted.
  *
- * Anything unexpected means that no fingerprint is available, which is not
- * an error, since the package manager is the one to judge the key.
+ * Anything unexpected about the key means that no fingerprint is available,
+ * which is not an error, since the package manager is the one to judge the
+ * key. Data that does not even start with a public key is another matter:
+ * no package manager can use it, and it must not get as far as a backend.
  *
  * Returns: (transfer full) (nullable): the fingerprint in upper-case hex, or
  *	    %NULL if the block is not a single key of a known version
  **/
 static gchar *
-pk_repo_file_openpgp_fingerprint (const gchar *armor)
+pk_repo_file_openpgp_fingerprint (const gchar *armor, gboolean *is_public_key)
 {
 	g_auto(GStrv) lines = g_strsplit (armor, "\n", -1);
 	g_autoptr(GString) base64 = g_string_new (NULL);
@@ -2686,6 +2689,7 @@ pk_repo_file_openpgp_fingerprint (const gchar *armor)
 		if (lines[i][0] != '=')
 			g_string_append (base64, lines[i]);
 	}
+	*is_public_key = FALSE;
 	if (base64->len == 0)
 		return NULL;
 	bin = g_base64_decode (base64->str, &bin_len);
@@ -2697,6 +2701,7 @@ pk_repo_file_openpgp_fingerprint (const gchar *armor)
 		return NULL;
 	if (tag != 6 || body_len == 0)
 		return NULL;
+	*is_public_key = TRUE;
 
 	if (bin[header_len] == 4 && body_len <= G_MAXUINT16) {
 		checksum = g_checksum_new (G_CHECKSUM_SHA1);
@@ -2827,6 +2832,7 @@ pk_repo_file_plan_new (PkRepoFile *file,
 				PkRepoFileEntry *type = NULL;
 				PkRepoFileEntry *data = NULL;
 				PkRepoFileKey *key;
+				gboolean is_public_key = FALSE;
 
 				/* every key table that passed validation has both keys */
 				key_table = pk_repo_file_find_table (file,
@@ -2857,8 +2863,17 @@ pk_repo_file_plan_new (PkRepoFile *file,
 				key->checksum = g_compute_checksum_for_string (G_CHECKSUM_SHA256,
 									       key->data,
 									       -1);
-				key->fingerprint = pk_repo_file_openpgp_fingerprint (key->data);
+				key->fingerprint = pk_repo_file_openpgp_fingerprint (
+				    key->data,
+				    &is_public_key);
 				g_ptr_array_add (plan->keys, key);
+				if (!is_public_key && key_error == NULL)
+					g_set_error (
+					    &key_error,
+					    PK_REPO_FILE_ERROR,
+					    PK_REPO_FILE_ERROR_INVALID,
+					    "the key '%s' does not hold an OpenPGP public key",
+					    entry->array[j]);
 			}
 			continue;
 		}

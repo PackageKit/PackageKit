@@ -834,6 +834,55 @@ pk_test_repo_file_fingerprint_func (void)
 }
 
 static void
+pk_test_repo_file_key_content_func (void)
+{
+	const gchar *contents[] = {
+		/* valid base64 that decodes to text */
+		"dGhpcyBpcyBub3QgYSBrZXksIGJ1dCBpdCBsb29rcyBsaWtlIG9uZQ==\n",
+		/* a secret key packet, which is no public key */
+		"lFgEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T\n",
+		/* a packet that claims to be longer than the data */
+		"mQINBGCRt7MBEADkYJHH\n",
+		/* nothing that base64 could be decoded from */
+		"====\n",
+	};
+	g_autoptr(GHashTable) os_release = pk_test_repo_file_os_release ("ID", "debian", NULL);
+	g_autofree gchar *data = NULL;
+	const gchar *begin;
+	const gchar *end;
+	gsize len = 0;
+
+	data = pk_test_repo_file_load ("valid", "minimal", &len);
+	begin = strstr (data, "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n");
+	end = strstr (data, "-----END PGP PUBLIC KEY BLOCK-----\n");
+	g_assert_nonnull (begin);
+	g_assert_nonnull (end);
+	begin += strlen ("-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n");
+
+	/* A block with the shape of a key is a valid file, as its content is for the
+	 * package manager to judge. Data that is no public key at all is caught
+	 * before a backend gets to see it, though. */
+	for (guint i = 0; i < G_N_ELEMENTS (contents); i++) {
+		g_autoptr(GError) error = NULL;
+		g_autoptr(PkRepoFile) file = pk_repo_file_new ();
+		g_autoptr(PkRepoFilePlan) plan = NULL;
+		g_autoptr(GString) text = g_string_new (NULL);
+		gboolean ret;
+
+		g_string_append_len (text, data, begin - data);
+		g_string_append (text, contents[i]);
+		g_string_append (text, end);
+
+		ret = pk_repo_file_parse (file, text->str, (gssize) text->len, &error);
+		g_assert_no_error (error);
+		g_assert_true (ret);
+		plan = pk_repo_file_resolve (file, "dummy", os_release, &error);
+		g_assert_error (error, PK_REPO_FILE_ERROR, PK_REPO_FILE_ERROR_INVALID);
+		g_assert_null (plan);
+	}
+}
+
+static void
 pk_test_repo_file_plan_func (void)
 {
 	g_autoptr(GError) error = NULL;
@@ -1127,6 +1176,7 @@ main (int argc, char **argv)
 	g_test_add_func ("/repo-file/match-order", pk_test_repo_file_match_order_func);
 	g_test_add_func ("/repo-file/plan", pk_test_repo_file_plan_func);
 	g_test_add_func ("/repo-file/fingerprint", pk_test_repo_file_fingerprint_func);
+	g_test_add_func ("/repo-file/key-content", pk_test_repo_file_key_content_func);
 	g_test_add_func ("/repo-file/mutation", pk_test_repo_file_mutation_func);
 
 	return g_test_run ();
