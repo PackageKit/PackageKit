@@ -30,7 +30,9 @@
 #include <apt-pkg/metaindex.h>
 
 #include <list>
+#include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -56,6 +58,9 @@ public:
         std::string SourceFile;
         uint Deb822StanzaIdx = 0;
 
+        /// The name a deb822 stanza gives to its repository (X-Repolib-Name)
+        std::string Name;
+
         std::string joinedSections(const std::string &separator = " ") const;
         std::string niceName();
         std::string repoId();
@@ -75,6 +80,9 @@ public:
 
     std::list<std::unique_ptr<SourceRecord>> SourceRecords;
     std::list<std::unique_ptr<VendorRecord>> VendorRecords;
+
+    /// The number of stanzas of every deb822 sources file that was read
+    std::map<std::string, unsigned int> StanzaCounts;
 
 private:
     SourceRecord *AddSourceNode(const SourceRecord &);
@@ -100,7 +108,25 @@ public:
     bool ReadSourcePart(std::string listpath);
     bool ReadSourceDir(std::string Dir);
     bool ReadSources();
-    bool UpdateSources();
+
+    /**
+     * Write changed records back to their files.
+     *
+     * @param onlyFile The one file to write. If empty, all files are written.
+     */
+    bool UpdateSources(const std::string &onlyFile = {});
+
+    /**
+     * Get the ID of a repository that has a sources file of its own.
+     *
+     * Repositories which were added from a repository file live in a file
+     * that is named after the reverse-DNS ID of the repository and holds a
+     * single stanza. Such a repository is known by that ID as a whole, even
+     * if its stanza lists several suites.
+     *
+     * @return The ID, or nothing if the record is not of that kind.
+     */
+    std::optional<std::string> PlainRepoId(const SourceRecord &rec) const;
 
     VendorRecord *AddVendor(std::string VendorID, std::string FingerPrint, std::string Description);
     void RemoveVendor(VendorRecord *rec);

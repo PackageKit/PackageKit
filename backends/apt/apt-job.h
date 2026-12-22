@@ -36,6 +36,7 @@
 #include <pk-backend.h>
 
 #include "pkg-list.h"
+#include "apt-repo-install.h"
 #include "apt-sourceslist.h"
 
 class pkgProblemResolver;
@@ -121,6 +122,18 @@ public:
      * Refreshes the sources of packages
      */
     void refreshCache();
+
+    /**
+     * Add a repository to the sources of the system and fetch its indexes.
+     *
+     * Nothing that exists is replaced. If the indexes of the repository
+     * were fetched and then rejected, for instance since their signature
+     * does not match the keys, the repository is removed again. If they
+     * could not be fetched for a reason that may go away, the repository
+     * stays, and the error is PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED.
+     * After any other error the system is as it was before.
+     */
+    std::expected<void, AptRepoError> installRepository(const AptRepoSpec &spec);
 
     /**
      * Tries to resolve a pkg file installation of the given \sa file

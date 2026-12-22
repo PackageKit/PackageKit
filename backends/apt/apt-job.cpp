@@ -28,6 +28,7 @@
 #include <apt-pkg/fileutl.h>
 #include <apt-pkg/install-progress.h>
 #include <apt-pkg/sourcelist.h>
+#include <apt-pkg/strutl.h>
 #include <apt-pkg/update.h>
 #include <apt-pkg/algorithms.h>
 #include <apt-pkg/pkgsystem.h>
@@ -42,6 +43,9 @@
 #include <sys/fcntl.h>
 #include <pty.h>
 
+#include <cerrno>
+#include <filesystem>
+#include <unistd.h>
 #include <iostream>
 #include <sstream>
 #include <memory>
@@ -1894,6 +1898,185 @@ void AptJob::refreshCache()
     // a scheduled offline update may have versions that are not available anymore
     if (packageListStates(*newCache.GetPkgCache()) != oldStates)
         pk_backend_invalidate_offline(PK_BACKEND(pk_backend_job_get_backend(m_job)));
+}
+
+/**
+ * Read all sources of the system the way APT does.
+ *
+ * @return The messages of APT if it does not accept the sources.
+ */
+static std::expected<void, std::string> validateSources()
+{
+    _error->PushToStack();
+    pkgSourceList sources;
+    const bool ok = sources.ReadMainList() && !_error->PendingError();
+    const std::string messages = apt_repo_drain_errors();
+    _error->RevertToStack();
+
+    if (!ok)
+        return std::unexpected(messages);
+    return {};
+}
+
+/**
+ * Remove the index files that were fetched for a repository location.
+ *
+ * The lists of other repositories are not touched, which is why this is
+ * not left to the cleanup of APT: that removes the lists of all sources
+ * it was not told about.
+ */
+static void removeListFiles(const std::string &url)
+{
+    std::string base = url;
+    while (!base.empty() && base.back() == '/')
+        base.pop_back();
+    const std::string prefix = URItoFileName(base + "/dists/");
+    if (prefix.empty())
+        return;
+
+    const std::string listsDir = _config->FindDir("Dir::State::Lists");
+    for (const std::string &dir : {listsDir, listsDir + "partial/"}) {
+        std::error_code ec;
+        for (const auto &entry : std::filesystem::directory_iterator(dir, ec)) {
+            if (entry.is_directory(ec) || !entry.path().filename().string().starts_with(prefix))
+                continue;
+            std::filesystem::remove(entry.path(), ec);
+        }
+    }
+}
+
+std::expected<void, AptRepoError> AptJob::installRepository(const AptRepoSpec &spec)
+{
+    const auto stanza = apt_repo_render_stanza(spec);
+    if (!stanza)
+        return std::unexpected(stanza.error());
+
+    // If the sources are broken already, a failure after the new file was
+    // written could not be blamed on that file.
+    if (const auto valid = validateSources(); !valid)
+        return std::unexpected(
+            AptRepoError{
+                PK_ERROR_ENUM_FAILED_CONFIG_PARSING,
+                "The software sources of this system are not valid: " + valid.error()});
+
+    if (const auto free = apt_repo_check_conflicts(spec); !free)
+        return std::unexpected(free.error());
+
+    const std::string path = apt_repo_file_path(spec.id);
+    bool keep = false;
+    AptRepoError failure{PK_ERROR_ENUM_UNKNOWN, {}};
+    {
+        _error->PushToStack();
+        AcqPackageKitStatus stat(this);
+        pkgAcquire fetcher(&stat);
+
+        // Another APT may be working on the lists right now. We find out
+        // before the file is written, so that nothing is left behind then.
+        if (!fetcher.GetLock(_config->FindDir("Dir::State::Lists"))) {
+            const std::string messages = apt_repo_drain_errors();
+            _error->RevertToStack();
+            return std::unexpected(
+                AptRepoError{PK_ERROR_ENUM_CANNOT_GET_LOCK, "The package lists are in use: " + messages});
+        }
+
+        // the directory for additional sources is optional to APT
+        std::error_code dirError;
+        std::filesystem::create_directories(_config->FindDir("Dir::Etc::sourceparts"), dirError);
+
+        if (const auto written = apt_repo_write_file(path, *stanza, false); !written) {
+            apt_repo_drain_errors();
+            _error->RevertToStack();
+            if (written.error() == std::errc::file_exists)
+                return std::unexpected(
+                    AptRepoError{
+                        PK_ERROR_ENUM_REPO_ALREADY_EXISTS,
+                        "The repository '" + spec.id + "' is configured already."});
+            return std::unexpected(
+                AptRepoError{
+                    PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG,
+                    "Could not write " + path + ": " + written.error().message()});
+        }
+
+        // APT has the last word on whether it can work with the new file
+        pkgSourceList source;
+        if (const auto valid = validateSources(); !valid) {
+            failure = {PK_ERROR_ENUM_REPO_FILE_INVALID, "APT does not accept the repository: " + valid.error()};
+        } else if (!source.Read(path) || source.empty() || !source.GetIndexes(&fetcher)) {
+            failure = {PK_ERROR_ENUM_REPO_FILE_INVALID, "APT can not use the repository."};
+        } else {
+            pk_backend_job_set_status(m_job, PK_STATUS_ENUM_REFRESH_CACHE);
+            pk_backend_job_set_allow_cancel(m_job, true);
+
+            // Only the indexes of the new source are fetched. The lists of all
+            // other repositories must stay, so there is no cleanup of the list
+            // directory, which ListUpdate() would do after a successful run.
+            const bool fetched = AcquireUpdate(fetcher, 0, true, false);
+            pk_backend_job_set_allow_cancel(m_job, false);
+
+            bool rejected = stat.verificationFailed();
+            bool allDone = true;
+            for (auto item = fetcher.ItemsBegin(); item != fetcher.ItemsEnd(); ++item) {
+                rejected = rejected || (*item)->Status == pkgAcquire::Item::StatAuthError;
+                allDone = allDone && (*item)->Status == pkgAcquire::Item::StatDone;
+            }
+            const bool pending = _error->PendingError();
+
+            // Only a repository of which the data was fetched and then found
+            // bad is surely unusable. Everything else may be gone tomorrow, so
+            // the repository stays, and the next regular refresh tries again.
+            if (cancelled()) {
+                failure = {PK_ERROR_ENUM_TRANSACTION_CANCELLED, "Adding the repository was cancelled."};
+            } else if (rejected) {
+                failure = {
+                    PK_ERROR_ENUM_BAD_GPG_SIGNATURE,
+                    "The data of the repository does not match its signing keys, the repository was not added."};
+            } else if (!allDone) {
+                failure = {
+                    PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED,
+                    "The repository was added, but its package lists could not be fetched yet."};
+                keep = true;
+            } else if (!fetched || pending) {
+                // everything was fetched, so the error is one of the scripts
+                // that run after an update, which is not about the repository
+                g_warning("Problem after fetching the package lists of %s", spec.id.c_str());
+            }
+        }
+
+        // A repository that is not kept leaves nothing behind. No other source
+        // uses its location, so the lists of that location are its own.
+        if (failure.code != PK_ERROR_ENUM_UNKNOWN && !keep) {
+            if (unlink(path.c_str()) != 0 && errno != ENOENT)
+                failure.message += "\nCould not remove " + path + ": " + g_strerror(errno);
+            removeListFiles(spec.url);
+        }
+
+        // warnings alone are for the log, APT works with the repository
+        const std::string messages = apt_repo_drain_errors();
+        _error->RevertToStack();
+        if (!messages.empty()) {
+            if (failure.code != PK_ERROR_ENUM_UNKNOWN)
+                failure.message += "\n" + messages;
+            else
+                g_warning("APT on adding repository %s: %s", spec.id.c_str(), messages.c_str());
+        }
+    }
+
+    if (failure.code != PK_ERROR_ENUM_UNKNOWN)
+        return std::unexpected(failure);
+
+    // Rebuild the package cache now, so that the cost is with the job that
+    // caused it. A failure is not ours to report, the next job will see it.
+    pkgCacheFile::RemoveCaches();
+    pkgCacheFile newCache;
+    _error->PushToStack();
+    OpPackageKitProgress progress(m_job);
+    if (!newCache.BuildCaches(&progress, false))
+        g_warning("Could not rebuild the package cache: %s", apt_repo_drain_errors().c_str());
+    else
+        apt_repo_drain_errors();
+    _error->RevertToStack();
+
+    return {};
 }
 
 bool AptJob::markFileForInstall(std::string const &file)

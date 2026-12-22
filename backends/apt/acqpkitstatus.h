@@ -42,6 +42,12 @@ public:
 
     bool Pulse(pkgAcquire *Owner) override;
 
+    /**
+     * Whether the data of a repository was fetched and found to be not
+     * trustworthy: its signature is bad, or it has none at all.
+     */
+    bool verificationFailed() const;
+
 private:
     void updateStatus(pkgAcquire::ItemDesc &Itm, int status);
     void reportRefreshedItem(pkgAcquire::ItemDesc &Itm, bool success);
@@ -51,6 +57,9 @@ private:
 
     // what was reported for every item while refreshing, indexed by item ID - 1
     std::vector<bool> m_reportedItems;
+
+    bool m_verificationFailed = false;
+    bool m_releaseFetched = false;
 
     AptJob *m_apt;
     PkBackendJob *m_job;

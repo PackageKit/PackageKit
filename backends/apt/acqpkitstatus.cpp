@@ -46,6 +46,7 @@ void AcqPackageKitStatus::Start()
         status = PK_STATUS_ENUM_DOWNLOAD_CHANGELOG;
         break;
     case PK_ROLE_ENUM_REFRESH_CACHE:
+    case PK_ROLE_ENUM_REPO_INSTALL:
         status = PK_STATUS_ENUM_DOWNLOAD_UPDATEINFO;
         break;
     default:
@@ -94,6 +95,8 @@ void AcqPackageKitStatus::Done(pkgAcquire::ItemDesc &Itm)
     if (role == PK_ROLE_ENUM_REFRESH_CACHE) {
         reportRefreshedItem(Itm, true);
     }
+    if (Itm.URI.ends_with("/Release"))
+        m_releaseFetched = true;
     // Download completed
     updateStatus(Itm, 100);
 }
@@ -105,6 +108,18 @@ void AcqPackageKitStatus::Fail(pkgAcquire::ItemDesc &Itm)
 {
     // TODO download failed
     updateStatus(Itm, 0);
+
+    // A signature is checked by a method of its own, which is "fetched" like
+    // a download. The status of the item does not tell a bad signature from
+    // a file that could not be downloaded, but the method does.
+    if (Itm.URI.starts_with("sqv:") || Itm.URI.starts_with("gpgv:"))
+        m_verificationFailed = true;
+
+    // A Release file that is there while its signature is not means that the
+    // repository is not signed. APT marks an item as done if the file does
+    // not exist, while a failure of the network leaves it in an error state.
+    if (m_releaseFetched && Itm.URI.ends_with("/Release.gpg") && Itm.Owner->Status == pkgAcquire::Item::StatDone)
+        m_verificationFailed = true;
 
     // Ignore certain kinds of transient failures (bad code)
     if (Itm.Owner->Status == pkgAcquire::Item::StatIdle) {
@@ -121,6 +136,11 @@ void AcqPackageKitStatus::Fail(pkgAcquire::ItemDesc &Itm)
         // the item that got the error and the error text
         _error->Error("%s is not (yet) available (%s)", Itm.Description.c_str(), Itm.Owner->ErrorText.c_str());
     }
+}
+
+bool AcqPackageKitStatus::verificationFailed() const
+{
+    return m_verificationFailed;
 }
 
 // AcqPackageKitStatus::Pulse - Regular event pulse
