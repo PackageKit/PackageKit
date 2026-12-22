@@ -1,29 +1,10 @@
 add_languages('cpp', native: false)
 
-cpp_compiler = meson.get_compiler('cpp')
-
 gstreamer_dep = dependency('gstreamer-1.0')
 gstreamer_base_dep = dependency('gstreamer-base-1.0')
 gstreamer_plugins_base_dep = dependency('gstreamer-plugins-base-1.0')
 appstream_dep = dependency('appstream', version: '>=1.0.0')
 apt_pkg_dep = dependency('apt-pkg', version: '>=1.9.2')
-
-# Check whether apt supports ddtp
-ddtp_flag = []
-if cpp_compiler.compiles(
-    '''
-    #include <apt-pkg/pkgcache.h>
-    int main () {
-      pkgCache::DescIterator d;
-      return 0;
-    }
-    ''',
-    dependencies: [
-        apt_pkg_dep
-    ]
-)
-    ddtp_flag = ['-DHAVE_DDTP']
-endif
 
 c_args = [
     '-DG_LOG_DOMAIN="PackageKit-APT"',
@@ -67,7 +48,6 @@ packagekit_backend_apt_lib = static_library(
     c_args: c_args,
     cpp_args: [
         c_args,
-        ddtp_flag,
     ],
     link_args: [
         '-lutil',
@@ -101,7 +81,6 @@ pk_backend_modules += shared_module(
     c_args: c_args,
     cpp_args: [
         c_args,
-        ddtp_flag,
     ],
     override_options: [
         'b_lundef=false',
