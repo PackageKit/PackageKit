@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-12-21 11:08+0000\n"
+"PO-Revision-Date: 2026-12-23 17:52+0000\n"
 "Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <https://hosted.weblate.org/projects/packagekit/translations/lv/>\n"
 "Language: lv\n"
@@ -117,7 +117,7 @@ msgstr "Lai pabeigtu izmaiņas, nepieciešams pārstartēt sistēmu."
 
 #: client/pkgc-manage.c:209
 msgid "You need to log out and back in to complete the changes."
-msgstr "Lai pabeigtu izmaiņas, nepieciešams izrakstīties un pieteikties no jauna."
+msgstr "Lai pabeigtu izmaiņas, nepieciešams izrakstīties un pierakstīties no jauna."
 
 #: client/pkgc-manage.c:215
 msgid "Affected applications need to be restarted to complete the changes."
