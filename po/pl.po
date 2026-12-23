@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-12-16 01:51+0000\n"
+"PO-Revision-Date: 2026-12-23 17:52+0000\n"
 "Last-Translator: Tomasz Bojanowski <tbojanowski@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/packagekit/translations/pl/>\n"
 "Language: pl\n"
@@ -68,12 +68,12 @@ msgstr "Usługa uległa awarii w trakcie transakcji."
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "Tylko pobiera pakiety, niczego nie zmienia"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "Pobiera wszystko i planuje zastosowanie zmian w trybie offline podczas ponownego uruchamiania systemu"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -199,10 +199,8 @@ msgid "No packages require updating"
 msgstr "Żadne pakiety nie wymagają aktualizacji"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "Nie przygotowano żadnej aktualizacji w trybie offline."
+msgstr "Nie zaplanowano żadnej aktualizacji w trybie offline."
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -210,19 +208,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "Włączenie aktualizacji w trybie offline się nie powiodło: %s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "Zaplanowano aktualizację w trybie offline. System zostanie zaktualizowany podczas następnego ponownego uruchomienia."
+msgstr "Włączono aktualizację w trybie offline. Zostanie ona zastosowana podczas następnego uruchomienia systemu."
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "Zaplanowano aktualizację w trybie offline, ale nie zostanie ona zastosowana podczas następnego uruchomienia systemu. Polecenie „offline-update trigger” to zmieni."
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "Zaplanowano aktualizację w trybie offline. Aby ją zastosować, należy wyłączyć lub ponownie uruchomić komputer z opcją instalacji aktualizacji, np. poleceniem „systemctl reboot --apply-offline-update”."
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -239,13 +235,12 @@ msgstr ""
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "Opcji %s i %s nie można używać jednocześnie."
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "Odczytanie działania aktualizacji w trybie offline się nie powiodło: %s"
+msgstr "Odczytanie stanu aktualizacji w trybie offline się nie powiodło: %s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -253,30 +248,23 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "Aktualizacja w trybie offline jest włączona. Działanie po aktualizacji: %s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "Zaplanowano aktualizację w trybie offline. System zostanie zaktualizowany podczas następnego ponownego uruchomienia."
+msgstr "Aktualizacja w trybie offline jest zaplanowana. Zostanie zastosowana na żądanie, podczas wyłączania lub ponownego uruchamiania systemu."
 
 #: client/pkgc-manage.c:892
-#, fuzzy
-#| msgid "Offline update is not triggered."
 msgid "Offline update is scheduled, but not triggered."
-msgstr "Aktualizacja w trybie offline nie jest włączona."
+msgstr "Aktualizacja w trybie offline jest zaplanowana, ale nie jest włączona."
 
 #. TRANSLATORS: Packages that are scheduled for an offline update
 #: client/pkgc-manage.c:909
-#, fuzzy
-#| msgid "Prepared packages:"
 msgid "Scheduled packages:"
-msgstr "Przygotowane pakiety:"
+msgstr "Zaplanowane pakiety:"
 
 #. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
 #: client/pkgc-manage.c:925
-#, fuzzy, c-format
-#| msgid "Getting system upgrades"
+#, c-format
 msgid "Scheduled system upgrade: %s"
-msgstr "Pobieranie aktualizacji systemu"
+msgstr "Zaplanowana aktualizacja systemu: %s"
 
 #: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
@@ -299,15 +287,6 @@ msgstr "Zaktualizowano: %s"
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
 #: client/pkgc-manage.c:979
-#, fuzzy
-#| msgid ""
-#| "Trigger & manage offline system updates.\n"
-#| "\n"
-#| "You can select one of these requests:\n"
-#| "  prepare - prepare an offline update and trigger it (default)\n"
-#| "  trigger - trigger a (manually prepared) offline update\n"
-#| "  cancel  - cancel a planned offline update\n"
-#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
@@ -320,10 +299,10 @@ msgstr ""
 "Włącza aktualizacje systemu w trybie offline i zarządza nimi.\n"
 "\n"
 "Można wybrać jedno z tych żądań:\n"
-"  prepare - przygotowuje aktualizację w trybie offline i ją włącza (domyślnie)\n"
-"  trigger - włącza (ręcznie przygotowaną) aktualizację w trybie offline\n"
+"  prepare - pobiera wszystkie aktualizacje i planuje je jako aktualizację w trybie offline (domyślnie)\n"
+"  trigger - włącza zastosowanie zaplanowanej aktualizacji w trybie offline podczas następnego uruchomienia systemu\n"
 "  cancel  - anuluje zaplanowaną aktualizację w trybie offline\n"
-"  status  - wyświetla informacje o stanie przygotowanej lub ukończonej aktualizacji w trybie offline"
+"  status  - wyświetla informacje o stanie zaplanowanej lub ukończonej aktualizacji w trybie offline"
 
 #: client/pkgc-manage.c:1006
 #, c-format
@@ -1264,10 +1243,8 @@ msgstr "Wymagane jest uwierzytelnienie, aby zainstalować oprogramowanie"
 #. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:60
-#, fuzzy
-#| msgid "Install signed package"
 msgid "Install untrusted package"
-msgstr "Instalacja podpisanego pakietu"
+msgstr "Instalacja niezaufanego pakietu"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:61
 msgid "Authentication is required to install untrusted software"
@@ -1282,16 +1259,12 @@ msgstr "Wymagane jest uwierzytelnienie, aby zainstalować niezaufane oprogramowa
 #. - This is not retained, as whoever may do this without a password
 #. can choose what gets installed on the system as root.
 #: data/policy/org.freedesktop.packagekit.policy.in:81
-#, fuzzy
-#| msgid "Install package"
 msgid "Install local package file"
-msgstr "Instaluje pakiet"
+msgstr "Instalacja lokalnego pliku pakietu"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:82
-#, fuzzy
-#| msgid "Authentication is required to install software"
 msgid "Authentication is required to install a local package file"
-msgstr "Wymagane jest uwierzytelnienie, aby zainstalować oprogramowanie"
+msgstr "Wymagane jest uwierzytelnienie, aby zainstalować lokalny plik pakietu"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install a local
@@ -1300,16 +1273,12 @@ msgstr "Wymagane jest uwierzytelnienie, aby zainstalować oprogramowanie"
 #. this without a password is equivalent to handing out root access.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:99
-#, fuzzy
-#| msgid "Install untrusted local file"
 msgid "Install untrusted local package file"
-msgstr "Instalacja niezaufanego lokalnego pliku"
+msgstr "Instalacja niezaufanego lokalnego pliku pakietu"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:100
-#, fuzzy
-#| msgid "Authentication is required to install untrusted software"
 msgid "Authentication is required to install an untrusted local package file"
-msgstr "Wymagane jest uwierzytelnienie, aby zainstalować niezaufane oprogramowanie"
+msgstr "Wymagane jest uwierzytelnienie, aby zainstalować niezaufany lokalny plik pakietu"
 
 #. SECURITY
 #. - Normal users require admin authentication to reinstall packages.
@@ -1466,16 +1435,12 @@ msgstr "Wymagane jest uwierzytelnienie, aby naprawić zainstalowane oprogramowan
 #. - Normal users are able to schedule updates to be installed
 #. offline, and to cancel updates again, without a password.
 #: data/policy/org.freedesktop.packagekit.policy.in:311
-#, fuzzy
-#| msgid "Failed to cancel offline update: %s"
 msgid "Schedule or cancel offline updates"
-msgstr "Anulowanie aktualizacji w trybie offline się nie powiodło: %s"
+msgstr "Planowanie lub anulowanie aktualizacji w trybie offline"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:312
-#, fuzzy
-#| msgid "Authentication is required to trigger offline updates"
 msgid "Authentication is required to schedule or cancel offline updates"
-msgstr "Wymagane jest uwierzytelnienie, aby włączyć aktualizacje w trybie offline"
+msgstr "Wymagane jest uwierzytelnienie, aby zaplanować lub anulować aktualizacje w trybie offline"
 
 #. SECURITY:
 #. - Normal users require admin authentication to upgrade the system
@@ -1483,31 +1448,23 @@ msgstr "Wymagane jest uwierzytelnienie, aby włączyć aktualizacje w trybie of
 #. stop other applications from working. Cancelling an upgrade that
 #. an admin has scheduled needs the same authentication.
 #: data/policy/org.freedesktop.packagekit.policy.in:328
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Schedule or cancel an offline upgrade of the operating system"
-msgstr "Wymagane jest uwierzytelnienie, aby zaktualizować system operacyjny"
+msgstr "Planowanie lub anulowanie aktualizacji systemu operacyjnego w trybie offline"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:329
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
-msgstr "Wymagane jest uwierzytelnienie, aby zaktualizować system operacyjny"
+msgstr "Wymagane jest uwierzytelnienie, aby zaplanować lub anulować aktualizację systemu operacyjnego w trybie offline"
 
 #. SECURITY:
 #. - Normal users are able to clear the results of the last offline
 #. update, which are shown once it has been applied.
 #: data/policy/org.freedesktop.packagekit.policy.in:343
-#, fuzzy
-#| msgid "Trigger offline updates"
 msgid "Clear the results of offline updates"
-msgstr "Włączenie aktualizacji w trybie offline"
+msgstr "Wyczyszczenie wyników aktualizacji w trybie offline"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:344
-#, fuzzy
-#| msgid "Authentication is required to clear the offline updates message"
 msgid "Authentication is required to clear the results of offline updates"
-msgstr "Wymagane jest uwierzytelnienie, aby wyczyścić komunikat o aktualizacjach w trybie offline"
+msgstr "Wymagane jest uwierzytelnienie, aby wyczyścić wyniki aktualizacji w trybie offline"
 
 #: lib/pk-console-private.c:737
 #, c-format
