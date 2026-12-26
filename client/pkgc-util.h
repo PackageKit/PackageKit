@@ -70,6 +70,8 @@ void		pkgc_print_os_upgrades (PkgcliContext *ctx,
 					GPtrArray     *upgrades);
 void		pkgc_print_repos (PkgcliContext *ctx,
 				  GPtrArray	*repos);
+void		pkgc_print_repo_file_detail (PkgcliContext *ctx,
+					     PkRepoDetail  *details);
 void		pkgc_print_refreshed_repos (PkgcliContext *ctx,
 					    GPtrArray	  *repos);
 void		pkgc_print_transactions (PkgcliContext *ctx,

@@ -1099,6 +1099,18 @@ pk_offline_handle_transaction (PkRoleEnum role, PkBitfield transaction_flags, Pk
 	}
 	case PK_ROLE_ENUM_REPO_SET_DATA:
 	case PK_ROLE_ENUM_REPO_ENABLE:
+	case PK_ROLE_ENUM_REPO_INSTALL: {
+		/* the repository stays on the system if only its first refresh failed */
+		g_autoptr(PkError) error_code = NULL;
+
+		if (!success)
+			error_code = pk_results_get_error_code (results);
+		if (success ||
+		    (error_code != NULL &&
+		     pk_error_get_code (error_code) == PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED))
+			ret = pk_offline_invalidate_all (&error);
+		break;
+	}
 	case PK_ROLE_ENUM_REPO_REMOVE:
 	case PK_ROLE_ENUM_INSTALL_FILES:
 	case PK_ROLE_ENUM_INSTALL_PACKAGES:

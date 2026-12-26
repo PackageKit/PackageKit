@@ -1,0 +1,64 @@
+[pkgrepo]
+format = 1
+
+[info]
+id = "org.example.product"
+name = "Example Product"
+vendor = "Example Corp"
+homepage = "https://www.example.org/"
+help-url = "https://www.example.org/help/linux?topic=repo#install"
+
+[key.main]
+type = "openpgp"
+data = '''
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T
+9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE
+ExYKADgWIQRR3IPRXAc+zzkUjQKG71kbyUnz1wUCayh4/gIbAwULCQgHAgYVCgkI
+CwIEFgIDAQIeAQIXgAAKCRCG71kbyUnz11jHAP9LP31IWveI3C4TxQnaUdLk93mW
+QF3bH1zz3NFNmleePQEAqIwmNTHhiUlUfwOqXtgMvrBZb69/5n7QSf1AKjM95Q0=
+=eIOd
+-----END PGP PUBLIC KEY BLOCK-----
+'''
+
+[key.future]
+type = "minisign"
+data = '''
+RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
+'''
+
+[repo."dummy.ubuntu.*"]
+derivatives = true
+keys = ["main"]
+url = "https://packages.example.org/ubuntu/${UBUNTU_CODENAME}"
+
+[repo."dummy.debian.*"]
+derivatives = true
+keys = ["main"]
+url = "https://packages.example.org/debian"
+
+[repo."dummy.fedora.*"]
+keys = ["main"]
+url = "https://packages.example.org/fedora"
+
+[repo."dummy.rhel.*"]
+derivatives = false
+keys = ["main"]
+url = "https://packages.example.org/rhel"
+
+[repo."dummy.rhel.9"]
+keys = ["main"]
+url = "https://packages.example.org/rhel/9"
+
+[repo."dummy.rhel.9.4"]
+keys = ["main"]
+url = "https://packages.example.org/rhel/9.4"
+
+[repo."dummy.newkey.*"]
+keys = ["future"]
+url = "https://packages.example.org/newkey/${VERSION_ID}"
+
+[repo."dummy.*"]
+keys = ["main"]
+url = "https://packages.example.org/any/${ID}"

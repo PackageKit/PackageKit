@@ -325,6 +325,15 @@ details in the description |
 the daemon because it was never used or its client disconnected before it was started |
 | `repo-not-found` | The repository name could not be found |
 | `repo-configuration-error` | One of the enabled repositories has invalid configuration |
+| `repo-file-invalid` | The repository file given to RepoInstall() is malformed, or of
+a newer format version than the daemon knows |
+| `repo-not-supported-on-os` | The repository file given to RepoInstall() has no section
+for the running system, or the backend can not add repositories |
+| `repo-already-exists` | RepoInstall() was called, but a repository with the same ID
+or location is configured already |
+| `repo-install-refresh-failed` | RepoInstall() added the repository, but its metadata
+could not be fetched yet. This is the one error of RepoInstall() after which the
+system has changed. |
 | `repo-not-available` | There was a (possibly transient) problem connecting to a
 repository |
 | `cannot-remove-system-package` | Could not remove a protected system package that is needed for

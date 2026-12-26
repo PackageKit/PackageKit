@@ -145,6 +145,7 @@ Role-specific fields (package ids are `name;version;arch;origin;data`):
 | `repo-enable`                                                                              | `repo_id`, `enabled` (boolean)                                         |
 | `repo-set-data`                                                                            | `repo_id`, `parameter`, `value`                                        |
 | `repo-remove`                                                                              | `flags`, `repo_id`, `autoremove` (boolean)                             |
+| `repo-install`                                                                             | `flags`, `repo_id`, `repo` (object), `options` (object), see below     |
 | `upgrade-system`                                                                               | `flags`, `upgrade_id`                                                  |
 | `repair-system`                                                                            | `flags`                                                                |
 
@@ -152,6 +153,44 @@ Role-specific fields (package ids are `name;version;arch;origin;data`):
 over D-Bus as file descriptors, in a directory only root can read. They are
 removed when the transaction is destroyed, so a helper must not rely on them
 staying around after the job.
+
+`repo-install` asks the helper to add a repository that the daemon read from
+a repository file, and to refresh it:
+
+```json
+{"op":"run","job":"7","role":"repo-install","flags":[],
+ "repo_id":"org.example.product",
+ "repo":{"name":"Example Product","vendor":"Example Corp",
+         "url":"https://packages.example.org/apt",
+         "keys":[{"kind":"openpgp","data":"-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n..."}]},
+ "options":{"suites":["stable"],"components":["main"]},
+ "ctx":{...}}
+```
+
+| `repo` field | Type            | Meaning                                                                              |
+|--------------|-----------------|--------------------------------------------------------------------------------------|
+| `name`       | string          | Name of the repository, for display.                                                 |
+| `vendor`     | string          | Name of its vendor, for display.                                                     |
+| `url`        | string          | Location of the repository, always an `https` URL.                                   |
+| `keys`       | array of object | The signing keys, at least one, each with its `kind` (the `type` in the file, such as `openpgp`) and its `data`. |
+
+`repo_id` is a reverse-DNS name which is safe to use as a file name.
+`options` holds the settings that are specific to the package manager. Its
+values are strings, booleans, non-negative integers or arrays of strings, and
+no string in it contains whitespace, a comma, a quote or a control character.
+A helper ignores the options it does not know.
+
+The daemon only sends `repo-install` to a backend whose name has an entry in
+the table of backends in `lib/pk-repo-file-private.c`. For any other backend
+it ends the transaction itself with `repo-not-supported-on-os`.
+
+The helper must not replace an existing repository: if one with the same ID
+or location is configured, it answers with `error` `repo-already-exists`. It
+validates the keys with the tools of the package manager, and always enables
+signature checks. If the metadata of the new repository was fetched and then
+rejected, the helper removes what it wrote before it reports the error. If
+the refresh failed for a reason that may go away, such as a network problem,
+the repository stays, and the helper reports `repo-install-refresh-failed`.
 
 A role the helper did not list in `hello` is answered with `error`
 `not-supported`; the daemon does not send such requests normally.
@@ -282,11 +321,11 @@ downloaded paths.
  "files":{"/usr/bin/foo":"file","/usr/share/doc/foo":"dir"}}
 ```
 
-`repo-details`: `pk_backend_job_repo_detail` per item; `description` is
-optional.
+`repo-details`: `pk_backend_job_repo_detail` per item; `name` is the name of
+the repository for display, and is optional.
 
 ```json
-{"ev":"repo-details","job":"42","items":[{"repo_id":"main","description":"Main repository","enabled":true}]}
+{"ev":"repo-details","job":"42","items":[{"repo_id":"main","name":"Main repository","enabled":true}]}
 ```
 
 `system-upgrades`: `pk_backend_job_system_upgrade` per item. `id` is what a later

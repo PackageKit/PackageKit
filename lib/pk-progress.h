@@ -29,6 +29,7 @@
 #include "pk-enum.h"
 #include "pk-package.h"
 #include "pk-item-progress.h"
+#include "pk-repo-detail.h"
 
 G_BEGIN_DECLS
 
@@ -84,6 +85,7 @@ PkProgress *pk_progress_new (void);
  * @PK_PROGRESS_TYPE_ITEM_PROGRESS: item progress updated
  * @PK_PROGRESS_TYPE_TRANSACTION_FLAGS: transaction flags updated
  * @PK_PROGRESS_TYPE_SENDER: D-Bus name of sender updated (Since: 1.2.6)
+ * @PK_PROGRESS_TYPE_REPO_DETAIL: the repository that a RepoInstall transaction is about is known (Since: 2.0.0)
  * @PK_PROGRESS_TYPE_INVALID:
  *
  * Flag to show which progress field has been updated.
@@ -103,7 +105,8 @@ typedef enum {
 	PK_PROGRESS_TYPE_ITEM_PROGRESS,
 	PK_PROGRESS_TYPE_TRANSACTION_FLAGS,
 	PK_PROGRESS_TYPE_INVALID,
-	PK_PROGRESS_TYPE_SENDER
+	PK_PROGRESS_TYPE_SENDER,
+	PK_PROGRESS_TYPE_REPO_DETAIL
 } PkProgressType;
 
 /**
@@ -124,6 +127,9 @@ const gchar    *pk_progress_get_package_id (PkProgress *progress);
 gboolean	pk_progress_set_item_progress (PkProgress     *progress,
 					       PkItemProgress *item_progress);
 PkItemProgress *pk_progress_get_item_progress (PkProgress *progress);
+gboolean	pk_progress_set_repo_detail (PkProgress	  *progress,
+					     PkRepoDetail *repo_detail);
+PkRepoDetail   *pk_progress_get_repo_detail (PkProgress *progress);
 gboolean	pk_progress_set_transaction_id (PkProgress  *progress,
 						const gchar *transaction_id);
 const gchar    *pk_progress_get_transaction_id (PkProgress *progress);

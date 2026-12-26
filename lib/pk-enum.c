@@ -123,6 +123,7 @@ static const PkEnumMatch enum_role[] = {
 	{PK_ROLE_ENUM_GET_HISTORY,		"get-history"},
 	{PK_ROLE_ENUM_REPAIR_SYSTEM,			"repair-system"},
 	{PK_ROLE_ENUM_UPGRADE_SYSTEM,			"upgrade-system"},
+	{PK_ROLE_ENUM_REPO_INSTALL,			"repo-install"},
 	{0, NULL}
 };
 
@@ -193,6 +194,10 @@ static const PkEnumMatch enum_error[] = {
 	{PK_ERROR_ENUM_LOCK_REQUIRED,		"lock-required"},
 	{PK_ERROR_ENUM_REPO_ALREADY_SET,	"repo-already-set"},
 	{PK_ERROR_ENUM_DAEMON_YIELDED,		"daemon-yielded"},
+	{PK_ERROR_ENUM_REPO_FILE_INVALID,	"repo-file-invalid"},
+	{PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS, "repo-not-supported-on-os"},
+	{PK_ERROR_ENUM_REPO_ALREADY_EXISTS,	"repo-already-exists"},
+	{PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED, "repo-install-refresh-failed"},
 	{0, NULL}
 };
 
@@ -1174,6 +1179,10 @@ pk_role_enum_to_localised_present (PkRoleEnum role)
 	case PK_ROLE_ENUM_REPO_REMOVE:
 		/* TRANSLATORS: The role of the transaction, in present tense */
 		text = dgettext ("PackageKit", "Removing repository");
+		break;
+	case PK_ROLE_ENUM_REPO_INSTALL:
+		/* TRANSLATORS: The role of the transaction, in present tense */
+		text = dgettext ("PackageKit", "Adding repository");
 		break;
 	case PK_ROLE_ENUM_RESOLVE:
 		/* TRANSLATORS: The role of the transaction, in present tense */

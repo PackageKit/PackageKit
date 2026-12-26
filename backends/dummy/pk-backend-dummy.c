@@ -47,7 +47,16 @@ typedef struct
 	gchar **values;
 	PkBitfield filters;
 	gboolean fake_db_locked;
+	GHashTable *added_repos; /* (element-type utf8 PkBackendDummyRepo) */
 } PkBackendDummyPrivate;
+
+/* a repository that was added with RepoInstall */
+typedef struct
+{
+	gchar *name;
+	gchar *url;
+	gboolean enabled;
+} PkBackendDummyRepo;
 
 typedef struct
 {
@@ -62,6 +71,19 @@ typedef struct
 
 static PkBackendDummyPrivate *priv;
 
+/**
+ * pk_backend_dummy_repo_free:
+ *
+ * Frees a repository that was added with RepoInstall.
+ **/
+static void
+pk_backend_dummy_repo_free (PkBackendDummyRepo *repo)
+{
+	g_free (repo->name);
+	g_free (repo->url);
+	g_free (repo);
+}
+
 void
 pk_backend_initialize (GKeyFile *conf, PkBackend *backend)
 {
@@ -71,11 +93,16 @@ pk_backend_initialize (GKeyFile *conf, PkBackend *backend)
 	priv->repo_enabled_devel = TRUE;
 	priv->repo_enabled_livna = TRUE;
 	priv->use_trusted = TRUE;
+	priv->added_repos = g_hash_table_new_full (g_str_hash,
+						   g_str_equal,
+						   g_free,
+						   (GDestroyNotify) pk_backend_dummy_repo_free);
 }
 
 void
 pk_backend_destroy (PkBackend *backend)
 {
+	g_hash_table_unref (priv->added_repos);
 	g_free (priv);
 }
 
@@ -1661,6 +1688,10 @@ backend_update_packages (PkBackend *backend,
 static void
 backend_get_repo_list (PkBackend *backend, PkBackendJob *job, PkBitfield filters)
 {
+	GHashTableIter iter;
+	gpointer key;
+	gpointer value;
+
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 	pk_backend_job_repo_detail (job, "fedora", "Fedora - 9", priv->repo_enabled_fedora);
 	if (!pk_bitfield_contain (filters, PK_FILTER_ENUM_NOT_DEVELOPMENT)) {
@@ -1673,15 +1704,26 @@ backend_get_repo_list (PkBackend *backend, PkBackendJob *job, PkBitfield filters
 				    "livna-development",
 				    "Livna for Fedora Core 8 - i386 - Development Tree",
 				    priv->repo_enabled_livna);
+	g_hash_table_iter_init (&iter, priv->added_repos);
+	while (g_hash_table_iter_next (&iter, &key, &value)) {
+		PkBackendDummyRepo *repo = value;
+
+		pk_backend_job_repo_detail (job, key, repo->name, repo->enabled);
+	}
 	pk_backend_job_finished (job);
 }
 
 static void
 backend_repo_enable (PkBackend *backend, PkBackendJob *job, const gchar *rid, gboolean enabled)
 {
+	PkBackendDummyRepo *repo = g_hash_table_lookup (priv->added_repos, rid);
+
 	pk_backend_job_set_status (job, PK_STATUS_ENUM_REQUEST);
 
-	if (g_strcmp0 (rid, "local") == 0) {
+	if (repo != NULL) {
+		g_debug ("%s repo: %i", rid, enabled);
+		repo->enabled = enabled;
+	} else if (g_strcmp0 (rid, "local") == 0) {
 		g_debug ("local repo: %i", enabled);
 		priv->repo_enabled_local = enabled;
 	} else if (g_strcmp0 (rid, "development") == 0) {
@@ -1695,6 +1737,116 @@ backend_repo_enable (PkBackend *backend, PkBackendJob *job, const gchar *rid, gb
 		priv->repo_enabled_livna = enabled;
 	} else {
 		g_warning ("unknown repo: %s", rid);
+	}
+	pk_backend_job_finished (job);
+}
+
+/**
+ * backend_repo_install:
+ *
+ * Adds a repository as RepoInstall asks for it. Since there is nothing to
+ * fetch, a file can say how the first refresh is meant to go: the option
+ * `test-refresh` makes it fail for the lack of a network ("network"), or
+ * because the metadata does not match the keys ("signature").
+ **/
+static void
+backend_repo_install (PkBackend *backend, PkBackendJob *job, GVariant *params)
+{
+	g_autoptr(PkBackendRepoSpec) spec = pk_backend_repo_spec_new (params);
+	PkBackendDummyRepo *repo;
+	GHashTableIter iter;
+	gpointer value;
+	const gchar *refresh = NULL;
+
+	pk_backend_job_set_status (job, PK_STATUS_ENUM_REQUEST);
+
+	/* nothing is ever replaced */
+	if (g_hash_table_contains (priv->added_repos, spec->id) ||
+	    g_strcmp0 (spec->id, "fedora") == 0 || g_strcmp0 (spec->id, "development") == 0 ||
+	    g_strcmp0 (spec->id, "livna-development") == 0) {
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_REPO_ALREADY_EXISTS,
+					   "a repository with the ID '%s' exists already",
+					   spec->id);
+		pk_backend_job_finished (job);
+		return;
+	}
+	g_hash_table_iter_init (&iter, priv->added_repos);
+	while (g_hash_table_iter_next (&iter, NULL, &value)) {
+		if (g_strcmp0 (((PkBackendDummyRepo *) value)->url, spec->url) != 0)
+			continue;
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_REPO_ALREADY_EXISTS,
+					   "the repository at %s is configured already",
+					   spec->url);
+		pk_backend_job_finished (job);
+		return;
+	}
+
+	/* a real backend lets the package manager judge the keys */
+	for (guint i = 0; i < spec->keys->len; i++) {
+		PkBackendRepoKey *key = g_ptr_array_index (spec->keys, i);
+
+		if (g_strcmp0 (key->kind, "openpgp") == 0)
+			continue;
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_REPO_FILE_INVALID,
+					   "keys of the kind '%s' are not supported",
+					   key->kind);
+		pk_backend_job_finished (job);
+		return;
+	}
+
+	pk_backend_job_set_status (job, PK_STATUS_ENUM_REFRESH_CACHE);
+	g_variant_lookup (spec->options, "test-refresh", "&s", &refresh);
+
+	/* the metadata was fetched and rejected, so the repository is not kept */
+	if (g_strcmp0 (refresh, "signature") == 0) {
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_BAD_GPG_SIGNATURE,
+					   "the metadata of %s is not signed by a key of the "
+					   "repository file",
+					   spec->url);
+		pk_backend_job_finished (job);
+		return;
+	}
+
+	repo = g_new0 (PkBackendDummyRepo, 1);
+	repo->name = g_strdup (spec->name);
+	repo->url = g_strdup (spec->url);
+	repo->enabled = TRUE;
+	g_hash_table_insert (priv->added_repos, g_strdup (spec->id), repo);
+
+	/* a failure that may go away leaves the repository in place */
+	if (g_strcmp0 (refresh, "network") == 0) {
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED,
+					   "the repository was added, but %s could not be reached",
+					   spec->url);
+	}
+	pk_backend_job_finished (job);
+}
+
+/**
+ * backend_repo_remove:
+ *
+ * Removes a repository again that was added with RepoInstall.
+ **/
+static void
+backend_repo_remove (PkBackend *backend,
+		     PkBackendJob *job,
+		     PkBitfield transaction_flags,
+		     const gchar *rid)
+{
+	pk_backend_job_set_status (job, PK_STATUS_ENUM_REQUEST);
+
+	if (!g_hash_table_contains (priv->added_repos, rid)) {
+		pk_backend_job_error_code (job,
+					   PK_ERROR_ENUM_REPO_NOT_FOUND,
+					   "there is no repository '%s' that could be removed",
+					   rid);
+	} else if (!pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
+		g_hash_table_remove (priv->added_repos, rid);
 	}
 	pk_backend_job_finished (job);
 }
@@ -2099,6 +2251,18 @@ pk_backend_run_job (PkBackend *backend, PkBackendJob *job)
 		backend_repo_set_data (backend, job, rid, parameter, value);
 		break;
 	}
+	case PK_ROLE_ENUM_REPO_INSTALL:
+		backend_repo_install (backend, job, params);
+		break;
+	case PK_ROLE_ENUM_REPO_REMOVE: {
+		PkBitfield transaction_flags;
+		const gchar *rid;
+		gboolean autoremove;
+
+		g_variant_get (params, "(t&sb)", &transaction_flags, &rid, &autoremove);
+		backend_repo_remove (backend, job, transaction_flags, rid);
+		break;
+	}
 	case PK_ROLE_ENUM_WHAT_PROVIDES: {
 		PkBitfield filters;
 
@@ -2182,6 +2346,8 @@ pk_backend_get_roles (PkBackend *backend)
 				       PK_ROLE_ENUM_GET_REPO_LIST,
 				       PK_ROLE_ENUM_REPO_ENABLE,
 				       PK_ROLE_ENUM_REPO_SET_DATA,
+				       PK_ROLE_ENUM_REPO_INSTALL,
+				       PK_ROLE_ENUM_REPO_REMOVE,
 				       PK_ROLE_ENUM_WHAT_PROVIDES,
 				       PK_ROLE_ENUM_GET_PACKAGES,
 				       PK_ROLE_ENUM_DOWNLOAD_PACKAGES,

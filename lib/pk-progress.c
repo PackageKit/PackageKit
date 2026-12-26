@@ -57,6 +57,7 @@ struct _PkProgressPrivate
 	guint uid;
 	gchar *sender;
 	PkItemProgress *item_progress;
+	PkRepoDetail *repo_detail;
 	PkPackage *package;
 	PkProgressCallback callback;
 	gpointer callback_user_data;
@@ -78,6 +79,7 @@ enum {
 	PROP_SENDER,
 	PROP_PACKAGE,
 	PROP_ITEM_PROGRESS,
+	PROP_REPO_DETAIL,
 	PROP_LAST
 };
 
@@ -109,6 +111,9 @@ pk_progress_get_property (GObject *object, guint prop_id, GValue *value, GParamS
 		break;
 	case PROP_ITEM_PROGRESS:
 		g_value_set_object (value, priv->item_progress);
+		break;
+	case PROP_REPO_DETAIL:
+		g_value_set_object (value, priv->repo_detail);
 		break;
 	case PROP_ALLOW_CANCEL:
 		g_value_set_boolean (value, priv->allow_cancel);
@@ -239,6 +244,57 @@ pk_progress_set_item_progress (PkProgress *progress, PkItemProgress *item_progre
 	}
 
 	return FALSE;
+}
+
+/**
+ * pk_progress_set_repo_detail:
+ * @progress: a valid #PkProgress instance
+ * @repo_detail: a #PkRepoDetail
+ *
+ * Set the repository that a RepoInstall transaction is about.
+ *
+ * Return value: %TRUE if value changed.
+ *
+ * Since: 2.0.0
+ **/
+gboolean
+pk_progress_set_repo_detail (PkProgress *progress, PkRepoDetail *repo_detail)
+{
+	PkProgressPrivate *priv = GET_PRIVATE(progress);
+
+	g_return_val_if_fail (PK_IS_PROGRESS (progress), FALSE);
+
+	if (g_set_object (&priv->repo_detail, repo_detail)) {
+		g_object_notify_by_pspec (G_OBJECT(progress), obj_properties[PROP_REPO_DETAIL]);
+		pk_progress_invoke_callback (progress, PK_PROGRESS_TYPE_REPO_DETAIL);
+		return TRUE;
+	}
+
+	return FALSE;
+}
+
+/**
+ * pk_progress_get_repo_detail:
+ * @progress: a valid #PkProgress instance
+ *
+ * Get the repository that a RepoInstall transaction is about, as the daemon
+ * read it from the repository file. A transaction that fails returns no
+ * results, so the progress is where to find the help URL of the repository
+ * in that case.
+ *
+ * Return value: (transfer none) (nullable): a #PkRepoDetail, or %NULL if
+ *		 the transaction has reported none
+ *
+ * Since: 2.0.0
+ **/
+PkRepoDetail *
+pk_progress_get_repo_detail (PkProgress *progress)
+{
+	PkProgressPrivate *priv = GET_PRIVATE(progress);
+
+	g_return_val_if_fail (PK_IS_PROGRESS (progress), NULL);
+
+	return priv->repo_detail;
 }
 
 /**
@@ -930,6 +986,9 @@ pk_progress_set_property (GObject *object, guint prop_id, const GValue *value, G
 	case PROP_ITEM_PROGRESS:
 		pk_progress_set_item_progress (progress, g_value_get_object (value));
 		break;
+	case PROP_REPO_DETAIL:
+		pk_progress_set_repo_detail (progress, g_value_get_object (value));
+		break;
 	case PROP_SENDER:
 		pk_progress_set_sender (progress, g_value_get_string (value));
 		break;
@@ -1168,6 +1227,22 @@ pk_progress_class_init (PkProgressClass *klass)
 	    PK_TYPE_ITEM_PROGRESS,
 	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
 
+	/**
+	 * PkProgress:repo-detail:
+	 *
+	 * The repository that a RepoInstall transaction is about. The property
+	 * also is set if the transaction fails, which is the way to get to the
+	 * help URL of the repository in that case.
+	 *
+	 * Since: 2.0.0
+	 */
+	obj_properties[PROP_REPO_DETAIL] = g_param_spec_object (
+	    "repo-detail",
+	    NULL,
+	    NULL,
+	    PK_TYPE_REPO_DETAIL,
+	    G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS | G_PARAM_EXPLICIT_NOTIFY);
+
 	g_object_class_install_properties (object_class, PROP_LAST, obj_properties);
 }
 
@@ -1191,6 +1266,7 @@ pk_progress_dispose (GObject *object)
 
 	g_clear_object (&priv->package);
 	g_clear_object (&priv->item_progress);
+	g_clear_object (&priv->repo_detail);
 
 	G_OBJECT_CLASS (pk_progress_parent_class)->dispose (object);
 }

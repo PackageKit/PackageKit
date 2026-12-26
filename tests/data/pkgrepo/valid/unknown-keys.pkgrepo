@@ -1,0 +1,50 @@
+[pkgrepo]
+format = 1
+future-option = true
+
+[info]
+id = "org.example.product"
+name = "Example Product"
+vendor = "Example Corp"
+homepage = "https://www.example.org/"
+help-url = "https://www.example.org/help/linux?topic=repo#install"
+license = "Proprietary $ (c) & <stuff>"
+rating = 5
+tags = []
+
+[key.main]
+type = "openpgp"
+expires = "2030-01-01"
+data = '''
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T
+9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE
+ExYKADgWIQRR3IPRXAc+zzkUjQKG71kbyUnz1wUCayh4/gIbAwULCQgHAgYVCgkI
+CwIEFgIDAQIeAQIXgAAKCRCG71kbyUnz11jHAP9LP31IWveI3C4TxQnaUdLk93mW
+QF3bH1zz3NFNmleePQEAqIwmNTHhiUlUfwOqXtgMvrBZb69/5n7QSf1AKjM95Q0=
+=eIOd
+-----END PGP PUBLIC KEY BLOCK-----
+'''
+
+[key.future]
+type = "minisign"
+data = '''
+RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3
+'''
+
+[repo."dummy.*"]
+keys = ["main"]
+url = "https://packages.example.org/generic"
+priority = 100
+flavor = "stable/${ID}"
+channels = ["a", "b:c", "d~e"]
+enabled = true
+
+[repo."apk.alpine.*"]
+url = "http://anything goes here, $arch and all"
+whatever = ["", ""]
+
+[repo."dummy.future.*"]
+keys = ["future"]
+url = "https://packages.example.org/future"
