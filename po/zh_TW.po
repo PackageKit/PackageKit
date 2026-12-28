@@ -10,20 +10,21 @@
 # xiezhihai <xiezhihai7321@outlook.com>, 2026.
 # taijuin Lee <taijuin@gmail.com>, 2026.
 # taijuin Lee <taijuin@users.noreply.hosted.weblate.org>, 2026.
+# neko0xff <neko0xff@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-10-20 07:42+0000\n"
-"Last-Translator: taijuin Lee <taijuin@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-28 08:21+0000\n"
+"Last-Translator: neko0xff <neko0xff@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/projects/packagekit/translations/zh_Hant/>\n"
 "Language: zh_TW\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:167
@@ -60,10 +61,8 @@ msgstr "正在安裝更新；這會花上一段時間..."
 
 #. TRANSLATORS: we've started doing an offline OS upgrade
 #: client/pk-offline-update.c:465
-#, fuzzy
-#| msgid "Installing system upgrade; this could take a while..."
 msgid "Installing operating system upgrade; this could take a while..."
-msgstr "正在安裝系統升級；這可能需要一段時間…"
+msgstr "正在安裝作業系統升級；這可能需要一段時間……"
 
 #. TRANSLATORS: This is when the daemon crashed, and we are up
 #. * shit creek without a paddle
@@ -74,12 +73,12 @@ msgstr "常駐程式在交易過程中當機了！"
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "請僅下載套件，切勿進行任何變更"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "下載所有內容，並排定在系統重新啟動時離線套用"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -205,10 +204,8 @@ msgid "No packages require updating"
 msgstr "沒有任何軟體包需要更新"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "未準備離線更新。"
+msgstr "目前並未安排任何離線更新。"
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -216,19 +213,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "無法觸發離線更新：%s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "已排定離線更新。系統將於下次重新啟動時進行更新。"
+msgstr "已排定離線更新。該更新將於下次開機時套用。"
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "已排定離線更新，但下次開機時並未套用該更新。請執行「offline-update trigger」來變更此設定。"
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "已排定離線更新。若要套用此更新，請關機或選擇「安裝更新」選項重新開機，例如執行「systemctl reboot --apply-offline-update」。"
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -237,18 +232,20 @@ msgid ""
 "The available upgrade IDs are shown by `list-os-upgrades`.\n"
 "This command does not update packages within the current release, use `update` for that."
 msgstr ""
+"將作業系統升級至具有指定升級 ID 的版本。\n"
+"可用的升級 ID 會由 `list-os-upgrades` 指令顯示。\n"
+"此指令不會更新當前版本中的套件，若要更新套件，請使用 `update` 指令。"
 
 #. TRANSLATORS: two command line options that exclude each other
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "選項 %s 和 %s 無法同時使用。"
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "讀取離線更新操作失敗：%s"
+msgstr "無法讀取離線更新狀態：%s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -256,10 +253,8 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "已觸發離線更新。更新後的操作：%s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "已排定離線更新。系統將於下次重新啟動時進行更新。"
+msgstr "已排定離線更新。此更新將於系統關機或重新啟動時，根據需求進行套用。"
 
 #: client/pkgc-manage.c:892
 #, fuzzy
@@ -345,7 +340,7 @@ msgstr "未知的離線更新請求：%s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "請信任具有指定 ID 的簽署金鑰，以用於驗證套件。"
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1120
@@ -359,7 +354,7 @@ msgstr "系統已成功修復"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "取消所有使用者排程中的套件管理任務，並在執行中的任務完成後立即讓守護程式退出。"
 
 #: client/pkgc-manage.c:1168
 #, fuzzy, c-format
@@ -390,7 +385,7 @@ msgstr "更新軟體包"
 #. TRANSLATORS: Description for upgrade-os command in pkgcli help
 #: client/pkgc-manage.c:1216
 msgid "Upgrade the operating system to a new release"
-msgstr ""
+msgstr "將作業系統升級至新版本"
 
 #. TRANSLATORS: Description for download command in pkgcli help
 #: client/pkgc-manage.c:1223
@@ -417,7 +412,7 @@ msgstr "維修軟體包系統"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "停止所有待處理的任務並退出守護程式"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -473,7 +468,7 @@ msgstr "任務：%s"
 #. TRANSLATORS: Option of pkgcli history
 #: client/pkgc-query.c:335
 msgid "Show all details of every transaction"
-msgstr ""
+msgstr "顯示每筆處理事項的所有詳細資訊"
 
 #. TRANSLATORS: Description for pkgcli history
 #: client/pkgc-query.c:346
@@ -575,7 +570,7 @@ msgstr "群組："
 #. TRANSLATORS: Description for pkgcli list-os-upgrades
 #: client/pkgc-query.c:967
 msgid "List the operating system releases this system can be upgraded to."
-msgstr ""
+msgstr "請列出此系統可升級至的作業系統版本。"
 
 #. TRANSLATORS: we keep a database updated with the time that an
 #. * action was last executed
@@ -955,7 +950,7 @@ msgstr "正在修復系統"
 #. TRANSLATORS: Label for the kind of an OS release, e.g. "stable"
 #: client/pkgc-util.c:1189
 msgid "Kind:"
-msgstr ""
+msgstr "種類："
 
 #. TRANSLATORS: Label for the download size of an OS upgrade
 #: client/pkgc-util.c:1195
@@ -1039,12 +1034,12 @@ msgstr "受影響的軟體包："
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1506
 msgid "Date"
-msgstr ""
+msgstr "日期"
 
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1508
 msgid "Action"
-msgstr ""
+msgstr "動作"
 
 #. TRANSLATORS: column header in the transaction history
 #: client/pkgc-util.c:1511
@@ -1264,11 +1259,11 @@ msgstr "使用者中止選取"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "停止所有軟體任務並退出"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "必須進行身分驗證，才能停止所有使用者的所有待處理套件管理任務，並退出管理守護程式"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1976,7 +1971,7 @@ msgstr "正在取得提供什麼"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1193
 msgid "Trusting signing key"
-msgstr ""
+msgstr "信任簽署金鑰"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1197
@@ -2168,7 +2163,7 @@ msgstr[0] "安全性更新"
 #, c-format
 msgid "%u to remove"
 msgid_plural "%u to remove"
-msgstr[0] ""
+msgstr[0] "%u 以移除"
 
 #. TRANSLATORS: part of the transaction summary, only shown if packages are downgraded
 #: lib/pk-task-text.c:324
@@ -2189,7 +2184,7 @@ msgstr[0] "重新安裝"
 #. TRANSLATORS: separator between the parts of the transaction summary
 #: lib/pk-task-text.c:337
 msgid ", "
-msgstr ""
+msgstr ", "
 
 #. TRANSLATORS: ask the user if the proposed changes are okay
 #: lib/pk-task-text.c:449
