@@ -629,7 +629,7 @@ every signal by copying each file.
 ![](pk-transactions-repair-required.png)
 
 If the package management system is damaged, a repair may be required.
-This is not automatically done befor each transaction as the user
+This is not automatically done before each transaction as the user
 may have to verify destructive package actions or make manual changes to
 configuration files.
 
