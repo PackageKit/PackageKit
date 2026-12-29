@@ -51,6 +51,7 @@ ROLE_ARGS = {
     'repo-enable': ('repo_id', 'enabled'),
     'repo-set-data': ('repo_id', 'parameter', 'value'),
     'repo-remove': ('flags', 'repo_id', 'autoremove'),
+    'repo-install': ('flags', 'repo_id', 'repo', 'options'),
     'upgrade-system': ('flags', 'upgrade_id'),
     'repair-system': ('flags',),
 }
@@ -390,10 +391,8 @@ class Backend:
             files = dict.fromkeys(files, enums.FILE_KIND_UNKNOWN)
         self._emit('files', package_id=package_id, files=dict(files))
 
-    def repo_detail(self, repo_id, description, enabled):
-        self._queue(
-            'repo-details', {'repo_id': repo_id, 'description': description, 'enabled': enabled}
-        )
+    def repo_detail(self, repo_id, name, enabled):
+        self._queue('repo-details', {'repo_id': repo_id, 'name': name, 'enabled': enabled})
 
     def system_upgrade(
         self,

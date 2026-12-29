@@ -144,6 +144,26 @@
     <annotate key="org.freedesktop.policykit.imply">org.freedesktop.packagekit.package-install</annotate>
   </action>
 
+  <action id="org.freedesktop.packagekit.system-sources-install">
+    <!-- SECURITY:
+          - Normal users require admin authentication to add a software
+            repository from a repository file.
+          - This adds a source of software and the keys to trust it with in
+            one step. Whoever controls the repository can replace any package
+            of the system with the next update, so this must not be granted
+            without a secure authentication.
+          - This is not kept, as each repository is a decision of its own.
+     -->
+    <description>Add a software repository</description>
+    <message>Authentication is required to add a software repository</message>
+    <icon_name>package-x-generic</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
   <action id="org.freedesktop.packagekit.system-trust-signing-key">
     <!-- SECURITY:
           - Normal users require admin authentication to add signing keys.

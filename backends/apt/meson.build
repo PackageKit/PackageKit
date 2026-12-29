@@ -4,7 +4,7 @@ gstreamer_dep = dependency('gstreamer-1.0')
 gstreamer_base_dep = dependency('gstreamer-base-1.0')
 gstreamer_plugins_base_dep = dependency('gstreamer-plugins-base-1.0')
 appstream_dep = dependency('appstream', version: '>=1.0.0')
-apt_pkg_dep = dependency('apt-pkg', version: '>=1.9.2')
+apt_pkg_dep = dependency('apt-pkg', version: '>=2.4')
 
 c_args = [
     '-DG_LOG_DOMAIN="PackageKit-APT"',
@@ -22,6 +22,8 @@ packagekit_backend_apt_lib = static_library(
     'apt-job.h',
     'apt-messages.cpp',
     'apt-messages.h',
+    'apt-repo-install.cpp',
+    'apt-repo-install.h',
     'apt-sourceslist.cpp',
     'apt-sourceslist.h',
     'apt-utils.cpp',

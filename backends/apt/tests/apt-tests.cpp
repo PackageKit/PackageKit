@@ -20,12 +20,15 @@
 #include <fstream>
 #include <memory>
 #include <apt-pkg/configuration.h>
+#include <apt-pkg/error.h>
 #include <apt-pkg/init.h>
 #include <apt-pkg/pkgsystem.h>
+#include <apt-pkg/sourcelist.h>
 #include <apt-pkg/strutl.h>
 
 #include "apt-cache-file.h"
 #include "apt-job.h"
+#include "apt-repo-install.h"
 #include "deb822.h"
 #include "deb-file.h"
 #include "apt-sourceslist.h"
@@ -797,6 +800,415 @@ static void apt_test_purge_residual_package(void)
     }
 }
 
+static const char *test_repo_key =
+    "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+    "\n"
+    "mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T\n"
+    "9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE\n"
+    "=eIOd\n"
+    "-----END PGP PUBLIC KEY BLOCK-----\n";
+
+static AptRepoSpec test_repo_spec()
+{
+    AptRepoSpec spec;
+    spec.id = "org.example.product";
+    spec.name = "Example Product";
+    spec.url = "https://packages.example.org/apt";
+    spec.suites = {"stable", "testing"};
+    spec.components = {"main", "extra"};
+    spec.keys = {test_repo_key};
+    return spec;
+}
+
+static std::string read_file(const fs::path &path)
+{
+    std::ifstream file(path);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+static void assert_file_content(const fs::path &path, const std::string &expected)
+{
+    // g_assert_cmpstr keeps the pointers past the statement that made them
+    const std::string content = read_file(path);
+    g_assert_cmpstr(content.c_str(), ==, expected.c_str());
+}
+
+static void apt_test_repo_install_render(void)
+{
+    // the architectures of the stanza depend on those of the system
+    AptTestRoot testRoot("cache-auto-deps");
+    auto spec = test_repo_spec();
+
+    // the empty line of the key is a dot, and no line of the stanza is empty
+    auto stanza = apt_repo_render_stanza(spec);
+    g_assert_true(stanza.has_value());
+    g_assert_cmpstr(
+        stanza->c_str(),
+        ==,
+        "X-Repolib-Name: Example Product\n"
+        "Types: deb\n"
+        "URIs: https://packages.example.org/apt\n"
+        "Suites: stable testing\n"
+        "Components: main extra\n"
+        "Signed-By:\n"
+        " -----BEGIN PGP PUBLIC KEY BLOCK-----\n"
+        " .\n"
+        " mDMEayh4/hYJKwYBBAHaRw8BAQdAorL4wJbbgzSnU7XG4gWlpKmr2wW1itS+ba9T\n"
+        " 9pEKH9G0JlBhY2thZ2VLaXQgVGVzdCBLZXkgPHRlc3RAZXhhbXBsZS5vcmc+iJAE\n"
+        " =eIOd\n"
+        " -----END PGP PUBLIC KEY BLOCK-----\n");
+
+    // without a name, with a second key, and with architectures, of which the
+    // system has only one
+    spec.name.clear();
+    spec.architectures = {"arm64", "amd64", "riscv64"};
+    spec.keys.push_back(test_repo_key);
+    stanza = apt_repo_render_stanza(spec);
+    g_assert_true(stanza.has_value());
+    g_assert_true(stanza->starts_with("Types: deb\n"));
+    g_assert_nonnull(strstr(stanza->c_str(), "\nArchitectures: amd64\nSigned-By:\n"));
+    g_assert_nonnull(
+        strstr(stanza->c_str(), " -----END PGP PUBLIC KEY BLOCK-----\n -----BEGIN PGP PUBLIC KEY BLOCK-----\n .\n"));
+    g_assert_null(strstr(stanza->c_str(), "\n\n"));
+
+    // a repository for other architectures only is of no use here
+    spec = test_repo_spec();
+    spec.architectures = {"arm64", "riscv64"};
+    auto foreign = apt_repo_render_stanza(spec);
+    g_assert_false(foreign.has_value());
+    g_assert_cmpint(foreign.error().code, ==, PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS);
+
+    // a repository without a suite, a component or a key gives no stanza
+    spec = test_repo_spec();
+    spec.suites.clear();
+    g_assert_false(apt_repo_render_stanza(spec).has_value());
+    spec = test_repo_spec();
+    spec.components.clear();
+    g_assert_false(apt_repo_render_stanza(spec).has_value());
+    spec = test_repo_spec();
+    spec.keys.clear();
+    g_assert_false(apt_repo_render_stanza(spec).has_value());
+
+    // a key must be one armored block, or the stanza could gain fields
+    for (const std::string &key : {
+             std::string("mDMEayh4\n"),
+             std::string("-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDME\n"),
+             std::string(test_repo_key) + test_repo_key,
+             std::string(test_repo_key) + "Trusted: yes\n",
+             std::string("Trusted: yes\n") + test_repo_key,
+         }) {
+        spec = test_repo_spec();
+        spec.keys = {key};
+        const auto bad = apt_repo_render_stanza(spec);
+        g_assert_false(bad.has_value());
+        g_assert_cmpint(bad.error().code, ==, PK_ERROR_ENUM_REPO_FILE_INVALID);
+    }
+}
+
+static void apt_test_repo_install_write(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+    const std::string path = apt_repo_file_path("org.example.product");
+    g_assert_true(fs::path(path) == partsDir / "org.example.product.sources");
+
+    // a new file is complete, readable for everyone, and leaves nothing behind
+    g_assert_true(apt_repo_write_file(path, "first\n", false).has_value());
+    assert_file_content(path, "first\n");
+    g_assert_true((fs::status(path).permissions() & fs::perms::mask) == fs::perms(0644));
+    g_assert_cmpint(std::distance(fs::directory_iterator(partsDir), fs::directory_iterator{}), ==, 1);
+
+    // an existing file is not replaced unless asked for
+    auto written = apt_repo_write_file(path, "second\n", false);
+    g_assert_false(written.has_value());
+    g_assert_true(written.error() == std::errc::file_exists);
+    assert_file_content(path, "first\n");
+    g_assert_cmpint(std::distance(fs::directory_iterator(partsDir), fs::directory_iterator{}), ==, 1);
+
+    g_assert_true(apt_repo_write_file(path, "third\n", true).has_value());
+    assert_file_content(path, "third\n");
+
+    // a link that leads nowhere is in the way as well
+    const fs::path dangling = partsDir / "org.example.dangling.sources";
+    fs::create_symlink(partsDir / "missing", dangling);
+    written = apt_repo_write_file(dangling.string(), "fourth\n", false);
+    g_assert_false(written.has_value());
+    g_assert_true(written.error() == std::errc::file_exists);
+    g_assert_false(fs::exists(partsDir / "missing"));
+}
+
+static void apt_test_repo_install_readback(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const auto spec = test_repo_spec();
+    const std::string path = apt_repo_file_path(spec.id);
+    const auto stanza = apt_repo_render_stanza(spec);
+    g_assert_true(stanza.has_value());
+    g_assert_true(apt_repo_write_file(path, *stanza, false).has_value());
+
+    // APT itself reads the file, as one source per suite
+    pkgSourceList aptSources;
+    g_assert_true(aptSources.Read(path));
+    g_assert_false(aptSources.empty());
+    g_assert_cmpint(std::distance(aptSources.begin(), aptSources.end()), ==, 2);
+    g_assert_false(_error->PendingError());
+
+    // and so does our own reader, which knows the repository by the name of its file
+    SourcesList sources;
+    g_assert_true(sources.ReadSources());
+    guint found = 0;
+    for (const auto &rec : sources.SourceRecords) {
+        if (rec->SourceFile != path)
+            continue;
+        found++;
+        g_assert_cmpstr(rec->Name.c_str(), ==, "Example Product");
+        const std::string sections = rec->joinedSections();
+        g_assert_cmpstr(sections.c_str(), ==, "main extra");
+        g_assert_false(rec->Type & SourcesList::Disabled);
+        const auto plainId = sources.PlainRepoId(*rec);
+        g_assert_true(plainId.has_value());
+        g_assert_cmpstr(plainId->c_str(), ==, "org.example.product");
+    }
+    g_assert_cmpuint(found, ==, 2);
+
+    // the key is still one field of the stanza
+    Deb822File file;
+    g_assert_true(file.load(path));
+    g_assert_cmpuint(file.stanzaCount(), ==, 1);
+    const auto signedBy = file.getFieldValue(0, "Signed-By");
+    g_assert_true(signedBy.has_value());
+    g_assert_nonnull(strstr(signedBy->c_str(), "-----BEGIN PGP PUBLIC KEY BLOCK-----\n .\n mDME"));
+    g_assert_nonnull(strstr(signedBy->c_str(), "-----END PGP PUBLIC KEY BLOCK-----"));
+}
+
+static void apt_test_repo_install_plain_id(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+    const std::string oneStanza = "Types: deb\nURIs: https://one.example.org/apt\nSuites: stable\nComponents: main\n";
+
+    std::ofstream(partsDir / "org.example.one.sources") << oneStanza;
+    std::ofstream(partsDir / "org.example.two.sources")
+        << oneStanza << "\nTypes: deb\nURIs: https://two.example.org/apt\nSuites: stable\nComponents: main\n";
+    std::ofstream(partsDir / "single.sources")
+        << "Types: deb\nURIs: https://single.example.org/apt\nSuites: stable\nComponents: main\n";
+    std::ofstream(partsDir / "org.example.list.list") << "deb https://list.example.org/apt stable main\n";
+
+    SourcesList sources;
+    g_assert_true(sources.ReadSources());
+    guint plain = 0;
+    for (const auto &rec : sources.SourceRecords) {
+        if (rec->Type & SourcesList::Comment)
+            continue;
+        const auto plainId = sources.PlainRepoId(*rec);
+        if (fs::path(rec->SourceFile).filename() == "org.example.one.sources") {
+            g_assert_true(plainId.has_value());
+            g_assert_cmpstr(plainId->c_str(), ==, "org.example.one");
+            plain++;
+        } else {
+            // several repositories in one file, a name that is no reverse-DNS ID,
+            // the old format, and the main sources file
+            g_assert_false(plainId.has_value());
+            g_assert_nonnull(strchr(rec->repoId().c_str(), ':'));
+        }
+    }
+    g_assert_cmpuint(plain, ==, 1);
+}
+
+static void apt_test_repo_install_conflicts(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+    const auto spec = test_repo_spec();
+
+    auto checked = apt_repo_check_conflicts(spec);
+    g_assert_true(checked.has_value());
+    g_assert_true(_error->empty());
+
+    // the same location in any spelling and state is the same repository
+    const std::vector<std::pair<std::string, std::string>> existing = {
+        {"other.sources", "Types: deb\nURIs: https://packages.example.org/apt/\nSuites: oldstable\nComponents: main\n"},
+        {"other.sources", "Types: deb\nURIs: http://packages.example.org/apt\nSuites: stable\nComponents: main\n"     },
+        {"other.sources",
+         "Types: deb-src\nURIs: https://Packages.Example.org/apt\nSuites: stable\nComponents: main\nEnabled: no\n"    },
+        {"other.list",    "deb https://packages.example.org/apt stable main\n"                                        },
+        {"other.list",    "# deb https://packages.example.org/apt stable main\n"                                      },
+    };
+    for (const auto &[name, content] : existing) {
+        std::ofstream(partsDir / name) << content;
+        checked = apt_repo_check_conflicts(spec);
+        g_assert_false(checked.has_value());
+        g_assert_cmpint(checked.error().code, ==, PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+        fs::remove(partsDir / name);
+    }
+
+    // while another path on the same host is another repository
+    std::ofstream(partsDir / "other.sources")
+        << "Types: deb\nURIs: https://packages.example.org/apt2\nSuites: stable\nComponents: main\n";
+    g_assert_true(apt_repo_check_conflicts(spec).has_value());
+    fs::remove(partsDir / "other.sources");
+
+    // the file of the repository exists
+    std::ofstream(partsDir / "org.example.product.sources") << "";
+    checked = apt_repo_check_conflicts(spec);
+    g_assert_false(checked.has_value());
+    g_assert_cmpint(checked.error().code, ==, PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+    fs::remove(partsDir / "org.example.product.sources");
+
+    // a disabled stanza may lack what APT would not look at anyway
+    std::ofstream(partsDir / "incomplete.sources") << "Types: deb\nURIs: https://x.example.org\nEnabled: no\n";
+    g_assert_true(apt_repo_check_conflicts(spec).has_value());
+    fs::remove(partsDir / "incomplete.sources");
+
+    // sources that can not be read may hide anything
+    std::ofstream(partsDir / "broken.sources") << "URIs: https://broken.example.org\n";
+    checked = apt_repo_check_conflicts(spec);
+    g_assert_false(checked.has_value());
+    g_assert_cmpint(checked.error().code, ==, PK_ERROR_ENUM_FAILED_CONFIG_PARSING);
+    g_assert_true(_error->empty());
+}
+
+static void apt_test_repo_install_enable(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const auto spec = test_repo_spec();
+    const std::string path = apt_repo_file_path(spec.id);
+    const auto stanza = apt_repo_render_stanza(spec);
+    g_assert_true(stanza.has_value());
+    g_assert_true(apt_repo_write_file(path, *stanza, false).has_value());
+
+    // disabling adds one field and changes nothing else, so the key stays intact
+    g_assert_true(apt_repo_file_set_enabled(path, false).has_value());
+    assert_file_content(path, *stanza + "Enabled: no\n");
+    SourcesList disabled;
+    g_assert_true(disabled.ReadSources());
+    for (const auto &rec : disabled.SourceRecords) {
+        if (rec->SourceFile == path)
+            g_assert_true(rec->Type & SourcesList::Disabled);
+    }
+
+    // twice is the same as once
+    g_assert_true(apt_repo_file_set_enabled(path, false).has_value());
+    assert_file_content(path, *stanza + "Enabled: no\n");
+
+    // enabling gives the file as it was written
+    g_assert_true(apt_repo_file_set_enabled(path, true).has_value());
+    assert_file_content(path, *stanza);
+
+    // the name of the field may be spelled in any case, and the mode of the file stays
+    assert_file_content(path, *stanza);
+    std::ofstream(path, std::ios::app) << "enabled: no\n";
+    fs::permissions(path, fs::perms(0600));
+    g_assert_true(apt_repo_file_set_enabled(path, true).has_value());
+    assert_file_content(path, *stanza);
+    g_assert_true(apt_repo_file_set_enabled(path, false).has_value());
+    g_assert_true(apt_repo_file_set_enabled(path, false).has_value());
+    assert_file_content(path, *stanza + "Enabled: no\n");
+    g_assert_true((fs::status(path).permissions() & fs::perms::mask) == fs::perms(0600));
+    g_assert_true(apt_repo_file_set_enabled(path, true).has_value());
+
+    // a link to the file stays a link
+    const fs::path partsDir = fs::path(path).parent_path();
+    const fs::path realFile = testRoot.root / "etc/apt/org.example.linked.sources";
+    fs::rename(path, realFile);
+    fs::create_symlink(realFile, path);
+    g_assert_true(apt_repo_file_set_enabled(path, false).has_value());
+    g_assert_true(fs::is_symlink(path));
+    assert_file_content(realFile, *stanza + "Enabled: no\n");
+    g_assert_cmpint(std::distance(fs::directory_iterator(partsDir), fs::directory_iterator{}), ==, 1);
+    g_assert_true(apt_repo_file_set_enabled(path, true).has_value());
+    fs::remove(path);
+    fs::rename(realFile, path);
+
+    // a file with more than one repository is not touched
+    std::ofstream(path, std::ios::app) << "\nTypes: deb\nURIs: https://b.example.org\nSuites: x\nComponents: y\n";
+    const std::string two = read_file(path);
+    g_assert_false(apt_repo_file_set_enabled(path, false).has_value());
+    assert_file_content(path, two);
+}
+
+static void apt_test_sources_long_line(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+
+    // lines of any length are read, as APT does
+    const std::string keyring = "/usr/share/keyrings/" + std::string(600, 'k') + ".gpg";
+    std::ofstream(partsDir / "long.list")
+        << "# " << std::string(700, 'c') << "\n"
+        << "deb [signed-by=" << keyring << "] https://long.example.org/apt stable main\n"
+        << "deb https://short.example.org/apt stable main\n";
+
+    SourcesList sources;
+    g_assert_true(sources.ReadSources());
+    guint found = 0;
+    for (const auto &rec : sources.SourceRecords) {
+        if (rec->Type & SourcesList::Comment)
+            continue;
+        if (rec->PrimaryURI == "https://long.example.org/apt/" || rec->PrimaryURI == "https://short.example.org/apt/")
+            found++;
+    }
+    g_assert_cmpuint(found, ==, 2);
+}
+
+static void apt_test_sources_update_only_file(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+    const std::string untouched =
+        "Types: deb\nURIs: https://untouched.example.org/apt\nSuites: stable testing\nComponents: main\n";
+    std::ofstream(partsDir / "untouched.sources") << untouched;
+    std::ofstream(partsDir / "changed.sources")
+        << "Types: deb\nURIs: https://changed.example.org/apt\nSuites: stable\nComponents: main\n";
+
+    SourcesList sources;
+    g_assert_true(sources.ReadSources());
+    std::string changedFile;
+    for (const auto &rec : sources.SourceRecords) {
+        if (fs::path(rec->SourceFile).filename() != "changed.sources")
+            continue;
+        rec->Type |= SourcesList::Disabled;
+        changedFile = rec->SourceFile;
+    }
+    g_assert_false(changedFile.empty());
+
+    // only the file of the changed record is written
+    g_assert_true(sources.UpdateSources(changedFile));
+    g_assert_nonnull(strstr(read_file(changedFile).c_str(), "Enabled: no"));
+    assert_file_content(partsDir / "untouched.sources", untouched);
+}
+
+static void apt_test_repo_install_refused(void)
+{
+    AptTestRoot testRoot("cache-auto-deps");
+    const fs::path partsDir = testRoot.root / "etc/apt/sources.list.d";
+    AptJob job(nullptr);
+
+    // a refused repository leaves no file behind, and nothing on the error stack
+    auto spec = test_repo_spec();
+    spec.architectures = {"riscv64"};
+    auto installed = job.installRepository(spec);
+    g_assert_false(installed.has_value());
+    g_assert_cmpint(installed.error().code, ==, PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS);
+
+    spec = test_repo_spec();
+    spec.keys = {"not a key\n"};
+    installed = job.installRepository(spec);
+    g_assert_false(installed.has_value());
+    g_assert_cmpint(installed.error().code, ==, PK_ERROR_ENUM_REPO_FILE_INVALID);
+
+    spec = test_repo_spec();
+    std::ofstream(partsDir / "other.sources")
+        << "Types: deb\nURIs: https://packages.example.org/apt\nSuites: stable\nComponents: main\n";
+    installed = job.installRepository(spec);
+    g_assert_false(installed.has_value());
+    g_assert_cmpint(installed.error().code, ==, PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+
+    g_assert_false(fs::exists(partsDir / "org.example.product.sources"));
+    g_assert_cmpint(std::distance(fs::directory_iterator(partsDir), fs::directory_iterator{}), ==, 1);
+    g_assert_true(_error->empty());
+}
+
 static void apt_test_deb_file_open_error(void)
 {
     const std::string missing = testdata_dir + "/does-not-exist.deb";
@@ -829,6 +1241,15 @@ int main(int argc, char **argv)
     g_test_add_func("/apt/sources/read", apt_test_sources_read);
     g_test_add_func("/apt/sources/write", apt_test_sources_write);
     g_test_add_func("/apt/sources/source-record-assign", apt_test_source_record_assign);
+    g_test_add_func("/apt/sources/long-line", apt_test_sources_long_line);
+    g_test_add_func("/apt/sources/update-only-file", apt_test_sources_update_only_file);
+    g_test_add_func("/apt/repo-install/render", apt_test_repo_install_render);
+    g_test_add_func("/apt/repo-install/write", apt_test_repo_install_write);
+    g_test_add_func("/apt/repo-install/readback", apt_test_repo_install_readback);
+    g_test_add_func("/apt/repo-install/plain-id", apt_test_repo_install_plain_id);
+    g_test_add_func("/apt/repo-install/conflicts", apt_test_repo_install_conflicts);
+    g_test_add_func("/apt/repo-install/enable", apt_test_repo_install_enable);
+    g_test_add_func("/apt/repo-install/refused", apt_test_repo_install_refused);
     g_test_add_func("/apt/utils/changelog-date", apt_test_changelog_date);
     g_test_add_func("/apt/updates/new-dependency", apt_test_updates_new_dependency);
     g_test_add_func("/apt/updates/new-dependency-auto", apt_test_update_marks_new_dependency_auto);

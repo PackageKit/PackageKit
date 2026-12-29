@@ -75,6 +75,41 @@ test(
     timeout: 360,
 )
 
+# the reader for repository files, which needs nothing but GLib and GObject
+pk_test_repo_file_exe = executable(
+    'pk-test-repo-file',
+    'pk-test-repo-file.c',
+    libpackagekit_repo_file_src,
+    include_directories: libpackagekit_includes,
+    dependencies: [
+        glib_dep,
+        gobject_dep,
+        config_dep,
+    ],
+    c_args: [
+        '-DPK_COMPILATION=1',
+        '-DG_LOG_DOMAIN="PackageKit"',
+        '-DTESTDATADIR="@0@"'.format(test_data_dir),
+    ],
+    build_by_default: true,
+    install: false,
+)
+
+test(
+    'pk-test-repo-file',
+    pk_test_repo_file_exe,
+    suite: 'main',
+    timeout: 120,
+)
+
+test(
+    'pk-test-repo-file-toml',
+    find_program('pk-test-repo-file-toml.py'),
+    args: [pk_test_repo_file_exe, join_paths(test_data_dir, 'pkgrepo')],
+    suite: 'main',
+    timeout: 300,
+)
+
 pk_test_daemon_priv_exe = executable(
     'pk-test-daemon-internal',
     'pk-test-daemon-internal.c',

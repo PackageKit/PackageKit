@@ -23,6 +23,10 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <set>
 
 #include <config.h>
 #include <pk-backend.h>
@@ -38,6 +42,7 @@
 #include "apt-cache-file.h"
 #include "apt-messages.h"
 #include "acqpkitstatus.h"
+#include "apt-repo-install.h"
 #include "apt-sourceslist.h"
 
 const gchar *pk_backend_get_description(PkBackend *backend)
@@ -780,6 +785,7 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
     gboolean enabled;
     gboolean autoremove;
     bool found = false;
+    std::set<std::string> reportedPlainIds;
     // generic
     PkRoleEnum role;
 
@@ -814,24 +820,41 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
 
         std::string sections = sourceRecord->joinedSections();
 
-        std::string repoId = sourceRecord->repoId();
+        // A repository with a sources file of its own is known by the name of
+        // that file, and is one repository however many suites it has.
+        const auto plainId = sourcesList.PlainRepoId(*sourceRecord);
+        std::string repoId = plainId ? *plainId : sourceRecord->repoId();
 
         if (role == PK_ROLE_ENUM_GET_REPO_LIST) {
             if (pk_bitfield_contain(filters, PK_FILTER_ENUM_NOT_DEVELOPMENT)
                 && (sourceRecord->Type & SourcesList::DebSrc)) {
                 continue;
             }
+            if (plainId && !reportedPlainIds.insert(*plainId).second)
+                continue;
 
             pk_backend_job_repo_detail(
                 job,
                 repoId.c_str(),
-                sourceRecord->niceName().c_str(),
+                plainId && !sourceRecord->Name.empty() ? sourceRecord->Name.c_str() : sourceRecord->niceName().c_str(),
                 !(sourceRecord->Type & SourcesList::Disabled));
         } else if (repoId.compare(repo_id) == 0) {
             // Found the repo to enable/disable
             found = true;
 
-            if (role == PK_ROLE_ENUM_REPO_ENABLE) {
+            // the file of the record, as the record does not outlive its removal
+            const std::string sourceFile = sourceRecord->SourceFile;
+
+            if (role == PK_ROLE_ENUM_REPO_ENABLE && plainId) {
+                // only the one field changes, the stanza stays as it was written
+                const auto changed = apt_repo_file_set_enabled(sourceFile, enabled);
+                if (!changed)
+                    pk_backend_job_error_code(
+                        job,
+                        PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG,
+                        "%s",
+                        changed.error().c_str());
+            } else if (role == PK_ROLE_ENUM_REPO_ENABLE) {
                 if (enabled) {
                     sourceRecord->Type = sourceRecord->Type & ~SourcesList::Disabled;
                 } else {
@@ -839,7 +862,7 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
                 }
 
                 // Commit changes
-                if (!sourcesList.UpdateSources()) {
+                if (!sourcesList.UpdateSources(sourceFile)) {
                     _error->Error("Could not update sources file");
                     show_errors(job, PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG);
                 }
@@ -852,7 +875,17 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
                     }
 
                     TransactionRequest request;
-                    request.remove = apt->getPackagesFromRepo(sourceRecord.get());
+                    if (plainId) {
+                        // the packages of all suites of the repository
+                        for (const auto &rec : sourcesList.SourceRecords) {
+                            if (rec->SourceFile != sourceFile || (rec->Type & SourcesList::Comment))
+                                continue;
+                            for (const auto &pkg : apt->getPackagesFromRepo(rec.get()))
+                                request.remove.append(pkg);
+                        }
+                    } else {
+                        request.remove = apt->getPackagesFromRepo(sourceRecord.get());
+                    }
                     request.flags = transaction_flags;
                     if (request.remove.size() > 0) {
                         // Remove packages, or just simulate
@@ -866,12 +899,23 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
 
                 // Now if we are not simulating remove the repository
                 if (!pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
-                    sourcesList.RemoveSource(sourceRecord.get());
+                    if (plainId) {
+                        // the file holds this repository and nothing else
+                        if (unlink(sourceFile.c_str()) != 0)
+                            pk_backend_job_error_code(
+                                job,
+                                PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG,
+                                "Could not remove %s: %s",
+                                sourceFile.c_str(),
+                                g_strerror(errno));
+                    } else {
+                        sourcesList.RemoveSource(sourceRecord.get());
 
-                    // Commit changes
-                    if (!sourcesList.UpdateSources()) {
-                        _error->Error("Could not update sources file");
-                        show_errors(job, PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG);
+                        // Commit changes
+                        if (!sourcesList.UpdateSources(sourceFile)) {
+                            _error->Error("Could not update sources file");
+                            show_errors(job, PK_ERROR_ENUM_CANNOT_WRITE_REPO_CONFIG);
+                        }
                     }
                 }
             }
@@ -885,6 +929,51 @@ static void backend_repo_manager_thread(PkBackendJob *job, GVariant *params, gpo
         _error->Error("Could not find the repository");
         show_errors(job, PK_ERROR_ENUM_REPO_NOT_AVAILABLE);
     }
+}
+
+static void backend_repo_install_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
+{
+    g_autoptr(PkBackendRepoSpec) spec = pk_backend_repo_spec_new(params);
+    auto apt = static_cast<AptJob *>(pk_backend_job_get_user_data(job));
+
+    pk_backend_job_set_status(job, PK_STATUS_ENUM_REQUEST);
+    pk_backend_job_set_allow_cancel(job, false);
+
+    AptRepoSpec repo;
+    repo.id = spec->id != nullptr ? spec->id : "";
+    repo.name = spec->name != nullptr ? spec->name : "";
+    repo.url = spec->url != nullptr ? spec->url : "";
+
+    for (guint i = 0; i < spec->keys->len; i++) {
+        auto key = static_cast<const PkBackendRepoKey *>(g_ptr_array_index(spec->keys, i));
+        if (g_strcmp0(key->kind, "openpgp") != 0) {
+            pk_backend_job_error_code(
+                job,
+                PK_ERROR_ENUM_REPO_FILE_INVALID,
+                "Keys of the kind '%s' are not supported.",
+                key->kind);
+            return;
+        }
+        repo.keys.emplace_back(key->data);
+    }
+
+    // options which are not known are for a later version of this backend
+    const std::pair<const char *, std::vector<std::string> *> lists[] = {
+        {"suites",        &repo.suites       },
+        {"components",    &repo.components   },
+        {"architectures", &repo.architectures},
+    };
+    for (const auto &[name, values] : lists) {
+        g_autofree const gchar **strv = nullptr;
+        if (!g_variant_lookup(spec->options, name, "^a&s", &strv))
+            continue;
+        for (guint i = 0; strv[i] != nullptr; i++)
+            values->emplace_back(strv[i]);
+    }
+
+    const auto installed = apt->installRepository(repo);
+    if (!installed)
+        pk_backend_job_error_code(job, installed.error().code, "%s", installed.error().message.c_str());
 }
 
 static void backend_get_packages_thread(PkBackendJob *job, GVariant *params, gpointer user_data)
@@ -983,6 +1072,9 @@ void pk_backend_run_job(PkBackend *backend, PkBackendJob *job)
     case PK_ROLE_ENUM_REPO_REMOVE:
         pk_backend_job_thread_create(job, backend_repo_manager_thread, nullptr, nullptr);
         break;
+    case PK_ROLE_ENUM_REPO_INSTALL:
+        pk_backend_job_thread_create(job, backend_repo_install_thread, nullptr, nullptr);
+        break;
     case PK_ROLE_ENUM_GET_PACKAGES:
         pk_backend_job_thread_create(job, backend_get_packages_thread, nullptr, nullptr);
         break;
@@ -1033,6 +1125,7 @@ PkBitfield pk_backend_get_roles(PkBackend *backend)
         PK_ROLE_ENUM_REPO_ENABLE,
         PK_ROLE_ENUM_REPAIR_SYSTEM,
         PK_ROLE_ENUM_REPO_REMOVE,
+        PK_ROLE_ENUM_REPO_INSTALL,
         PK_ROLE_ENUM_INSTALL_FILES,
         -1);
 

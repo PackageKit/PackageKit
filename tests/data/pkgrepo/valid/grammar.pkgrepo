@@ -1,0 +1,67 @@
+[pkgrepo]
+format = 1
+future = [ "a" , "b" ]   # a list
+enabled=false
+level = 0
+
+[info]
+rating = 123456789
+comment = "a \"quoted\" word, a \\ and a # sign"
+empty = ""
+tags = []
+id = "org.example.product"
+name = "Example Product"
+vendor = "Example Corp"
+homepage = "https://www.example.org/"
+help-url = "https://www.example.org/help/linux?topic=repo#install"
+
+# The data of a signing key is not checked if the type of the key is not known.
+[key.future]
+type = "future"
+data = '''
+Any printable ASCII text but an apostrophe: "quotes", # hashes, [brackets], key = value, $ and \ signs.
+
+  indented, with an empty line above
+''' # a comment after the closing delimiter
+
+[key.other-1]
+type = "other"
+note = "a key table may have keys that are not known"
+data = '''
+'''
+
+# Nothing but the syntax is checked in sections for a backend that is not known.
+[repo."future.*"]   # any distribution
+text = "plain"
+quoted = "say \"hi\""
+backslash = "C:\\dir\\file"
+hash = "not # a comment" # but this is one
+dollar = "$HOME ${X} $"
+brackets = "[not] {a} table = true"
+apostrophe = "it's"
+spaces  =    "  padded  "
+empty = ""
+yes = true
+no=false
+zero = 0
+one = 1
+big = 999999999
+list = ["a", "b", "c"]
+tight=["a","b"]
+loose = [   "a"   ,   "b"   ]
+single = ["only"]
+none = []
+with-comma = ["a,b", "c]d", "e\"f"]
+a-1-b = "dashes and digits in a key"
+x = "short key"
+
+[repo."future.distro.*"]
+keys = ["this", "is", "not", "checked"]
+url = "anything at all"
+derivatives = "not even a boolean"
+
+[repo."future.distro.1.2.3-rc+4_5"]
+true = "a key named like a value"
+false = 1
+inf = "another one"
+nan = false

@@ -54,12 +54,54 @@ G_DECLARE_FINAL_TYPE (PkBackend, pk_backend, PK, BACKEND, GObject)
  */
 #define PK_BACKEND_PERCENTAGE_INVALID 101
 
-PkBackend   *pk_backend_new (GKeyFile *conf);
+PkBackend *pk_backend_new (GKeyFile *conf);
 
 /* utilities */
-gboolean     pk_backend_load (PkBackend *backend,
-			      GError   **error) G_GNUC_WARN_UNUSED_RESULT;
-gboolean     pk_backend_unload (PkBackend *backend) G_GNUC_WARN_UNUSED_RESULT;
+gboolean   pk_backend_load (PkBackend *backend,
+			    GError   **error) G_GNUC_WARN_UNUSED_RESULT;
+gboolean   pk_backend_unload (PkBackend *backend) G_GNUC_WARN_UNUSED_RESULT;
+
+/**
+ * PkBackendRepoKey:
+ * @kind: the kind of key, e.g. "openpgp"
+ * @data: the key material; for "openpgp" an ASCII-armored public key block
+ *
+ * A signing key of a repository that is to be added.
+ */
+typedef struct
+{
+	const gchar *kind;
+	const gchar *data;
+} PkBackendRepoKey;
+
+/**
+ * PkBackendRepoSpec:
+ * @transaction_flags: the flags of the transaction
+ * @id: the ID to register the repository under, which is a valid file name
+ * @name: the name of the repository, for display
+ * @vendor: the name of the vendor of the repository, for display
+ * @url: the location of the repository, always an https URL
+ * @keys: (element-type PkBackendRepoKey): the keys that packages of the
+ *	repository are signed with, at least one
+ * @options: an `a{sv}` with the settings that are specific to the backend
+ *
+ * The parameters of a %PK_ROLE_ENUM_REPO_INSTALL job. The strings belong to
+ * the parameters of the job, and are valid for as long as the job is.
+ */
+typedef struct
+{
+	PkBitfield   transaction_flags;
+	const gchar *id;
+	const gchar *name;
+	const gchar *vendor;
+	const gchar *url;
+	GPtrArray   *keys;
+	GVariant    *options;
+} PkBackendRepoSpec;
+
+PkBackendRepoSpec *pk_backend_repo_spec_new (GVariant *params);
+void		   pk_backend_repo_spec_free (PkBackendRepoSpec *spec);
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PkBackendRepoSpec, pk_backend_repo_spec_free)
 
 gboolean     pk_backend_is_implemented (PkBackend *backend,
 					PkRoleEnum role);
@@ -224,6 +266,12 @@ void	     pk_backend_repo_remove (PkBackend	  *backend,
 				     PkBitfield	   transaction_flags,
 				     const gchar  *repo_id,
 				     gboolean	   autoremove);
+void	     pk_backend_repo_install (PkBackend	   *backend,
+				      PkBackendJob *job,
+				      PkBitfield    transaction_flags,
+				      const gchar  *repo_id,
+				      GVariant	   *repo,
+				      GVariant	   *options);
 void	     pk_backend_what_provides (PkBackend    *backend,
 				       PkBackendJob *job,
 				       PkBitfield    filters,

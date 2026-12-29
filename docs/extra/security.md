@@ -98,6 +98,35 @@ Only when that is done, we initialize other libraries to send the message.
   (MaximumPackagesToProcess) for each method, and also limiting the total length
   of the data.
 
+- Any local user can hand the daemon a repository file with RepoInstall, and
+  the daemon reads it before it asks for authorization, since what the user
+  has to authorize depends on the file. The reader for these files is kept
+  small for that reason: it accepts a strict subset of TOML, makes a single
+  pass without recursion, and bounds the size of everything. It is tested
+  against a corpus of malformed files and against a standard TOML parser.
+
+- A repository file is written by whoever offers it for download, and its
+  description of the repository and its vendor is not verified by anyone. The
+  one fact about the origin of a repository is the host name it is fetched
+  from, which is why the authentication dialog names the host first and words
+  the vendor as a claim. Frontends should do the same.
+
+- Adding a repository hands the system to its vendor: the repository can ship
+  a newer version of any package, which is installed with the next update.
+  RepoInstall therefore always needs admin authentication
+  (org.freedesktop.packagekit.system-sources-install), which is not kept, and
+  a repository file can not turn off signature checks, use anything but https,
+  replace an existing repository or have packages installed.
+
+- On RPM-based systems the signing key of an added repository is imported
+  into the RPM key ring, where it is trusted for packages of any repository
+  and stays when the repository is removed. On APT-based systems the key is
+  bound to the one repository.
+
+- A repository is kept if its first refresh failed for a reason that may go
+  away, like a network problem, and is removed again if its metadata was
+  fetched and did not match the signing keys.
+
 - The HTTP and FTP proxies that are sent by the session may contain embedded
   usernames and passwords. Whilst these are sent in plain text over the system
   D-Bus (FIXME?), the file they are stored in is only readable by root.

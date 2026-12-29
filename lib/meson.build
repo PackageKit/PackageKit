@@ -77,13 +77,19 @@ libpackagekit_src = files(
     'pk-spawn-polkit-agent.h',
 )
 
-libpackagekit_priv_src = files(
+# the reader for repository files only needs GLib and GObject, and is tested on its own
+libpackagekit_repo_file_src = files(
+    'pk-os-release-private.c',
+    'pk-os-release-private.h',
+    'pk-repo-file-private.c',
+    'pk-repo-file-private.h',
+)
+
+libpackagekit_priv_src = libpackagekit_repo_file_src + files(
     'packagekit-private.h',
     'pk-common-private.h',
     'pk-console-private.c',
     'pk-console-private.h',
-    'pk-os-release-private.c',
-    'pk-os-release-private.h',
     'pk-progress-private.h',
     'pk-progress-bar.c',
     'pk-progress-bar.h',

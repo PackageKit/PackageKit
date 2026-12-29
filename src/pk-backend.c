@@ -766,6 +766,119 @@ pk_backend_bool_to_string (gboolean value)
 }
 
 /**
+ * pk_backend_repo_spec_new:
+ * @params: the parameters of a %PK_ROLE_ENUM_REPO_INSTALL job
+ *
+ * Unpacks the `(tsa{sv}a{sv})` parameters of a job that adds a repository.
+ *
+ * The daemon has checked all of it already: the ID is a reverse-DNS name,
+ * the URL is a plain https URL, and no string in the options contains
+ * whitespace, a comma, a quote or a control character. A backend still has
+ * to validate the keys with the tools of its package manager, and has to
+ * ignore options it does not know.
+ *
+ * Returns: (transfer full): the description of the repository, to be
+ *	    freed with pk_backend_repo_spec_free()
+ **/
+PkBackendRepoSpec *
+pk_backend_repo_spec_new (GVariant *params)
+{
+	PkBackendRepoSpec *spec;
+	g_autoptr(GVariant) repo = NULL;
+	g_autoptr(GVariantIter) keys = NULL;
+	const gchar *kind;
+	const gchar *data;
+
+	g_return_val_if_fail (params != NULL, NULL);
+	g_return_val_if_fail (g_variant_is_of_type (params, G_VARIANT_TYPE ("(tsa{sv}a{sv})")),
+			      NULL);
+
+	spec = g_new0 (PkBackendRepoSpec, 1);
+	spec->keys = g_ptr_array_new_with_free_func (g_free);
+	g_variant_get (params,
+		       "(t&s@a{sv}@a{sv})",
+		       &spec->transaction_flags,
+		       &spec->id,
+		       &repo,
+		       &spec->options);
+
+	/* the strings stay owned by @params, which holds the dictionary alive */
+	g_variant_lookup (repo, "name", "&s", &spec->name);
+	g_variant_lookup (repo, "vendor", "&s", &spec->vendor);
+	g_variant_lookup (repo, "url", "&s", &spec->url);
+	if (g_variant_lookup (repo, "keys", "a(ss)", &keys)) {
+		while (g_variant_iter_next (keys, "(&s&s)", &kind, &data)) {
+			PkBackendRepoKey *key = g_new0 (PkBackendRepoKey, 1);
+
+			key->kind = kind;
+			key->data = data;
+			g_ptr_array_add (spec->keys, key);
+		}
+	}
+	return spec;
+}
+
+/**
+ * pk_backend_repo_spec_free:
+ * @spec: (nullable): the description of a repository
+ *
+ * Frees the result of pk_backend_repo_spec_new().
+ **/
+void
+pk_backend_repo_spec_free (PkBackendRepoSpec *spec)
+{
+	if (spec == NULL)
+		return;
+	g_ptr_array_unref (spec->keys);
+	g_clear_pointer (&spec->options, g_variant_unref);
+	g_free (spec);
+}
+
+/**
+ * pk_backend_repo_install:
+ * @backend: the backend
+ * @job: the job to run
+ * @transaction_flags: the flags of the transaction
+ * @repo_id: the ID to register the repository under
+ * @repo: an `a{sv}` with the `name`, `vendor` and `url` of the repository
+ *	[`s`] and its `keys` as pairs of kind and data [`a(ss)`]
+ * @options: an `a{sv}` with the settings that are specific to the backend
+ *
+ * Asks the backend to add a repository and to refresh it. The backend must
+ * not replace anything: if a repository with the same ID or location
+ * exists, the job fails with %PK_ERROR_ENUM_REPO_ALREADY_EXISTS.
+ *
+ * If the metadata of the new repository was fetched and then rejected, for
+ * instance since its signature does not match the keys, the backend removes
+ * the repository again. If the refresh fails for a reason that may go away,
+ * like a network problem, the repository stays and the job fails with
+ * %PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED. After any other error the
+ * system is as it was before.
+ **/
+void
+pk_backend_repo_install (PkBackend *backend,
+			 PkBackendJob *job,
+			 PkBitfield transaction_flags,
+			 const gchar *repo_id,
+			 GVariant *repo,
+			 GVariant *options)
+{
+	g_return_if_fail (PK_IS_BACKEND (backend));
+	g_return_if_fail (pk_is_thread_default ());
+	g_return_if_fail (repo_id != NULL);
+
+	/* final pre-flight checks */
+	g_assert (pk_backend_job_get_vfunc_enabled (job, PK_BACKEND_SIGNAL_FINISHED));
+
+	pk_backend_job_set_role (job, PK_ROLE_ENUM_REPO_INSTALL);
+	pk_backend_job_set_transaction_flags (job, transaction_flags);
+	pk_backend_job_set_parameters (
+	    job,
+	    g_variant_new ("(ts@a{sv}@a{sv})", transaction_flags, repo_id, repo, options));
+	backend->desc->run_job (backend, job);
+}
+
+/**
  * pk_backend_convert_uri:
  *
  * Our proxy variable is typically 'username:password@server:port'

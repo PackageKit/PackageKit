@@ -123,6 +123,91 @@ pk_backend_protocol_build_ctx (PkBackendJob *job)
 }
 
 /**
+ * pk_backend_protocol_variant_to_json:
+ * @value: a string, boolean, unsigned number, list of strings or `a{sv}`
+ *
+ * Converts a value from the options of a job to JSON. Options only hold
+ * a few types; a value of any other type becomes `null`.
+ *
+ * Returns: (transfer full): the JSON value
+ */
+static json_t *
+pk_backend_protocol_variant_to_json (GVariant *value)
+{
+	if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING))
+		return json_string (g_variant_get_string (value, NULL));
+	if (g_variant_is_of_type (value, G_VARIANT_TYPE_BOOLEAN))
+		return json_boolean (g_variant_get_boolean (value));
+	if (g_variant_is_of_type (value, G_VARIANT_TYPE_UINT32))
+		return json_integer (g_variant_get_uint32 (value));
+	if (g_variant_is_of_type (value, G_VARIANT_TYPE_STRING_ARRAY)) {
+		g_autofree const gchar **items = g_variant_get_strv (value, NULL);
+		json_t *array = json_array ();
+
+		for (guint i = 0; items[i] != NULL; i++)
+			json_array_append_new (array, json_string (items[i]));
+		return array;
+	}
+	if (g_variant_is_of_type (value, G_VARIANT_TYPE_VARDICT)) {
+		json_t *object = json_object ();
+		GVariantIter iter;
+		const gchar *key;
+		GVariant *child;
+
+		/* options are flat, so the nesting ends after one level */
+		g_variant_iter_init (&iter, value);
+		while (g_variant_iter_loop (&iter, "{&sv}", &key, &child)) {
+			if (g_variant_is_of_type (child, G_VARIANT_TYPE_VARDICT))
+				json_object_set_new (object, key, json_null ());
+			else
+				json_object_set_new (object,
+						     key,
+						     pk_backend_protocol_variant_to_json (child));
+		}
+		return object;
+	}
+	return json_null ();
+}
+
+/**
+ * pk_backend_protocol_repo_to_json:
+ * @repo: the `a{sv}` description of a repository of a repo-install job
+ *
+ * Converts the description of a repository that is to be added to JSON.
+ * The keys become a list of objects with a `kind` and the `data`.
+ *
+ * Returns: (transfer full): the JSON object
+ */
+static json_t *
+pk_backend_protocol_repo_to_json (GVariant *repo)
+{
+	json_t *object = json_object ();
+	json_t *keys = json_array ();
+	g_autoptr(GVariantIter) iter = NULL;
+	const gchar *names[] = { "name", "vendor", "url" };
+	const gchar *kind;
+	const gchar *data;
+
+	for (guint i = 0; i < G_N_ELEMENTS (names); i++) {
+		const gchar *value = NULL;
+
+		if (g_variant_lookup (repo, names[i], "&s", &value))
+			json_object_set_new (object, names[i], json_string (value));
+	}
+	if (g_variant_lookup (repo, "keys", "a(ss)", &iter)) {
+		while (g_variant_iter_next (iter, "(&s&s)", &kind, &data)) {
+			json_t *key = json_object ();
+
+			json_object_set_new (key, "kind", json_string (kind));
+			json_object_set_new (key, "data", json_string (data));
+			json_array_append_new (keys, key);
+		}
+	}
+	json_object_set_new (object, "keys", keys);
+	return object;
+}
+
+/**
  * pk_backend_protocol_build_run:
  *
  * Builds the `run` request for @job from its role and parameters.
@@ -250,6 +335,19 @@ pk_backend_protocol_build_run (PkBackendJob *job, const gchar *job_id, GError **
 		json_object_set_new (root, "repo_id", json_string (s1));
 		json_object_set_new (root, "autoremove", json_boolean (b1));
 		break;
+	case PK_ROLE_ENUM_REPO_INSTALL: {
+		g_autoptr(GVariant) repo = NULL;
+		g_autoptr(GVariant) options = NULL;
+
+		g_variant_get (params, "(t&s@a{sv}@a{sv})", &bits, &s1, &repo, &options);
+		FLAGS (bits);
+		json_object_set_new (root, "repo_id", json_string (s1));
+		json_object_set_new (root, "repo", pk_backend_protocol_repo_to_json (repo));
+		json_object_set_new (root,
+				     "options",
+				     pk_backend_protocol_variant_to_json (options));
+		break;
+	}
 	case PK_ROLE_ENUM_UPGRADE_SYSTEM:
 		g_variant_get (params, "(t&s)", &bits, &s1);
 		FLAGS (bits);
@@ -884,21 +982,17 @@ pk_backend_protocol_handle_repo_details (json_t *root, PkBackendJob *job, GError
 	json_array_foreach (items, i, item)
 	{
 		const gchar *repo_id = NULL;
-		const gchar *description = NULL;
+		const gchar *name = NULL;
 		gboolean enabled = FALSE;
 
 		if (!json_is_object (item))
 			return pk_backend_protocol_invalid (error,
 							    "repo-details items must be objects");
 		if (!pk_backend_protocol_get_string (item, "repo_id", FALSE, &repo_id, error) ||
-		    !pk_backend_protocol_get_string (item,
-						     "description",
-						     TRUE,
-						     &description,
-						     error) ||
+		    !pk_backend_protocol_get_string (item, "name", TRUE, &name, error) ||
 		    !pk_backend_protocol_get_bool (item, "enabled", &enabled, error))
 			return FALSE;
-		pk_backend_job_repo_detail (job, repo_id, description, enabled);
+		pk_backend_job_repo_detail (job, repo_id, name, enabled);
 	}
 	return TRUE;
 }

@@ -45,6 +45,9 @@ void	 pk_transaction_install_packages (PkTransaction		*transaction,
 void	 pk_transaction_refresh_cache (PkTransaction	     *transaction,
 				       GVariant		     *params,
 				       GDBusMethodInvocation *context);
+void	 pk_transaction_repo_install (PkTransaction	    *transaction,
+				      GVariant		    *params,
+				      GDBusMethodInvocation *context);
 gboolean pk_transaction_set_sender (PkTransaction *transaction,
 				    const gchar	  *sender);
 void	 pk_transaction_caller_vanished (PkTransaction *transaction);

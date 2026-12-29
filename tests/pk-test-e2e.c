@@ -1347,6 +1347,229 @@ pk_test_client_local_files_func (void)
 	g_rmdir (dir);
 }
 
+/**
+ * pk_test_client_repo_file_new:
+ * @id: the ID of the repository
+ * @sections: the repository sections of the file
+ *
+ * Builds a repository file from the head of a file of the test corpus,
+ * which has the description and a signing key called "main".
+ *
+ * Returns: (transfer full): the text of the repository file
+ */
+static gchar *
+pk_test_client_repo_file_new (const gchar *id, const gchar *sections)
+{
+	g_autoptr(GError) error = NULL;
+	g_autofree gchar *filename = NULL;
+	g_autofree gchar *data = NULL;
+	g_auto(GStrv) head = NULL;
+	g_auto(GStrv) parts = NULL;
+
+	filename = g_build_filename (TESTDATADIR, "pkgrepo", "valid", "minimal.pkgrepo", NULL);
+	g_file_get_contents (filename, &data, NULL, &error);
+	g_assert_no_error (error);
+
+	head = g_strsplit (data, "[repo.", 2);
+	g_assert_cmpuint (g_strv_length (head), ==, 2);
+	parts = g_strsplit (head[0], "\"org.example.product\"", 2);
+	g_assert_cmpuint (g_strv_length (parts), ==, 2);
+	return g_strconcat (parts[0], "\"", id, "\"", parts[1], sections, NULL);
+}
+
+static void
+pk_test_client_repo_install_progress_cb (PkProgress *progress,
+					 PkProgressType type,
+					 gpointer user_data)
+{
+	PkRepoDetail **details = user_data;
+
+	if (type == PK_PROGRESS_TYPE_REPO_DETAIL)
+		g_set_object (details, pk_progress_get_repo_detail (progress));
+}
+
+/**
+ * pk_test_client_repo_is_listed:
+ * @client: the client to use
+ * @repo_id: the ID of a repository
+ * @enabled: (out) (optional): whether the repository is enabled
+ *
+ * Checks whether the backend knows a repository.
+ *
+ * Returns: %TRUE if the repository list has @repo_id
+ */
+static gboolean
+pk_test_client_repo_is_listed (PkClient *client, const gchar *repo_id, gboolean *enabled)
+{
+	g_autoptr(GError) error = NULL;
+	g_autoptr(PkResults) results = NULL;
+	g_autoptr(GPtrArray) repos = NULL;
+
+	results = pk_client_get_repo_list (client, 0, NULL, NULL, NULL, &error);
+	g_assert_no_error (error);
+	repos = pk_results_get_repo_detail_array (results);
+	for (guint i = 0; i < repos->len; i++) {
+		PkRepoDetail *repo = g_ptr_array_index (repos, i);
+
+		if (g_strcmp0 (pk_repo_detail_get_id (repo), repo_id) != 0)
+			continue;
+		if (enabled != NULL)
+			*enabled = pk_repo_detail_get_enabled (repo);
+		return TRUE;
+	}
+	return FALSE;
+}
+
+static void
+pk_test_client_repo_install_func (void)
+{
+	const PkBitfield simulate = pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE);
+	g_autoptr(GError) error = NULL;
+	g_autoptr(PkClient) client = pk_client_new ();
+	g_autoptr(PkResults) results = NULL;
+	g_autoptr(PkRepoDetail) details = NULL;
+	g_autoptr(GPtrArray) repos = NULL;
+	g_autoptr(PkRepoDetail) details_failed = NULL;
+	g_autofree gchar *file = NULL;
+	g_autofree gchar *file_other_os = NULL;
+	g_autofree gchar *file_newer = NULL;
+	g_autofree gchar *policy = NULL;
+	g_auto(GStrv) parts = NULL;
+	const gchar *const *fingerprints;
+	gboolean enabled = FALSE;
+
+	/* the test root has an os-release with ID=pktest and VERSION_ID=1.2 */
+	file = pk_test_client_repo_file_new ("org.example.e2e",
+					     "[repo.\"dummy.pktest.1.2\"]\n"
+					     "keys = [\"main\"]\n"
+					     "url = \"https://packages.example.org/e2e/${ID}\"\n");
+
+	/* a simulation reports the repository of the file and changes nothing */
+	results = pk_client_repo_install (client, simulate, file, NULL, NULL, NULL, &error);
+	g_assert_no_error (error);
+	g_assert_nonnull (results);
+	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_SUCCESS);
+	repos = pk_results_get_repo_detail_array (results);
+	g_assert_cmpuint (repos->len, ==, 1);
+	details = g_object_ref (g_ptr_array_index (repos, 0));
+	g_assert_false (pk_repo_detail_get_enabled (details));
+	g_assert_cmpstr (pk_repo_detail_get_id (details), ==, "org.example.e2e");
+	g_assert_cmpstr (pk_repo_detail_get_name (details), ==, "Example Product");
+	g_assert_cmpstr (pk_repo_detail_get_vendor (details), ==, "Example Corp");
+	g_assert_cmpstr (pk_repo_detail_get_url (details),
+			 ==,
+			 "https://packages.example.org/e2e/pktest");
+	g_assert_cmpstr (pk_repo_detail_get_url_host (details), ==, "packages.example.org");
+	fingerprints = pk_repo_detail_get_key_fingerprints (details);
+	g_assert_nonnull (fingerprints);
+	g_assert_cmpuint (g_strv_length ((gchar **) fingerprints), ==, 1);
+	g_assert_cmpstr (fingerprints[0], ==, "51DC83D15C073ECF39148D0286EF591BC949F3D7");
+	g_assert_null (pk_repo_detail_get_key_checksums (details));
+	g_assert_false (pk_test_client_repo_is_listed (client, "org.example.e2e", NULL));
+	g_clear_object (&results);
+
+	/* an older policy on the system does not know the action to authorize with */
+	g_file_get_contents ("/usr/share/polkit-1/actions/org.freedesktop.packagekit.policy",
+			     &policy,
+			     NULL,
+			     NULL);
+	if (policy == NULL || strstr (policy, "system-sources-install") == NULL) {
+		g_test_skip ("the installed polkit policy lacks the system-sources-install action");
+		return;
+	}
+
+	/* the repository is added, and then is one like any other */
+	results = pk_client_repo_install (client, 0, file, NULL, NULL, NULL, &error);
+	g_assert_no_error (error);
+	g_assert_nonnull (results);
+	g_assert_cmpint (pk_results_get_exit_code (results), ==, PK_EXIT_ENUM_SUCCESS);
+	g_clear_object (&results);
+	g_assert_true (pk_test_client_repo_is_listed (client, "org.example.e2e", &enabled));
+	g_assert_true (enabled);
+
+	results = pk_client_repo_enable (client,
+					 "org.example.e2e",
+					 FALSE,
+					 NULL,
+					 NULL,
+					 NULL,
+					 &error);
+	g_assert_no_error (error);
+	g_clear_object (&results);
+	g_assert_true (pk_test_client_repo_is_listed (client, "org.example.e2e", &enabled));
+	g_assert_false (enabled);
+
+	/* nothing is replaced, not even a disabled repository */
+	results = pk_client_repo_install (client, 0, file, NULL, NULL, NULL, &error);
+	g_assert_error (error, PK_CLIENT_ERROR, 0xFF + PK_ERROR_ENUM_REPO_ALREADY_EXISTS);
+	g_assert_null (results);
+	g_clear_error (&error);
+
+	results =
+	    pk_client_repo_remove (client, 0, "org.example.e2e", FALSE, NULL, NULL, NULL, &error);
+	g_assert_no_error (error);
+	g_clear_object (&results);
+	g_assert_false (pk_test_client_repo_is_listed (client, "org.example.e2e", NULL));
+
+	/* a file for other systems fails, and its description comes with the progress */
+	file_other_os = pk_test_client_repo_file_new (
+	    "org.example.other",
+	    "[repo.\"dummy.otheros.*\"]\n"
+	    "keys = [\"main\"]\n"
+	    "url = \"https://packages.example.org/other\"\n");
+	results = pk_client_repo_install (client,
+					  0,
+					  file_other_os,
+					  NULL,
+					  pk_test_client_repo_install_progress_cb,
+					  &details_failed,
+					  &error);
+	g_assert_error (error, PK_CLIENT_ERROR, 0xFF + PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS);
+	g_assert_null (results);
+	g_clear_error (&error);
+	g_assert_nonnull (details_failed);
+	g_assert_cmpstr (pk_repo_detail_get_id (details_failed), ==, "org.example.other");
+	g_assert_true (g_str_has_prefix (pk_repo_detail_get_help_url (details_failed),
+					 "https://www.example.org/help/"));
+	g_assert_null (pk_repo_detail_get_url (details_failed));
+	g_assert_null (pk_repo_detail_get_key_fingerprints (details_failed));
+
+	/* data that is no repository file */
+	results = pk_client_repo_install (client,
+					  simulate,
+					  "not a repository file",
+					  NULL,
+					  NULL,
+					  NULL,
+					  &error);
+	g_assert_error (error, PK_CLIENT_ERROR, 0xFF + PK_ERROR_ENUM_REPO_FILE_INVALID);
+	g_assert_null (results);
+	g_clear_error (&error);
+
+	/* a file of a later format version */
+	parts = g_strsplit (file, "format = 1\n", 2);
+	g_assert_cmpuint (g_strv_length (parts), ==, 2);
+	file_newer = g_strconcat (parts[0], "format = 2\n", parts[1], NULL);
+	results = pk_client_repo_install (client, simulate, file_newer, NULL, NULL, NULL, &error);
+	g_assert_error (error, PK_CLIENT_ERROR, 0xFF + PK_ERROR_ENUM_REPO_FILE_INVALID);
+	g_assert_nonnull (strstr (error->message, "newer"));
+	g_assert_null (results);
+	g_clear_error (&error);
+
+	/* no other flag than the one to simulate makes sense */
+	results = pk_client_repo_install (
+	    client,
+	    pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD),
+	    file,
+	    NULL,
+	    NULL,
+	    NULL,
+	    &error);
+	g_assert_nonnull (error);
+	g_assert_null (results);
+	g_assert_false (pk_test_client_repo_is_listed (client, "org.example.e2e", NULL));
+}
+
 /* the purge flag is a removal modifier: rejected for installs, passed on for removals */
 static void
 pk_test_client_purge_flag_func (void)
@@ -1682,7 +1905,7 @@ pk_test_control_get_properties_cb (GObject *object, GAsyncResult *res, gpointer 
 	    "search-details;search-file;search-group;search-name;update-packages;"
 	    "what-provides;download-packages;get-system-upgrades;"
 	    "get-history;repair-system;get-details-local;"
-	    "get-files-local;upgrade-system");
+	    "get-files-local;repo-remove;upgrade-system;repo-install");
 	g_free (text);
 
 	/* check filters */
@@ -1843,7 +2066,7 @@ pk_test_control_func (void)
 	    "search-details;search-file;search-group;search-name;update-packages;"
 	    "what-provides;download-packages;get-system-upgrades;"
 	    "get-history;repair-system;get-details-local;"
-	    "get-files-local;upgrade-system");
+	    "get-files-local;repo-remove;upgrade-system;repo-install");
 	g_free (text);
 
 	g_object_unref (control);
@@ -2388,6 +2611,7 @@ main (int argc, char **argv)
 	g_test_add_func ("/libpackagekit/client/cancellation", pk_test_client_cancellation_func);
 	g_test_add_func ("/libpackagekit/client/local-files", pk_test_client_local_files_func);
 	g_test_add_func ("/libpackagekit/client/purge-flag", pk_test_client_purge_flag_func);
+	g_test_add_func ("/libpackagekit/client/repo-install", pk_test_client_repo_install_func);
 	g_test_add_func ("/libpackagekit/client/system-upgrades",
 			 pk_test_client_system_upgrades_func);
 	g_test_add_func ("/libpackagekit/package-sack", pk_test_package_sack_func);

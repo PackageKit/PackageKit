@@ -45,7 +45,9 @@
 #include <pk-common-private.h>
 #include <pk-enum.h>
 #include <pk-package-id.h>
+#include <pk-os-release-private.h>
 #include <pk-package-ids.h>
+#include <pk-repo-file-private.h>
 #include <pk-results.h>
 #include <polkit/polkit.h>
 
@@ -139,6 +141,14 @@ struct _PkTransaction
 	gchar *cached_value;
 	gchar *cached_directory;
 	gchar *cached_cat_id;
+
+	/* RepoInstall: the repository file, and the repository to set up */
+	PkRepoFile *repo_file;	   /* (nullable) (owned) */
+	PkRepoFilePlan *repo_plan; /* (nullable) (owned) */
+
+	/* how a transaction ends that the daemon answers itself, without the backend */
+	PkErrorEnum daemon_error_code;
+	gchar *daemon_error_details; /* (nullable) (owned) */
 	guint registration_id;
 	GDBusConnection *connection;
 	GDBusNodeInfo *introspection;
@@ -257,6 +267,7 @@ pk_transaction_finish_invalidate_caches (PkTransaction *transaction)
 	    transaction->role == PK_ROLE_ENUM_REPO_ENABLE ||
 	    transaction->role == PK_ROLE_ENUM_REPO_SET_DATA ||
 	    transaction->role == PK_ROLE_ENUM_REPO_REMOVE ||
+	    transaction->role == PK_ROLE_ENUM_REPO_INSTALL ||
 	    transaction->role == PK_ROLE_ENUM_REFRESH_CACHE) {
 
 		/* this needs to be done after a small delay */
@@ -267,6 +278,10 @@ out:
 	return TRUE;
 }
 
+static GVariant *pk_transaction_repo_install_build_repo (PkTransaction *transaction);
+static void
+pk_transaction_dict_add_string (GVariantBuilder *dict, const gchar *key, const gchar *value);
+static void pk_transaction_dict_add_strv (GVariantBuilder *dict, const gchar *key, gchar **value);
 static void pk_transaction_emit_properties_changed (PkTransaction *transaction,
 						    const gchar *first_property_name,
 						    GVariant *first_property_value,
@@ -1158,8 +1173,10 @@ pk_transaction_finished_cb (PkBackendJob *job, PkExitEnum exit_enum, PkTransacti
 	}
 
 	/* the repo list will have changed */
+	/* a repository may have been added even if the transaction failed */
 	if (transaction->role == PK_ROLE_ENUM_REPO_ENABLE ||
 	    transaction->role == PK_ROLE_ENUM_REPO_REMOVE ||
+	    transaction->role == PK_ROLE_ENUM_REPO_INSTALL ||
 	    transaction->role == PK_ROLE_ENUM_REPO_SET_DATA) {
 		pk_backend_repo_list_changed (transaction->backend);
 	}
@@ -1365,36 +1382,63 @@ pk_transaction_package_cb (PkBackend *backend, PkPackage *item, PkTransaction *t
 	pk_transaction_packages_cb (backend, package_array, transaction);
 }
 
+/**
+ * pk_transaction_repo_detail_emit:
+ * @transaction: the transaction that reports the repository
+ * @item: the repository
+ * @configured: whether the repository is one that is configured on the system
+ *
+ * Adds a repository to the results of the transaction and queues it for
+ * emission. Only a repository that exists on the system has a state to
+ * report, so `enabled` is left out for one that was only read from a
+ * repository file.
+ **/
 static void
-pk_transaction_repo_detail_cb (PkBackend *backend, PkRepoDetail *item, PkTransaction *transaction)
+pk_transaction_repo_detail_emit (PkTransaction *transaction,
+				 PkRepoDetail *item,
+				 gboolean configured)
 {
 	GVariantBuilder dict;
-	const gchar *description;
-
-	g_return_if_fail (PK_IS_TRANSACTION (transaction));
-	g_return_if_fail (transaction->tid != NULL);
-
 	/* add to results */
 	pk_results_add_repo_detail (transaction->results, item);
 
 	/* queue for emission */
 	g_variant_builder_init (&dict, G_VARIANT_TYPE ("a{sv}"));
-	description = pk_repo_detail_get_description (item);
-	if (description != NULL && description[0] != '\0')
+	pk_transaction_dict_add_string (&dict, "name", pk_repo_detail_get_name (item));
+	if (configured)
 		g_variant_builder_add (&dict,
 				       "{sv}",
-				       "description",
-				       g_variant_new_string (description));
-	g_variant_builder_add (&dict,
-			       "{sv}",
-			       "enabled",
-			       g_variant_new_boolean (pk_repo_detail_get_enabled (item)));
+				       "enabled",
+				       g_variant_new_boolean (pk_repo_detail_get_enabled (item)));
+	pk_transaction_dict_add_string (&dict, "vendor", pk_repo_detail_get_vendor (item));
+	pk_transaction_dict_add_string (&dict, "homepage", pk_repo_detail_get_homepage (item));
+	pk_transaction_dict_add_string (&dict, "help-url", pk_repo_detail_get_help_url (item));
+	pk_transaction_dict_add_string (&dict, "url", pk_repo_detail_get_url (item));
+	pk_transaction_dict_add_string (&dict, "url-host", pk_repo_detail_get_url_host (item));
+	pk_transaction_dict_add_strv (&dict,
+				      "suggested-packages",
+				      (gchar **) pk_repo_detail_get_suggested_packages (item));
+	pk_transaction_dict_add_strv (&dict,
+				      "key-fingerprints",
+				      (gchar **) pk_repo_detail_get_key_fingerprints (item));
+	pk_transaction_dict_add_strv (&dict,
+				      "key-checksums",
+				      (gchar **) pk_repo_detail_get_key_checksums (item));
 	pk_transaction_results_batch_add (transaction,
 					  "RepoDetails",
 					  &transaction->repo_details_batch,
 					  &transaction->repo_details_batch_len,
 					  pk_repo_detail_get_id (item),
 					  &dict);
+}
+
+static void
+pk_transaction_repo_detail_cb (PkBackend *backend, PkRepoDetail *item, PkTransaction *transaction)
+{
+	g_return_if_fail (PK_IS_TRANSACTION (transaction));
+	g_return_if_fail (transaction->tid != NULL);
+
+	pk_transaction_repo_detail_emit (transaction, item, TRUE);
 }
 
 static void
@@ -2150,6 +2194,14 @@ pk_transaction_run (PkTransaction *transaction)
 					transaction->cached_repo_id,
 					transaction->cached_autoremove);
 		break;
+	case PK_ROLE_ENUM_REPO_INSTALL:
+		pk_backend_repo_install (transaction->backend,
+					 transaction->job,
+					 transaction->cached_transaction_flags,
+					 transaction->cached_repo_id,
+					 pk_transaction_repo_install_build_repo (transaction),
+					 pk_repo_file_plan_get_extra (transaction->repo_plan));
+		break;
 	case PK_ROLE_ENUM_UPGRADE_SYSTEM:
 		pk_backend_upgrade_system (transaction->backend,
 					   transaction->job,
@@ -2305,6 +2357,21 @@ pk_transaction_finished_idle_cb (gpointer user_data)
 	if (transaction->emitted_finished)
 		return G_SOURCE_REMOVE;
 
+	/* the daemon found a reason to not run the transaction at all */
+	if (transaction->daemon_error_code != PK_ERROR_ENUM_UNKNOWN) {
+		pk_transaction_daemon_error_emit (transaction,
+						  transaction->daemon_error_code,
+						  transaction->daemon_error_details);
+		pk_results_set_exit_code (transaction->results, PK_EXIT_ENUM_FAILED);
+		pk_transaction_status_changed_emit (transaction, PK_STATUS_ENUM_FINISHED);
+		pk_transaction_finished_emit (transaction, PK_EXIT_ENUM_FAILED, 0);
+		return G_SOURCE_REMOVE;
+	}
+
+	/* the results of a transaction that ended are asked for its error, which
+	 * is taken as missing if no exit code says that there is none */
+	pk_results_set_exit_code (transaction->results, PK_EXIT_ENUM_SUCCESS);
+	pk_transaction_status_changed_emit (transaction, PK_STATUS_ENUM_FINISHED);
 	pk_transaction_finished_emit (transaction, PK_EXIT_ENUM_SUCCESS, 0);
 	return G_SOURCE_REMOVE;
 }
@@ -2741,6 +2808,37 @@ pk_transaction_authorize_actions (PkTransaction *transaction, PkRoleEnum role, G
 	if (transaction->cmdline != NULL)
 		polkit_details_insert (details, "cmdline", transaction->cmdline);
 
+	/* Adding a repository means to trust whoever controls it with the system.
+	 * The host is the one thing about a repository file that is not just a
+	 * claim, so it comes first, and the vendor is worded as what it is. */
+	if (role == PK_ROLE_ENUM_REPO_INSTALL && transaction->repo_file != NULL &&
+	    transaction->repo_plan != NULL) {
+		polkit_details_insert (details, "repo_id", transaction->cached_repo_id);
+		polkit_details_insert (details,
+				       "repo_host",
+				       pk_repo_file_plan_get_url_host (transaction->repo_plan));
+		polkit_details_insert (details,
+				       "repo_name",
+				       pk_repo_file_get_name (transaction->repo_file));
+		polkit_details_insert (details,
+				       "vendor",
+				       pk_repo_file_get_vendor (transaction->repo_file));
+		polkit_details_insert (details, "polkit.icon_name", "emblem-important");
+		polkit_details_insert (details, "polkit.gettext_domain", GETTEXT_PACKAGE);
+		polkit_details_insert (
+		    details,
+		    "polkit.message",
+		    /* TRANSLATORS: the text of the authentication dialog for adding a
+		     * software repository. The parts in $() are replaced by polkit and
+		     * must be kept as they are: repo_host is the host name the software is
+		     * downloaded from, repo_name and vendor are names from a file which
+		     * nobody has verified */
+		    N_ ("Authentication is required to add a software repository from "
+			"$(repo_host). Software from there will be trusted like the software "
+			"of the operating system. The repository calls itself “$(repo_name)” "
+			"by “$(vendor)”, which is not verified."));
+	}
+
 	/* do not use the default icon and wording for some roles */
 	if ((role == PK_ROLE_ENUM_INSTALL_PACKAGES || role == PK_ROLE_ENUM_UPDATE_PACKAGES) &&
 	    pk_bitfield_contain (transaction->cached_transaction_flags,
@@ -2914,6 +3012,9 @@ pk_transaction_role_to_actions (PkRoleEnum role, guint64 transaction_flags)
 		case PK_ROLE_ENUM_REPO_SET_DATA:
 		case PK_ROLE_ENUM_REPO_REMOVE:
 			policy = "org.freedesktop.packagekit.system-sources-configure";
+			break;
+		case PK_ROLE_ENUM_REPO_INSTALL:
+			policy = "org.freedesktop.packagekit.system-sources-install";
 			break;
 		case PK_ROLE_ENUM_REFRESH_CACHE:
 			policy = "org.freedesktop.packagekit.system-sources-refresh";
@@ -3192,7 +3293,8 @@ pk_transaction_set_role (PkTransaction *transaction, PkRoleEnum role)
 	/* always set transaction exclusive for some actions (improves performance) */
 	if (role == PK_ROLE_ENUM_INSTALL_FILES || role == PK_ROLE_ENUM_INSTALL_PACKAGES ||
 	    role == PK_ROLE_ENUM_REMOVE_PACKAGES || role == PK_ROLE_ENUM_UPDATE_PACKAGES ||
-	    role == PK_ROLE_ENUM_UPGRADE_SYSTEM || role == PK_ROLE_ENUM_REPAIR_SYSTEM) {
+	    role == PK_ROLE_ENUM_UPGRADE_SYSTEM || role == PK_ROLE_ENUM_REPAIR_SYSTEM ||
+	    role == PK_ROLE_ENUM_REPO_INSTALL) {
 		pk_transaction_make_exclusive (transaction);
 	}
 
@@ -4673,6 +4775,268 @@ out:
 	pk_transaction_dbus_return (context, error);
 }
 
+/**
+ * pk_transaction_repo_install_build_detail:
+ * @file: a repository file of which the [info] table was read
+ * @plan: (nullable): the repository to set up on this system, if a section applies
+ *
+ * Describes the repository of a repository file for the client, with no
+ * more than a frontend shows to the user. Of the signing keys, that is the
+ * fingerprint, or the checksum of the key data where no fingerprint could
+ * be determined.
+ *
+ * Returns: (transfer full): the repository
+ **/
+static PkRepoDetail *
+pk_transaction_repo_install_build_detail (PkRepoFile *file, PkRepoFilePlan *plan)
+{
+	PkRepoDetail *item = pk_repo_detail_new ();
+	g_autoptr(GPtrArray) fingerprints = g_ptr_array_new ();
+	g_autoptr(GPtrArray) checksums = g_ptr_array_new ();
+	GPtrArray *plan_keys;
+
+	g_object_set (item,
+		      "repo-id",
+		      pk_repo_file_get_id (file),
+		      "name",
+		      pk_repo_file_get_name (file),
+		      "vendor",
+		      pk_repo_file_get_vendor (file),
+		      "homepage",
+		      pk_repo_file_get_homepage (file),
+		      "help-url",
+		      pk_repo_file_get_help_url (file),
+		      "suggested-packages",
+		      pk_repo_file_get_suggested_packages (file),
+		      NULL);
+	if (plan == NULL)
+		return item;
+
+	/* the strings stay owned by the keys of the plan */
+	plan_keys = pk_repo_file_plan_get_keys (plan);
+	for (guint i = 0; i < plan_keys->len; i++) {
+		PkRepoFileKey *key = g_ptr_array_index (plan_keys, i);
+		const gchar *fingerprint = pk_repo_file_key_get_fingerprint (key);
+
+		if (fingerprint != NULL)
+			g_ptr_array_add (fingerprints, (gpointer) fingerprint);
+		else
+			g_ptr_array_add (checksums, (gpointer) pk_repo_file_key_get_checksum (key));
+	}
+	g_ptr_array_add (fingerprints, NULL);
+	g_ptr_array_add (checksums, NULL);
+	g_object_set (item,
+		      "url",
+		      pk_repo_file_plan_get_url (plan),
+		      "url-host",
+		      pk_repo_file_plan_get_url_host (plan),
+		      "key-fingerprints",
+		      fingerprints->pdata,
+		      "key-checksums",
+		      checksums->pdata,
+		      NULL);
+	return item;
+}
+
+/**
+ * pk_transaction_repo_install_build_repo:
+ * @transaction: a RepoInstall transaction that passed all checks
+ *
+ * Builds the description of the repository for the backend. Unlike the
+ * details for the client, it includes the key material.
+ *
+ * Returns: (transfer floating): an `a{sv}` dictionary
+ **/
+static GVariant *
+pk_transaction_repo_install_build_repo (PkTransaction *transaction)
+{
+	GVariantBuilder dict;
+	GVariantBuilder keys;
+	GPtrArray *plan_keys = pk_repo_file_plan_get_keys (transaction->repo_plan);
+
+	g_variant_builder_init (&dict, G_VARIANT_TYPE_VARDICT);
+	pk_transaction_dict_add_string (&dict,
+					"name",
+					pk_repo_file_get_name (transaction->repo_file));
+	pk_transaction_dict_add_string (&dict,
+					"vendor",
+					pk_repo_file_get_vendor (transaction->repo_file));
+	pk_transaction_dict_add_string (&dict,
+					"url",
+					pk_repo_file_plan_get_url (transaction->repo_plan));
+
+	g_variant_builder_init (&keys, G_VARIANT_TYPE ("a(ss)"));
+	for (guint i = 0; i < plan_keys->len; i++) {
+		PkRepoFileKey *key = g_ptr_array_index (plan_keys, i);
+
+		g_variant_builder_add (&keys,
+				       "(ss)",
+				       pk_repo_file_key_get_kind (key),
+				       pk_repo_file_key_get_data (key));
+	}
+	g_variant_builder_add (&dict, "{sv}", "keys", g_variant_builder_end (&keys));
+	return g_variant_builder_end (&dict);
+}
+
+/**
+ * pk_transaction_finish_from_idle:
+ * @transaction: a transaction which is still new
+ * @error_code: why the transaction fails, or %PK_ERROR_ENUM_UNKNOWN if it succeeds
+ * @details: (nullable): the message that goes with @error_code
+ *
+ * Ends a transaction that the daemon answers itself, without authorization
+ * and without the backend. The result is sent from an idle callback, since
+ * the client has to get the reply to its method call first.
+ **/
+static void
+pk_transaction_finish_from_idle (PkTransaction *transaction,
+				 PkErrorEnum error_code,
+				 const gchar *details)
+{
+	guint idle_id;
+
+	transaction->daemon_error_code = error_code;
+	transaction->daemon_error_details = g_strdup (details);
+	idle_id = g_idle_add (pk_transaction_finished_idle_cb, g_object_ref (transaction));
+	g_source_set_name_by_id (idle_id, "[PkTransaction] finished by the daemon");
+}
+
+/**
+ * pk_transaction_repo_install:
+ * @transaction: a new transaction
+ * @params: the `(tsa{sv})` arguments of the RepoInstall method
+ * @context: the method invocation to reply to
+ *
+ * Handles the RepoInstall method. The repository file is read right here,
+ * before any authorization: what the user is asked to authorize depends on
+ * the content of the file, and a file that can not be used needs no
+ * authorization to say so.
+ *
+ * Only a file that is valid and has a section for this system leads to an
+ * authorization request and a job for the backend. In all other cases the
+ * transaction ends by itself. The repository of the file is reported with
+ * RepoDetails if the file has a description, so that the client can refer
+ * the user to the help page of the vendor.
+ **/
+void
+pk_transaction_repo_install (PkTransaction *transaction,
+			     GVariant *params,
+			     GDBusMethodInvocation *context)
+{
+	PkBitfield transaction_flags;
+	PkErrorEnum error_code = PK_ERROR_ENUM_UNKNOWN;
+	const gchar *content;
+	g_autoptr(GVariant) options = NULL;
+	g_autoptr(GError) error = NULL;
+	g_autoptr(GError) error_file = NULL;
+	g_autoptr(PkRepoFile) file = NULL;
+	g_autoptr(PkRepoFilePlan) plan = NULL;
+	g_autofree gchar *tmp = NULL;
+
+	g_return_if_fail (PK_IS_TRANSACTION (transaction));
+	g_return_if_fail (transaction->tid != NULL);
+
+	/* the content is not copied here, and never logged */
+	g_variant_get (params, "(t&s@a{sv})", &transaction_flags, &content, &options);
+
+	tmp = pk_transaction_flag_bitfield_to_string (transaction_flags);
+	g_debug ("RepoInstall method called: %s", tmp);
+
+	/* nothing but a simulation can be asked for */
+	if ((transaction_flags & ~pk_bitfield_value (PK_TRANSACTION_FLAG_ENUM_SIMULATE)) != 0) {
+		g_set_error (&error,
+			     PK_TRANSACTION_ERROR,
+			     PK_TRANSACTION_ERROR_INPUT_INVALID,
+			     "the transaction flags %s are not valid for RepoInstall",
+			     tmp);
+		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+		goto out;
+	}
+
+	/* an option we do not know may be one the client relies on */
+	if (g_variant_n_children (options) > 0) {
+		g_set_error_literal (&error,
+				     PK_TRANSACTION_ERROR,
+				     PK_TRANSACTION_ERROR_INPUT_INVALID,
+				     "RepoInstall does not support any options yet");
+		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+		goto out;
+	}
+
+	transaction->cached_transaction_flags = transaction_flags;
+	pk_transaction_set_role (transaction, PK_ROLE_ENUM_REPO_INSTALL);
+	pk_transaction_emit_property_changed (transaction,
+					      "TransactionFlags",
+					      g_variant_new_uint64 (transaction_flags));
+
+	/* read the file and find the repository it stands for on this system */
+	file = pk_repo_file_new ();
+	if (!pk_repo_file_parse (file, content, -1, &error_file)) {
+		error_code = PK_ERROR_ENUM_REPO_FILE_INVALID;
+	} else if (!pk_backend_is_implemented (transaction->backend, PK_ROLE_ENUM_REPO_INSTALL)) {
+		error_code = PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS;
+		g_set_error (&error_file,
+			     PK_REPO_FILE_ERROR,
+			     PK_REPO_FILE_ERROR_NOT_SUPPORTED,
+			     "adding repositories is not supported with the '%s' backend",
+			     pk_backend_get_name (transaction->backend));
+	} else {
+		g_autoptr(GError) error_os = NULL;
+		g_autoptr(GHashTable) os_release = NULL;
+		g_autofree gchar *root_dir = pk_util_get_root_dir (transaction->conf);
+
+		/* read on every call, so that a release upgrade is noticed */
+		os_release = pk_os_release_load (root_dir, &error_os);
+		if (os_release == NULL) {
+			g_warning ("failed to load os-release: %s", error_os->message);
+			os_release = g_hash_table_new (g_str_hash, g_str_equal);
+		}
+		plan = pk_repo_file_resolve (file,
+					     pk_backend_get_name (transaction->backend),
+					     os_release,
+					     &error_file);
+		if (plan == NULL) {
+			if (g_error_matches (error_file,
+					     PK_REPO_FILE_ERROR,
+					     PK_REPO_FILE_ERROR_NOT_SUPPORTED))
+				error_code = PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS;
+			else
+				error_code = PK_ERROR_ENUM_REPO_FILE_INVALID;
+		}
+	}
+
+	/* the description is of use even if nothing else in the file is; nothing
+	 * is configured at this point, so the repository has no state yet */
+	if (pk_repo_file_has_info (file)) {
+		g_autoptr(PkRepoDetail) item = NULL;
+
+		item = pk_transaction_repo_install_build_detail (file, plan);
+		pk_transaction_repo_detail_emit (transaction, item, FALSE);
+	}
+
+	if (error_code != PK_ERROR_ENUM_UNKNOWN) {
+		pk_transaction_finish_from_idle (transaction, error_code, error_file->message);
+		goto out;
+	}
+
+	/* a simulation ends here, it has told the client all there is to know */
+	if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
+		pk_transaction_finish_from_idle (transaction, PK_ERROR_ENUM_UNKNOWN, NULL);
+		goto out;
+	}
+
+	/* save so we can run later */
+	transaction->cached_repo_id = g_strdup (pk_repo_file_get_id (file));
+	transaction->repo_file = g_steal_pointer (&file);
+	transaction->repo_plan = g_steal_pointer (&plan);
+
+	/* try to get authorization */
+	if (!pk_transaction_obtain_authorization (transaction, PK_ROLE_ENUM_REPO_INSTALL, &error))
+		pk_transaction_set_state (transaction, PK_TRANSACTION_STATE_ERROR);
+out:
+	pk_transaction_dbus_return (context, error);
+}
+
 static void
 pk_transaction_repo_remove (PkTransaction *transaction,
 			    GVariant *params,
@@ -5500,6 +5864,20 @@ pk_transaction_method_call (GDBusConnection *connection_,
 		return;
 	}
 
+	/* A transaction which the daemon answers itself stays new until its
+	 * result is sent from an idle callback, and has a role by then. */
+	if (transaction->role != PK_ROLE_ENUM_UNKNOWN) {
+		g_dbus_method_invocation_return_error (
+		    invocation,
+		    PK_TRANSACTION_ERROR,
+		    PK_TRANSACTION_ERROR_INVALID_STATE,
+		    "cannot call %s on transaction %s: it is used for %s already",
+		    method_name,
+		    transaction->tid,
+		    pk_role_enum_to_string (transaction->role));
+		return;
+	}
+
 	if (g_strcmp0 (method_name, "GetFrontendSocket") == 0) {
 		pk_transaction_get_frontend_socket (transaction, parameters, invocation);
 		return;
@@ -5586,6 +5964,10 @@ pk_transaction_method_call (GDBusConnection *connection_,
 	}
 	if (g_strcmp0 (method_name, "RepoSetData") == 0) {
 		pk_transaction_repo_set_data (transaction, parameters, invocation);
+		return;
+	}
+	if (g_strcmp0 (method_name, "RepoInstall") == 0) {
+		pk_transaction_repo_install (transaction, parameters, invocation);
 		return;
 	}
 	if (g_strcmp0 (method_name, "RepoRemove") == 0) {
@@ -5845,6 +6227,9 @@ pk_transaction_finalize (GObject *object)
 	g_free (transaction->frontend_socket_path);
 	g_strfreev (transaction->cached_values);
 	g_free (transaction->cached_repo_id);
+	g_clear_object (&transaction->repo_file);
+	g_clear_object (&transaction->repo_plan);
+	g_free (transaction->daemon_error_details);
 	g_free (transaction->cached_parameter);
 	g_free (transaction->cached_value);
 	g_free (transaction->tid);

@@ -65,6 +65,12 @@ if get_option('systemd')
     endif
 endif
 
+# the MIME type of repository files
+install_data(
+    'org.freedesktop.packagekit.repo.xml',
+    install_dir: join_paths(get_option('datadir'), 'mime', 'packages'),
+)
+
 # Validate & install MetaInfo file
 metainfo_file = files('org.freedesktop.packagekit.metainfo.xml')
 install_data(

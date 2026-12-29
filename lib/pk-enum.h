@@ -78,6 +78,7 @@ typedef struct
  * @PK_ROLE_ENUM_GET_FILES_LOCAL: Get files provided by local package
  * @PK_ROLE_ENUM_REPO_REMOVE: Remove repository
  * @PK_ROLE_ENUM_UPGRADE_SYSTEM: Upgrade the operating system to a new release
+ * @PK_ROLE_ENUM_REPO_INSTALL: Add a repository that is described by a repository file
  *
  * What we were asked to do, this never changes for the lifetime of the
  * transaction.
@@ -118,6 +119,7 @@ typedef enum {
 	PK_ROLE_ENUM_GET_FILES_LOCAL,	/* Since: 0.9.1 */
 	PK_ROLE_ENUM_REPO_REMOVE,	/* Since: 0.9.1 */
 	PK_ROLE_ENUM_UPGRADE_SYSTEM,	/* Since: 1.0.10 */
+	PK_ROLE_ENUM_REPO_INSTALL,	/* Since: 2.0.0 */
 	/*< private >*/
 	PK_ROLE_ENUM_LAST
 } PkRoleEnum;
@@ -387,6 +389,10 @@ typedef enum {
  * @PK_ERROR_ENUM_CANCELLED_PRIORITY: Cancelled due to higher priority task
  * @PK_ERROR_ENUM_UNFINISHED_TRANSACTION: Transaction unfinished
  * @PK_ERROR_ENUM_REPO_ALREADY_SET:
+ * @PK_ERROR_ENUM_REPO_FILE_INVALID: The repository file is malformed, or of a newer format version
+ * @PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS: The repository file has no section for the running system
+ * @PK_ERROR_ENUM_REPO_ALREADY_EXISTS: A repository with the same ID or location is configured already
+ * @PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED: The repository was added, but its metadata could not be fetched yet
  *
  * The error type
  **/
@@ -457,6 +463,10 @@ typedef enum {
 	PK_ERROR_ENUM_CANCELLED_PRIORITY,
 	PK_ERROR_ENUM_UNFINISHED_TRANSACTION,
 	PK_ERROR_ENUM_REPO_ALREADY_SET,
+	PK_ERROR_ENUM_REPO_FILE_INVALID,	   /* Since: 2.0.0 */
+	PK_ERROR_ENUM_REPO_NOT_SUPPORTED_ON_OS,	   /* Since: 2.0.0 */
+	PK_ERROR_ENUM_REPO_ALREADY_EXISTS,	   /* Since: 2.0.0 */
+	PK_ERROR_ENUM_REPO_INSTALL_REFRESH_FAILED, /* Since: 2.0.0 */
 	/*< private >*/
 	PK_ERROR_ENUM_LAST
 } PkErrorEnum;

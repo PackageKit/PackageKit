@@ -47,6 +47,8 @@ __pkgcli_commandlist="
 	repo-list
 	repo-enable
 	repo-disable
+	repo-install
+	repo-check
 	repo-remove
 	monitor
 	"

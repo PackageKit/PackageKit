@@ -17,10 +17,20 @@
 
 #include "deb822.h"
 
+#include <glib.h>
+
 #include <iostream>
 #include <fstream>
 #include <sstream>
 #include <algorithm>
+
+/**
+ * Compare two field names. Their case does not matter in the deb822 format.
+ */
+static bool sameFieldName(const std::string &a, const std::string &b)
+{
+    return g_ascii_strcasecmp(a.c_str(), b.c_str()) == 0;
+}
 
 Deb822File::Deb822File() {}
 
@@ -164,7 +174,7 @@ std::optional<std::string> Deb822File::getFieldValue(
 
     const Stanza &stanza = m_allStanzas[m_fieldStanzaIndices[stanzaIndex]];
     for (const auto &line : stanza) {
-        if (line.key == field) {
+        if (sameFieldName(line.key, field)) {
             return line.value;
         }
     }
@@ -181,7 +191,7 @@ bool Deb822File::updateField(size_t stanzaIndex, const std::string &field, const
 
     Stanza &stanza = m_allStanzas[m_fieldStanzaIndices[stanzaIndex]];
     for (auto it = stanza.begin(); it != stanza.end(); ++it) {
-        if (it->key == field) {
+        if (sameFieldName(it->key, field)) {
             auto next = std::next(it);
             while (next != stanza.end() && next->isContinuation)
                 next = stanza.erase(next);
@@ -190,10 +200,12 @@ bool Deb822File::updateField(size_t stanzaIndex, const std::string &field, const
             std::istringstream valstream(newValue);
             std::string line;
             std::getline(valstream, line);
-            it->content = field + ": " + line;
+            // the field keeps the spelling it has in the file
+            it->content = it->key + ": " + line;
 
+            // an insertion invalidates the position it was made at
             while (std::getline(valstream, line))
-                stanza.insert(next, Line{" " + line, "", "", true});
+                next = std::next(stanza.insert(next, Line{" " + line, "", "", true}));
 
             return true;
         }
@@ -219,7 +231,7 @@ bool Deb822File::deleteField(size_t stanzaIndex, const std::string &key)
     Stanza &stanza = m_allStanzas[m_fieldStanzaIndices[stanzaIndex]];
 
     for (auto it = stanza.begin(); it != stanza.end(); ++it) {
-        if (it->key == key) {
+        if (sameFieldName(it->key, key)) {
             // erase the field and its continuation lines
             auto next = std::next(it);
             while (next != stanza.end() && next->isContinuation)

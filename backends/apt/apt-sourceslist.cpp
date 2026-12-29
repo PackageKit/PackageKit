@@ -39,6 +39,8 @@
 #include <fstream>
 #include <fcntl.h>
 
+#include <pk-repo-file-private.h>
+
 #include "deb822.h"
 #include "apt-utils.h"
 
@@ -98,6 +100,12 @@ bool SourcesList::ParseDeb822Stanza(const char *Type, pkgTagSection &Tags, unsig
         });
     }
 
+    // APT does not look at a stanza that is disabled, so what is missing in
+    // one is no error either
+    const bool disabled = Enabled.empty() == false && StringToBool(Enabled) == false;
+    if (disabled && (list_uris.empty() || list_suite.empty()))
+        return true;
+
     if (list_uris.empty())
         return _error->Error("Malformed entry %u in %s file %s (%s)", stanzaIdx, "sources", Fd.Name().c_str(), "URI");
 
@@ -107,6 +115,7 @@ bool SourcesList::ParseDeb822Stanza(const char *Type, pkgTagSection &Tags, unsig
     for (auto const &S : list_suite) {
         SourceRecord rec = SourceRecord();
         rec.Deb822StanzaIdx = stanzaIdx;
+        rec.Name = Tags.FindS("X-Repolib-Name");
 
         if (!rec.SetURIs(list_uris))
             return _error
@@ -171,22 +180,25 @@ bool SourcesList::ReadSourceDeb822(const std::string &listpath)
 
     // read step by step
     pkgTagSection Tags;
-    for (guint i = 0; Sources.Step(Tags); i++) {
+    guint stanzaCount = 0;
+    for (; Sources.Step(Tags); stanzaCount++) {
         if (Tags.Exists("Types") == false)
-            return _error->Error("Malformed stanza %u in source list %s (type)", i, listpath.c_str());
+            return _error->Error("Malformed stanza %u in source list %s (type)", stanzaCount, listpath.c_str());
 
         for (auto const &type : FindMultiValue(Tags, "Types")) {
-            if (!ParseDeb822Stanza(type.c_str(), Tags, i, Fd))
+            if (!ParseDeb822Stanza(type.c_str(), Tags, stanzaCount, Fd))
                 return false;
         }
     }
+    StanzaCounts[Fd.Name()] = stanzaCount;
 
     return true;
 }
 
 bool SourcesList::ReadSourceLegacy(const std::string &listpath)
 {
-    char buf[512];
+    std::string line;
+    const char *buf;
     const char *p;
     std::ifstream ifs(listpath.c_str(), std::ios::in);
     bool record_ok = true;
@@ -197,13 +209,20 @@ bool SourcesList::ReadSourceLegacy(const std::string &listpath)
     }
 
     while (ifs.eof() == false) {
-        p = buf;
         SourceRecord rec;
         std::string Type;
         std::string Section;
         std::string VURI;
 
-        ifs.getline(buf, sizeof(buf));
+        // A line can be of any length. Reading into a buffer of a fixed size
+        // would fail on a long one without reaching the end of the file, and
+        // this loop would never end.
+        line.clear();
+        std::getline(ifs, line);
+        if (ifs.bad())
+            return _error->Error("Can't read %s", listpath.c_str());
+        buf = line.c_str();
+        p = buf;
 
         rec.SourceFile = listpath;
         while (isspace(*p))
@@ -558,7 +577,29 @@ bool SourcesList::UpdateSourceDeb822(const std::string &filename)
     return ReadSourceDeb822(filename);
 }
 
-bool SourcesList::UpdateSources()
+std::optional<std::string> SourcesList::PlainRepoId(const SourceRecord &rec) const
+{
+    const std::filesystem::path file{rec.SourceFile};
+    if (file.extension() != ".sources")
+        return std::nullopt;
+
+    // only files in the directory for additional sources
+    const std::filesystem::path partsDir{_config->FindDir("Dir::Etc::sourceparts")};
+    if (file.parent_path().lexically_normal() != (partsDir / "").parent_path().lexically_normal())
+        return std::nullopt;
+
+    // a file with several repositories has no ID that stands for all of them
+    const auto count = StanzaCounts.find(rec.SourceFile);
+    if (count == StanzaCounts.end() || count->second != 1)
+        return std::nullopt;
+
+    const std::string id = file.stem().string();
+    if (!pk_repo_file_id_is_valid(id.c_str()))
+        return std::nullopt;
+    return id;
+}
+
+bool SourcesList::UpdateSources(const std::string &onlyFile)
 {
     std::list<std::string> filenames;
     for (const auto &sr : SourceRecords) {
@@ -571,6 +612,10 @@ bool SourcesList::UpdateSources()
     filenames.unique();
 
     for (const std::string &filename : filenames) {
+        // files without a change are not ours to rewrite
+        if (!onlyFile.empty() && filename != onlyFile)
+            continue;
+
         const auto fileExt = std::filesystem::path(filename).extension().string();
         if (fileExt == ".sources") {
             if (!UpdateSourceDeb822(filename))

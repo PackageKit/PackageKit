@@ -1955,7 +1955,7 @@ pk_backend_job_eula_required (PkBackendJob *job,
 void
 pk_backend_job_repo_detail (PkBackendJob *job,
 			    const gchar *repo_id,
-			    const gchar *description,
+			    const gchar *name,
 			    gboolean enabled)
 {
 	g_autoptr(PkRepoDetail) item = NULL;
@@ -1971,14 +1971,7 @@ pk_backend_job_repo_detail (PkBackendJob *job,
 
 	/* form PkRepoDetail struct */
 	item = pk_repo_detail_new ();
-	g_object_set (item,
-		      "repo-id",
-		      repo_id,
-		      "description",
-		      description,
-		      "enabled",
-		      enabled,
-		      NULL);
+	g_object_set (item, "repo-id", repo_id, "name", name, "enabled", enabled, NULL);
 
 	/* emit */
 	pk_backend_job_call_vfunc (job,
@@ -2028,6 +2021,10 @@ pk_backend_job_error_code (PkBackendJob *job, PkErrorEnum error_code, const gcha
 
 	/* some error codes have a different exit code */
 	need_untrusted = pk_backend_job_error_code_is_need_untrusted (error_code);
+
+	/* a repository can not be added untrusted, so there is nothing to retry */
+	if (job->role == PK_ROLE_ENUM_REPO_INSTALL)
+		need_untrusted = FALSE;
 	if (need_untrusted)
 		pk_backend_job_set_exit_code (job, PK_EXIT_ENUM_NEED_UNTRUSTED);
 	else if (error_code == PK_ERROR_ENUM_CANCELLED_PRIORITY)

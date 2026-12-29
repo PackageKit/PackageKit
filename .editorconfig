@@ -29,3 +29,8 @@ indent_size = 4
 [*.py]
 indent_style = space
 indent_size = 4
+
+# test input of which the exact bytes matter
+[tests/data/pkgrepo/**]
+end_of_line = unset
+trim_trailing_whitespace = false
