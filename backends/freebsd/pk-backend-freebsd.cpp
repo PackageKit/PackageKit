@@ -45,10 +45,6 @@
 
 #include "PKJobCanceller.hpp"
 
-// TODO: Research pkg-audit
-// TODO: Implement proper progress reporting everywhere
-// TODO: Implement correct job status reporting everywhere
-
 // These are groups that FreeBSD backend claims to support.
 static PkBitfield advertised_groups;
 static void InitAdvertisedGroups()
@@ -114,6 +110,7 @@ static const char* portsCategoriesData[] = {
     "elisp",
     "emulators",
     "enlightenment",
+    "filesystems",
     "finance",
     "french",
     "ftp",
@@ -249,15 +246,6 @@ static void handleErrnoEvent(PkBackendJob* job, pkg_event* ev)
     }
 }
 
-static uint adjustProgress(uint progress, uint adjustCur, uint adjustMax) {
-    if (adjustMax != 0)
-    {
-        progress /= adjustMax;
-        progress += (100 * adjustCur) / adjustMax;
-    }
-    return progress;
-}
-
 static void InitCategories()
 {
 #define NELEMS(x) (sizeof(x) / sizeof((x)[0]))
@@ -311,7 +299,9 @@ static std::unordered_set<const char*> PKGroupToPortsCategories(PkGroupEnum pk_g
             CHECKED_INSERT_BREAK("lang");
         case PK_GROUP_ENUM_MULTIMEDIA: CHECKED_INSERT_BREAK("multimedia");
         case PK_GROUP_ENUM_SHELLS: CHECKED_INSERT_BREAK("shells");
-        case PK_GROUP_ENUM_SYSTEM: CHECKED_INSERT_BREAK("sysutils");
+        case PK_GROUP_ENUM_SYSTEM:
+            CHECKED_INSERT("filesystems");
+            CHECKED_INSERT_BREAK("sysutils");
         case PK_GROUP_ENUM_DESKTOP_GNOME: CHECKED_INSERT_BREAK("gnome");
         case PK_GROUP_ENUM_DESKTOP_KDE: CHECKED_INSERT_BREAK("kde");
         case PK_GROUP_ENUM_DESKTOP_OTHER:
@@ -402,6 +392,8 @@ static PkGroupEnum PortsCategoriesToPKGroup(gchar** categories)
         RETURN_CHECKED(PK_GROUP_ENUM_COMMUNICATION);
     if (cats.count("education"))
         RETURN_CHECKED(PK_GROUP_ENUM_EDUCATION);
+    if (cats.count("filesystems"))
+        RETURN_CHECKED(PK_GROUP_ENUM_SYSTEM);
     if (cats.count("multimedia"))
         RETURN_CHECKED(PK_GROUP_ENUM_MULTIMEDIA);
     if (cats.count("x11-fonts"))
@@ -726,6 +718,8 @@ pk_freebsd_get_update_detail (PkBackend *backend, PkBackendJob *job, gchar **pac
 static void
 pk_backend_get_updates_thread (PkBackendJob *job, GVariant *params, gpointer user_data)
 {
+    pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
+
     PKJobCanceller jc (job);
 
     PackageDatabase pkgDb (job);
@@ -767,15 +761,15 @@ static void
 pk_freebsd_get_updates (PkBackend *backend, PkBackendJob *job, PkBitfield filters)
 {
     // No need for PKJobFinisher here as we are using pk_backend_job_thread_create
-    pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 
     // GOS-397: what filters could we possibly get there?
     if (! (filters == 0
         || filters == pk_bitfield_value(PK_FILTER_ENUM_UNKNOWN)
         || filters == pk_bitfield_value(PK_FILTER_ENUM_NONE)
         || filters == pk_bitfield_value(PK_FILTER_ENUM_NEWEST)
+        || filters == pk_bitfield_value(PK_FILTER_ENUM_ARCH)
     ))
-        g_error("get_updates: unexpected filters %s", pk_filter_bitfield_to_string(filters));
+        g_warning("get_updates: unexpected filters %s", pk_filter_bitfield_to_string(filters));
 
     pk_backend_job_thread_create (job, pk_backend_get_updates_thread, NULL, NULL);
 }
@@ -786,6 +780,8 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
     bool installRole = pk_backend_job_get_role (job) == PK_ROLE_ENUM_INSTALL_PACKAGES;
 
     PKJobCanceller jc (job);
+
+    pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 
     PkBitfield transaction_flags;
     gchar **package_ids = NULL;
@@ -806,7 +802,7 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)
             || pk_bitfield_contain(transaction_flags, PK_TRANSACTION_FLAG_ENUM_SCHEDULE_OFFLINE))
         )
-        g_error("%s: unexpected transaction_flags %s", context, pk_transaction_flag_bitfield_to_string(transaction_flags));
+        g_warning("%s: unexpected transaction_flags %s", context, pk_transaction_flag_bitfield_to_string(transaction_flags));
 
     pk_backend_job_set_percentage (job, 0);
 
@@ -821,21 +817,46 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
             return true;
 
         switch (ev->type) {
-            case PKG_EVENT_FETCH_BEGIN:
+            case PKG_EVENT_PKG_FETCH_BEGIN:
+            {
+                jc.allowCancel();
+
                 pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD);
                 pk_backend_job_set_percentage (job, 0);
-                jc.allowCancel();
+                PackageView pkgView(ev->e_pkg_fetching.pkg);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_DOWNLOADING);
                 break;
+            }
+            case PKG_EVENT_EXTRACT_BEGIN:
+            {
+                jc.disallowCancel();
+
+                pk_backend_job_set_status (job, PK_STATUS_ENUM_COPY_FILES);
+                pk_backend_job_set_percentage (job, 0);
+                PackageView pkgView(ev->e_install_begin.pkg);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_INSTALLING);
+                break;
+            }
             case PKG_EVENT_INSTALL_BEGIN:
+            {
+                jc.disallowCancel();
+
                 pk_backend_job_set_status (job, PK_STATUS_ENUM_INSTALL);
                 pk_backend_job_set_percentage (job, 0);
-                jc.disallowCancel();
+                PackageView pkgView(ev->e_install_begin.pkg);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_INSTALLING);
                 break;
+            }
             case PKG_EVENT_UPGRADE_BEGIN:
+            {
+                jc.disallowCancel();
+
                 pk_backend_job_set_status (job, PK_STATUS_ENUM_UPDATE);
                 pk_backend_job_set_percentage (job, 0);
-                jc.disallowCancel();
+                PackageView pkgView(ev->e_upgrade_begin.o);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_UPDATING);
                 break;
+            }
             case PKG_EVENT_PROGRESS_TICK:
             {
                 uint progress = (ev->e_progress_tick.current * 100) / ev->e_progress_tick.total;
@@ -843,19 +864,9 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
                 break;
             }
             case PKG_EVENT_INSTALL_FINISHED:
-            {
-                pkg* pkg = ev->e_install_finished.pkg;
-                PackageView pkgView(pkg);
-                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_INSTALLING);
-                break;
-            }
             case PKG_EVENT_UPGRADE_FINISHED:
-            {
-                pkg* pkg = ev->e_upgrade_finished.n;
-                PackageView pkgView(pkg);
-                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_UPDATING);
+                pk_backend_job_set_status (job, PK_STATUS_ENUM_RUNNING);
                 break;
-            }
             case PKG_EVENT_ALREADY_INSTALLED:
             {
                 pkg* pkg = ev->e_already_installed.pkg;
@@ -914,9 +925,7 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
         return;
     }
 
-    // TODO: https://github.com/freebsd/pkg/issues/2137
-    // libpkg ignores PKG_FLAG_DRY_RUN for the install/upgrade jobs
-    // we have to iterate over jobs to report results to PackageKit
+    // we have to iterate over the job to report results to PackageKit
     if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE)) {
         g_autoptr(GPtrArray) packages = g_ptr_array_new_with_free_func (g_object_unref);
         for (auto it = jobs.begin(); it != jobs.end(); ++it) {
@@ -934,6 +943,8 @@ pk_backend_install_update_packages_thread (PkBackendJob *job, GVariant *params, 
         pk_backend_job_packages (job, packages);
         return;
     }
+
+    pk_backend_job_set_status (job, PK_STATUS_ENUM_RUNNING);
 
     if (!jobs.apply())
         pk_backend_job_error_code (job, PK_ERROR_ENUM_INTERNAL_ERROR,
@@ -1094,8 +1105,6 @@ pk_backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer
     gboolean autoremove = pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_AUTOREMOVE);
 
     guint size = g_strv_length (package_ids);
-    // TODO: What should happen when remove_packages() is called with an empty package_ids?
-    g_assert (size > 0);
 
     // TODO: We need https://github.com/freebsd/pkg/issues/1271 to be fixed
     // to support "autoremove"
@@ -1148,7 +1157,7 @@ pk_backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer
 
     Jobs jobs(PKG_JOBS_DEINSTALL, pkgDb.handle(), "remove_packages");
 
-    if (allow_deps) // TODO: https://github.com/freebsd/pkg/issues/2124
+    if (allow_deps)
         jobs << PKG_FLAG_RECURSIVE;
     if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE))
         jobs << PKG_FLAG_DRY_RUN;
@@ -1166,8 +1175,9 @@ pk_backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer
 
     uint jobsCount = jobs.solve();
 
-    // TODO: handle locked pkgs
-    g_assert (!jobs.hasLockedPackages());
+    if (jobs.hasLockedPackages())
+        g_warning ("remove_packages: Some packages are locked and may not be removed");
+
     if (jobsCount == 0) {
         pk_backend_job_error_code (job,
                         PK_ERROR_ENUM_PACKAGE_NOT_INSTALLED,
@@ -1179,9 +1189,7 @@ pk_backend_remove_packages_thread (PkBackendJob *job, GVariant *params, gpointer
     if (jc.cancelIfRequested())
         return;
 
-    // TODO: https://github.com/freebsd/pkg/issues/2137
-    // libpkg ignores PKG_FLAG_DRY_RUN for the remove job
-    // we have to iterate over jobs to report results to PackageKit
+    // we have to iterate over the job to report results to PackageKit
     // ONLY_DOWNLOAD is a no-op for remove (nothing to download), report-only
     if (pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_SIMULATE) ||
         pk_bitfield_contain (transaction_flags, PK_TRANSACTION_FLAG_ENUM_ONLY_DOWNLOAD)) {
@@ -1210,8 +1218,12 @@ pk_freebsd_get_repo_list (PkBackend *backend, PkBackendJob *job, PkBitfield filt
     pk_backend_job_set_status (job, PK_STATUS_ENUM_QUERY);
 
     g_assert(!pkg_initialized());
-    if (pkg_ini(NULL, NULL, PKG_INIT_FLAG_USE_IPV4) != EPKG_OK)
-        g_error("get_repo_list: pkg_ini failure");
+    if (pkg_ini(NULL, NULL, PKG_INIT_FLAG_USE_IPV4) != EPKG_OK) {
+        pk_backend_job_error_code (job, PK_ERROR_ENUM_FAILED_INITIALIZATION,
+                                   "pkg_ini failure");
+        g_warning("get_repo_list: pkg_ini failure");
+        return;
+    }
 
     pkg_repo* repo = NULL;
     while (pkg_repos(&repo) == EPKG_OK) {
@@ -1230,8 +1242,6 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
 {
     PKJobCanceller jc (job);
 
-    // GOS-394: Check the cache first
-
     gchar **package_ids = NULL;
     gchar *directory0 = NULL;
     g_variant_get (params, "(^ass)", // he he
@@ -1245,10 +1255,22 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
     std::string directory (directory0);
     static std::string cacheDir = pkg_object_string(pkg_config_get("PKG_CACHEDIR"));
     uint jobsCount = g_strv_length (package_ids);
-    uint jobNumber = 0;
 
-    pkgDb.setEventHandler([job, &jobsCount, &jobNumber](pkg_event* ev) {
+    pkgDb.setEventHandler([job, &jc](pkg_event* ev) {
+        if (jc.cancelIfRequested())
+            return true;
+
         switch (ev->type) {
+            case PKG_EVENT_PKG_FETCH_BEGIN:
+            {
+                jc.allowCancel();
+
+                pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD);
+                pk_backend_job_set_percentage (job, 0);
+                PackageView pkgView(ev->e_pkg_fetching.pkg);
+                pk_backend_job_package_status (job, pkgView.packageKitId(), PK_INFO_ENUM_DOWNLOADING);
+                break;
+            }
             case PKG_EVENT_NOT_FOUND:
                 pk_backend_job_error_code (job,
                         PK_ERROR_ENUM_PACKAGE_NOT_FOUND,
@@ -1257,49 +1279,48 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
             case PKG_EVENT_PROGRESS_TICK:
             {
                 uint progress = (ev->e_progress_tick.current * 100) / ev->e_progress_tick.total;
-                progress = adjustProgress(progress, jobNumber, jobsCount);
                 pk_backend_job_set_percentage (job, progress);
-                break;
-            }
-            case PKG_EVENT_FETCH_FINISHED:
-            {
-                jobNumber++;
                 break;
             }
             default:
                 break;
         }
 
-        return 0;
+        return jc.cancelIfRequested();
     });
 
     pk_backend_job_set_status (job, PK_STATUS_ENUM_DOWNLOAD);
 
+    Jobs jobs(PKG_JOBS_FETCH, pkgDb.handle(), "download_packages");
+
+    // TODO: set reponame when libpkg start reporting it
+    // if (reponame != NULL && pkg_jobs_set_repository(jobs, reponame) != EPKG_OK)
+
+    if (!directory.empty()) {
+        // This flag is required to convince libpkg to download
+        // into an arbitrary directory
+        jobs << PKG_FLAG_FETCH_MIRROR;
+        jobs.setDestination(directory);
+    }
+
     for (guint i = 0; i < jobsCount; i++) {
-        Jobs jobs(PKG_JOBS_FETCH, pkgDb.handle(), "download_packages");
-
-        // TODO: set reponame when libpkg start reporting it
-        // if (reponame != NULL && pkg_jobs_set_repository(jobs, reponame) != EPKG_OK)
-
-        if (!directory.empty()) {
-            // This flag is required to convince libpkg to download
-            // into an arbitrary directory
-            jobs << PKG_FLAG_FETCH_MIRROR;
-            jobs.setDestination(directory);
-        }
-
         PackageView pkg(package_ids[i]);
         gchar* pkg_namever = pkg.nameversion();
         jobs.add(MATCH_EXACT, &pkg_namever, 1);
+    }
 
-        if (jobs.solve() == 0)
-            continue;
+    if (jobs.solve() == 0)
+        return;
 
-        if (!jobs.apply()) {
-            pk_backend_job_error_code (job, PK_ERROR_ENUM_PACKAGE_DOWNLOAD_FAILED,
-                                       "libpkg fetching error");
-            return;
-        }
+    if (!jobs.apply()) {
+        pk_backend_job_error_code (job, PK_ERROR_ENUM_PACKAGE_DOWNLOAD_FAILED,
+                                    "libpkg fetching error");
+        return;
+    }
+
+    for (guint i = 0; i < jobsCount; i++) {
+        PackageView pkg(package_ids[i]);
+        gchar* pkg_namever = pkg.nameversion();
 
         std::string filepath = directory.empty()
                     ? cacheDir + "/" + pkg_namever + ".pkg"
@@ -1308,9 +1329,6 @@ pk_backend_download_packages_thread (PkBackendJob *job, GVariant *params, gpoint
         g_autoptr(GPtrArray) files = g_ptr_array_new_with_free_func((GDestroyNotify)pk_file_free);
         g_ptr_array_add(files, pk_file_new(filepath.c_str(), PK_FILE_KIND_ENUM_REGULAR));
         pk_backend_job_files(job, pkg.packageKitId(), files);
-
-        if (jc.cancelIfRequested())
-            return;
     }
 }
 
@@ -1504,7 +1522,7 @@ pk_freebsd_search(PkBackendJob *job, PkBitfield filters, gchar **values)
         || pk_bitfield_contain(filters, PK_FILTER_ENUM_INSTALLED)
         || pk_bitfield_contain(filters, PK_FILTER_ENUM_ARCH)
     )) {
-        g_error("freebsd_search: unexpected filters %s", pk_filter_bitfield_to_string(filters));
+        g_warning("freebsd_search: unexpected filters %s", pk_filter_bitfield_to_string(filters));
     }
 
     pkgdb_t db_type = PKGDB_REMOTE;
@@ -1526,8 +1544,7 @@ pk_freebsd_search(PkBackendJob *job, PkBitfield filters, gchar **values)
         match_type = MATCH_ALL;
         break;
     case PK_ROLE_ENUM_SEARCH_DETAILS:
-        // TODO: can we search both comment and pkg-descr? https://github.com/freebsd/pkg/issues/2118
-        searched_field = FIELD_COMMENT;
+        searched_field = FIELD_COMMENT_DESC;
         break;
     case PK_ROLE_ENUM_SEARCH_GROUP:
     {
