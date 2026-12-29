@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: PackageKit\n"
 "Report-Msgid-Bugs-To: packagekit@lists.freedesktop.org\n"
 "POT-Creation-Date: 2026-12-20 09:53+0100\n"
-"PO-Revision-Date: 2026-10-23 08:02+0000\n"
+"PO-Revision-Date: 2026-12-29 12:36+0000\n"
 "Last-Translator: Roy-Magne Mo <gaupe@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Norwegian Nynorsk <https://hosted.weblate.org/projects/packagekit/translations/nn/>\n"
 "Language: nn\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #. TRANSLATORS: this is a percentage value we use in messages, e.g. "90%"
 #: client/pk-offline-update.c:167
@@ -67,12 +67,12 @@ msgstr "Tenesta krasja midt i ein transaksjon!"
 #. TRANSLATORS: command line argument, do we just download or apply changes
 #: client/pkgc-manage.c:83
 msgid "Only download the packages, do not change anything"
-msgstr ""
+msgstr "Last berre ned pakkane, ikkje endre noko"
 
 #. TRANSLATORS: command line argument, apply the changes in the offline update mode
 #: client/pkgc-manage.c:90
 msgid "Download everything and schedule it to be applied offline, while the system restarts"
-msgstr ""
+msgstr "Last ned alt og planlegg at det skal installerast fråkopla, medan systemet startar på nytt"
 
 #. TRANSLATORS: command line argument, do we allow package downgrades
 #: client/pkgc-manage.c:97
@@ -198,10 +198,8 @@ msgid "No packages require updating"
 msgstr "Ingen pakkar treng oppdatering"
 
 #: client/pkgc-manage.c:758 client/pkgc-manage.c:895
-#, fuzzy
-#| msgid "No offline update is prepared."
 msgid "No offline update is scheduled."
-msgstr "Ingen fråkopla oppdatering er førebudd."
+msgstr "Ingen fråkopla oppdatering er planlagd."
 
 #: client/pkgc-manage.c:761
 #, c-format
@@ -209,19 +207,17 @@ msgid "Failed to trigger offline update: %s"
 msgstr "Klarte ikkje setje i gang fråkopla oppdatering: %s"
 
 #: client/pkgc-manage.c:765
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update triggered. It is applied on the next boot."
-msgstr "Fråkopla oppdatering er planlagd. Systemet vert oppdatert ved neste omstart."
+msgstr "Fråkopla oppdatering er sett i gang. Ho vert installert ved neste oppstart."
 
 #. TRANSLATORS: Do not translate "offline-update trigger"
 #: client/pkgc-manage.c:786
 msgid "The offline update is scheduled, but the next boot does not apply it. Run 'offline-update trigger' to change that."
-msgstr ""
+msgstr "Den fråkopla oppdateringa er planlagd, men vert ikkje installert ved neste oppstart. Køyr «offline-update trigger» for å endre det."
 
 #: client/pkgc-manage.c:792
 msgid "Offline update scheduled. To apply it, shut down or reboot with the option to install updates, e.g. with 'systemctl reboot --apply-offline-update'."
-msgstr ""
+msgstr "Fråkopla oppdatering er planlagd. For å installere henne må du slå av eller starte på nytt med valet om å installere oppdateringar, t.d. med «systemctl reboot --apply-offline-update»."
 
 #. TRANSLATORS: Description of pkgcli upgrade-os. Do not translate "list-os-upgrades"/"update"
 #: client/pkgc-manage.c:816
@@ -238,13 +234,12 @@ msgstr ""
 #: client/pkgc-manage.c:829
 #, c-format
 msgid "The options %s and %s can not be used together."
-msgstr ""
+msgstr "Vala %s og %s kan ikkje brukast saman."
 
 #: client/pkgc-manage.c:876
-#, fuzzy, c-format
-#| msgid "Failed to read offline update action: %s"
+#, c-format
 msgid "Failed to read the offline update status: %s"
-msgstr "Klarte ikkje lese handlinga for fråkopla oppdatering: %s"
+msgstr "Klarte ikkje lese statusen for fråkopla oppdatering: %s"
 
 #: client/pkgc-manage.c:885
 #, c-format
@@ -252,30 +247,23 @@ msgid "Offline update is triggered. Action after update: %s"
 msgstr "Fråkopla oppdatering er sett i gang. Handling etter oppdateringa: %s"
 
 #: client/pkgc-manage.c:888
-#, fuzzy
-#| msgid "Offline update scheduled. System will update on next reboot."
 msgid "Offline update is scheduled. It is applied on request, when the system is shut down or rebooted."
-msgstr "Fråkopla oppdatering er planlagd. Systemet vert oppdatert ved neste omstart."
+msgstr "Fråkopla oppdatering er planlagd. Ho vert installert på førespurnad, når systemet vert slått av eller starta på nytt."
 
 #: client/pkgc-manage.c:892
-#, fuzzy
-#| msgid "Offline update is not triggered."
 msgid "Offline update is scheduled, but not triggered."
-msgstr "Fråkopla oppdatering er ikkje sett i gang."
+msgstr "Fråkopla oppdatering er planlagd, men ikkje sett i gang."
 
 #. TRANSLATORS: Packages that are scheduled for an offline update
 #: client/pkgc-manage.c:909
-#, fuzzy
-#| msgid "Prepared packages:"
 msgid "Scheduled packages:"
-msgstr "Førebudde pakkar:"
+msgstr "Planlagde pakkar:"
 
 #. TRANSLATORS: A system upgrade that is scheduled, e.g. "fedora-42"
 #: client/pkgc-manage.c:925
-#, fuzzy, c-format
-#| msgid "Getting system upgrades"
+#, c-format
 msgid "Scheduled system upgrade: %s"
-msgstr "Hentar systemoppgraderingar"
+msgstr "Planlagd systemoppgradering: %s"
 
 #: client/pkgc-manage.c:931
 msgid "No results from last offline update available."
@@ -298,15 +286,6 @@ msgstr "Oppdatert: %s"
 #. TRANSLATORS: Description of the pkgcli offline-update command.
 #. * The request values (trigger, prepare, etc.) are parameters and MUST NOT be translated.
 #: client/pkgc-manage.c:979
-#, fuzzy
-#| msgid ""
-#| "Trigger & manage offline system updates.\n"
-#| "\n"
-#| "You can select one of these requests:\n"
-#| "  prepare - prepare an offline update and trigger it (default)\n"
-#| "  trigger - trigger a (manually prepared) offline update\n"
-#| "  cancel  - cancel a planned offline update\n"
-#| "  status  - show status information about a prepared or finished offline update"
 msgid ""
 "Trigger & manage offline system updates.\n"
 "\n"
@@ -318,11 +297,11 @@ msgid ""
 msgstr ""
 "Set i gang og handter fråkopla systemoppdateringar.\n"
 "\n"
-"Du kan velje ein av desse førespurnadene:\n"
-"  prepare - førebu ei fråkopla oppdatering og set henne i gang (standard)\n"
-"  trigger - set i gang ei (manuelt førebudd) fråkopla oppdatering\n"
-"  cancel  - avbryt ei planlagd fråkopla oppdatering\n"
-"  status  - vis statusinformasjon om ei førebudd eller fullført fråkopla oppdatering"
+"Du kan velje ein av desse førespurnadane:\n"
+"  prepare - last ned alle oppdateringar og planlegg dei som fråkopla oppdatering (standard)\n"
+"  trigger - få neste oppstart til å installere den planlagde fråkopla oppdateringa\n"
+"  cancel  - avbryt den planlagde fråkopla oppdateringa\n"
+"  status  - vis statusinformasjon om ei planlagd eller fullført fråkopla oppdatering"
 
 #: client/pkgc-manage.c:1006
 #, c-format
@@ -341,7 +320,7 @@ msgstr "Ukjend førespurnad for fråkopla oppdatering: %s"
 #. TRANSLATORS: Description for pkgcli trust-key
 #: client/pkgc-manage.c:1085
 msgid "Trust the signing key with the given ID for verifying packages."
-msgstr ""
+msgstr "Stol på signeringsnøkkelen med den oppgjevne ID-en når pakkar vert kontrollerte."
 
 #. TRANSLATORS: Description for pkgcli repair
 #: client/pkgc-manage.c:1120
@@ -355,13 +334,12 @@ msgstr "Systemet vart reparert med hell"
 #. TRANSLATORS: Description for pkgcli yield
 #: client/pkgc-manage.c:1158
 msgid "Cancel all queued package management tasks of all users and make the daemon quit as soon as the running tasks are done."
-msgstr ""
+msgstr "Avbryt alle pakkehandteringsoppgåver i kø for alle brukarar, og få tenesta til å avslutte så snart oppgåvene som køyrer, er ferdige."
 
 #: client/pkgc-manage.c:1168
-#, fuzzy, c-format
-#| msgid "Failed to load the backend: %s"
+#, c-format
 msgid "Failed to make the daemon yield: %s"
-msgstr "Klarte ikkje laste bakstykket: %s"
+msgstr "Klarte ikkje få tenesta til å vike: %s"
 
 #. TRANSLATORS: Description for refresh command in pkgcli help
 #: client/pkgc-manage.c:1188
@@ -400,10 +378,8 @@ msgstr "Handter fråkopla systemoppdateringar"
 
 #. TRANSLATORS: Description for trust-key command in pkgcli help
 #: client/pkgc-manage.c:1237
-#, fuzzy
-#| msgid "Install package signature"
 msgid "Trust a package signing key"
-msgstr "Installer pakkesignatur"
+msgstr "Stol på ein nøkkel for pakkesignering"
 
 #. TRANSLATORS: Description for repair command in pkgcli help
 #: client/pkgc-manage.c:1244
@@ -413,7 +389,7 @@ msgstr "Reparer pakkesystemet"
 #. TRANSLATORS: Description for yield command in pkgcli help
 #: client/pkgc-manage.c:1251
 msgid "Stop all pending tasks and quit the daemon"
-msgstr ""
+msgstr "Stopp alle ventande oppgåver og avslutt tenesta"
 
 #: client/pkgc-monitor.c:384
 msgid "Failed to get daemon state"
@@ -440,12 +416,12 @@ msgstr "Det finst ingen tilgjengelege oppgraderingar av operativsystemet."
 #. TRANSLATORS: Description for pkgcli backend
 #: client/pkgc-query.c:256
 msgid "Show PackageKit backend information."
-msgstr "Vis informasjon om bakstykket til PackageKit."
+msgstr "Vis informasjon om backenden til PackageKit."
 
 #: client/pkgc-query.c:300
 #, c-format
 msgid "Backend: %s"
-msgstr "Bakstykke: %s"
+msgstr "Backend: %s"
 
 #: client/pkgc-query.c:303
 #, c-format
@@ -600,7 +576,7 @@ msgstr "Det krevst ei gyldig rolle"
 #. TRANSLATORS: Description for backend command in pkgcli help
 #: client/pkgc-query.c:1080
 msgid "Show backend information"
-msgstr "Vis informasjon om bakstykket"
+msgstr "Vis informasjon om backenden"
 
 #. TRANSLATORS: Description for history command in pkgcli help
 #: client/pkgc-query.c:1087
@@ -1240,11 +1216,11 @@ msgstr "Brukaren avbraut valet"
 #. the system from ever being updated.
 #: data/policy/org.freedesktop.packagekit.policy.in:25
 msgid "Stop all software tasks and quit"
-msgstr ""
+msgstr "Stopp alle programvareoppgåver og avslutt"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:26
 msgid "Authentication is required to stop all pending package management tasks of all users and quit the management daemon"
-msgstr ""
+msgstr "Autentisering er nødvendig for å stoppe alle ventande pakkehandteringsoppgåver for alle brukarar og avslutte handteringstenesta"
 
 #. SECURITY:
 #. - Normal users need authentication to install signed packages
@@ -1266,10 +1242,8 @@ msgstr "Autentisering er nødvendig for å installere programvare"
 #. - Local package files have actions of their own.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:60
-#, fuzzy
-#| msgid "Install signed package"
 msgid "Install untrusted package"
-msgstr "Installer signert pakke"
+msgstr "Installer pakke som ikkje er klarert"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:61
 msgid "Authentication is required to install untrusted software"
@@ -1284,16 +1258,12 @@ msgstr "Autentisering er nødvendig for å installere programvare som ikkje er k
 #. - This is not retained, as whoever may do this without a password
 #. can choose what gets installed on the system as root.
 #: data/policy/org.freedesktop.packagekit.policy.in:81
-#, fuzzy
-#| msgid "Install package"
 msgid "Install local package file"
-msgstr "Installer pakke"
+msgstr "Installer lokal pakkefil"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:82
-#, fuzzy
-#| msgid "Authentication is required to install software"
 msgid "Authentication is required to install a local package file"
-msgstr "Autentisering er nødvendig for å installere programvare"
+msgstr "Autentisering er nødvendig for å installere ei lokal pakkefil"
 
 #. SECURITY:
 #. - Normal users require admin authentication to install a local
@@ -1302,16 +1272,12 @@ msgstr "Autentisering er nødvendig for å installere programvare"
 #. this without a password is equivalent to handing out root access.
 #. - This is not retained as each package should be authenticated.
 #: data/policy/org.freedesktop.packagekit.policy.in:99
-#, fuzzy
-#| msgid "Install untrusted local file"
 msgid "Install untrusted local package file"
-msgstr "Installer lokal fil som ikkje er klarert"
+msgstr "Installer lokal pakkefil som ikkje er klarert"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:100
-#, fuzzy
-#| msgid "Authentication is required to install untrusted software"
 msgid "Authentication is required to install an untrusted local package file"
-msgstr "Autentisering er nødvendig for å installere programvare som ikkje er klarert"
+msgstr "Autentisering er nødvendig for å installere ei lokal pakkefil som ikkje er klarert"
 
 #. SECURITY
 #. - Normal users require admin authentication to reinstall packages.
@@ -1468,16 +1434,12 @@ msgstr "Autentisering er nødvendig for å reparere den installerte programvara"
 #. - Normal users are able to schedule updates to be installed
 #. offline, and to cancel updates again, without a password.
 #: data/policy/org.freedesktop.packagekit.policy.in:311
-#, fuzzy
-#| msgid "Failed to cancel offline update: %s"
 msgid "Schedule or cancel offline updates"
-msgstr "Klarte ikkje avbryte fråkopla oppdatering: %s"
+msgstr "Planlegg eller avbryt fråkopla oppdateringar"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:312
-#, fuzzy
-#| msgid "Authentication is required to trigger offline updates"
 msgid "Authentication is required to schedule or cancel offline updates"
-msgstr "Autentisering er nødvendig for å setje i gang fråkopla oppdateringar"
+msgstr "Autentisering er nødvendig for å planleggje eller avbryte fråkopla oppdateringar"
 
 #. SECURITY:
 #. - Normal users require admin authentication to upgrade the system
@@ -1485,31 +1447,23 @@ msgstr "Autentisering er nødvendig for å setje i gang fråkopla oppdateringar"
 #. stop other applications from working. Cancelling an upgrade that
 #. an admin has scheduled needs the same authentication.
 #: data/policy/org.freedesktop.packagekit.policy.in:328
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Schedule or cancel an offline upgrade of the operating system"
-msgstr "Autentisering er nødvendig for å oppgradere operativsystemet"
+msgstr "Planlegg eller avbryt ei fråkopla oppgradering av operativsystemet"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:329
-#, fuzzy
-#| msgid "Authentication is required to upgrade the operating system"
 msgid "Authentication is required to schedule or cancel an offline upgrade of the operating system"
-msgstr "Autentisering er nødvendig for å oppgradere operativsystemet"
+msgstr "Autentisering er nødvendig for å planleggje eller avbryte ei fråkopla oppgradering av operativsystemet"
 
 #. SECURITY:
 #. - Normal users are able to clear the results of the last offline
 #. update, which are shown once it has been applied.
 #: data/policy/org.freedesktop.packagekit.policy.in:343
-#, fuzzy
-#| msgid "Clear offline update message"
 msgid "Clear the results of offline updates"
-msgstr "Fjern meldinga om fråkopla oppdatering"
+msgstr "Fjern resultata av fråkopla oppdateringar"
 
 #: data/policy/org.freedesktop.packagekit.policy.in:344
-#, fuzzy
-#| msgid "Authentication is required to clear the offline updates message"
 msgid "Authentication is required to clear the results of offline updates"
-msgstr "Autentisering er nødvendig for å fjerne meldinga om fråkopla oppdateringar"
+msgstr "Autentisering er nødvendig for å fjerne resultata av fråkopla oppdateringar"
 
 #: lib/pk-console-private.c:737
 #, c-format
@@ -1950,7 +1904,7 @@ msgstr "Hentar tilbydarar"
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1193
 msgid "Trusting signing key"
-msgstr ""
+msgstr "Klarerer signeringsnøkkel"
 
 #. TRANSLATORS: The role of the transaction, in present tense
 #: lib/pk-enum.c:1197
@@ -2005,10 +1959,8 @@ msgstr "Pakke"
 
 #. TRANSLATORS: the ID of the package repository
 #: lib/pk-task-text.c:120
-#, fuzzy
-#| msgid "Software source name"
 msgid "Software source ID"
-msgstr "Namn på programvarekjelde"
+msgstr "ID for programvarekjelde"
 
 #. TRANSLATORS: the key URL
 #: lib/pk-task-text.c:124
@@ -2183,7 +2135,7 @@ msgstr "Fann ikkje kommandoen. Gyldige kommandoar er:"
 #. TRANSLATORS: a backend is the system package tool, e.g. dnf, apt
 #: src/pk-direct.c:412 src/pk-main.c:122
 msgid "Packaging backend to use, e.g. dummy"
-msgstr "Pakkebakstykke som skal brukast, t.d. dummy"
+msgstr "Pakkebackend som skal brukast, t.d. dummy"
 
 #: src/pk-direct.c:415 src/pk-main.c:140
 msgid "FILE"
@@ -2247,12 +2199,12 @@ msgstr "Klarte ikkje laste oppsettsfila"
 #. TRANSLATORS: cannot load the backend the user specified
 #: src/pk-direct.c:531
 msgid "Failed to load the backend"
-msgstr "Klarte ikkje laste bakstykket"
+msgstr "Klarte ikkje laste backenden"
 
 #. TRANSLATORS: cannot unload the backend the user specified
 #: src/pk-direct.c:582
 msgid "Failed to unload the backend"
-msgstr "Klarte ikkje laste ut bakstykket"
+msgstr "Klarte ikkje laste ut backenden"
 
 #. TRANSLATORS: if we should not monitor how long we are inactive for
 #: src/pk-main.c:125
@@ -2301,7 +2253,7 @@ msgstr "Klarte ikkje slå opp auto: %s"
 #: src/pk-main.c:258
 #, c-format
 msgid "Failed to load the backend: %s"
-msgstr "Klarte ikkje laste bakstykket: %s"
+msgstr "Klarte ikkje laste backenden: %s"
 
 #. TRANSLATORS: is not GPG signed
 #: src/pk-transaction.c:2758
